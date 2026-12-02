@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import isDeepEqual from 'fast-deep-equal/react.js'
-import { type ComponentType, type HTMLAttributes, type Ref, useLayoutEffect, useState } from 'react'
+import { type ComponentType, type HTMLAttributes, type Ref, useEffect, useLayoutEffect, useState } from 'react'
 import { Rect, Size } from 'spase'
 
 import { Each } from '../control/Each.js'
@@ -47,7 +47,8 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
   onSelectionChange,
   ...props
 }: Accordion.Props<I, S>) {
-  const selection = sanitizeSelection(externalSelection ?? {}, sections)
+  const unnormalizedSelection = sanitizeSelection(externalSelection ?? {}, sections)
+  const selection = normalizeSelection(unnormalizedSelection, selectionMode)
   const expandedSectionIndices = sanitizeExpandedSectionIndices(externalExpandedSectionIndices ?? [], sections)
   const fixedStyles = getFixedStyles({ orientation })
   const [headerRefs, setHeaderRefAt] = useRefList<HTMLDivElement>()
@@ -160,6 +161,10 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
 
     onSelectionChange?.(newValue)
   }
+
+  useEffect(() => {
+    handleSelectionChange(unnormalizedSelection, selection)
+  }, [selectionMode])
 
   const components = asComponentDict(children, {
     collapseIcon: Accordion.CollapseIcon,
@@ -652,6 +657,23 @@ function sanitizeSelection<T>(selection: Accordion.Selection, sections: Accordio
   }
 
   return newValue
+}
+
+function normalizeSelection(selection: Accordion.Selection, selectionMode: Collection.SelectionMode): Accordion.Selection {
+  const clearAll = () => Object.fromEntries(Object.keys(selection).map(sectionIndex => [sectionIndex, []]))
+
+  switch (selectionMode) {
+    case 'multiple':
+      return selection
+    case 'none':
+      return clearAll()
+    case 'single': {
+      const lastSectionIndex = Object.keys(selection).findLast(sectionIndex => selection[Number(sectionIndex)].length > 0)
+      if (lastSectionIndex === undefined) return clearAll()
+
+      return { ...clearAll(), [lastSectionIndex]: selection[Number(lastSectionIndex)].slice(-1) }
+    }
+  }
 }
 
 function isSizeListEqual(a: Size.Size[], b: Size.Size[]) {
