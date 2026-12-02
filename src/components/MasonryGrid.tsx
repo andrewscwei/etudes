@@ -103,8 +103,6 @@ export function MasonryGrid({
 
   const layoutChildrenRef = useLatest(layoutChildren)
 
-  // Relayout whenever any cell changes size (e.g. images or fonts loading,
-  // content changes, transitions).
   useLayoutEffect(() => {
     const rootNode = bodyRef.current
     if (!rootNode) return
@@ -130,7 +128,7 @@ export function MasonryGrid({
       cancelAnimationFrame(frameId)
       observer.disconnect()
     }
-  }, [children])
+  }, [children, horizontalSpacing, isReversed, lanes, orientation, verticalSpacing])
 
   const fixedClassNames = getFixedClassNames({ orientation })
   const fixedStyles = getFixedStyles({ orientation })
