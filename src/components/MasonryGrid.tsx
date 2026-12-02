@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { type HTMLAttributes, type Ref, useEffect, useRef } from 'react'
+import { type HTMLAttributes, type Ref, useLayoutEffect, useRef } from 'react'
 import { Rect } from 'spase'
 
 import { useLatest } from '../hooks/useLatest.js'
@@ -105,7 +105,7 @@ export function MasonryGrid({
 
   // Relayout whenever any cell changes size (e.g. images or fonts loading,
   // content changes, transitions).
-  useEffect(() => {
+  useLayoutEffect(() => {
     const rootNode = bodyRef.current
     if (!rootNode) return
 
