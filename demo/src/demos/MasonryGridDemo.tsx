@@ -1,12 +1,14 @@
 import clsx from 'clsx'
-import { Each, MasonryGrid, type MasonryGridOrientation } from 'etudes'
+import { Each, MasonryGrid } from 'etudes'
 import { type PropsWithChildren } from 'react'
 
 import { Frame } from '../components/Frame.js'
 
 const GridItem = ({ className, children, onClick }: PropsWithChildren<{ className?: string; onClick: () => void }>) => {
+  // Avoid `.ia` here: it transitions width/height, and MasonryGrid measures
+  // cells synchronously, so it would read mid-transition sizes.
   return (
-    <button className={clsx(className, 'ia border-dark flex items-center justify-center border text-base')} onClick={onClick}>
+    <button className={clsx(className, 'border-dark flex items-center justify-center border text-base transition-opacity hover:opacity-60')} onClick={onClick}>
       {children}
     </button>
   )
@@ -37,7 +39,7 @@ export function MasonryGridDemo() {
           })}
           alignSections={alignSections === 'true'}
           horizontalSpacing={12}
-          orientation={orientation as MasonryGridOrientation}
+          orientation={orientation as MasonryGrid.Orientation}
           sections={4}
           verticalSpacing={12}
           isReversed={isReversed === 'true'}

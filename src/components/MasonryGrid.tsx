@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { type HTMLAttributes, type Ref, useCallback, useEffect, useRef, useState } from 'react'
+import { type HTMLAttributes, type Ref, useEffect, useRef, useState } from 'react'
 import { Rect } from 'spase'
 
 import { useSizeObserver } from '../hooks/useSizeObserver.js'
@@ -10,19 +10,6 @@ const BASE_MODIFIER_CLASS_PREFIX = 'base-'
 
 /**
  * A component that arranges all of its immediate children in a masonry grid.
- * Refrain from assigning CSS styles to it via `className` or `style` property,
- * though they are still handled if absolutely necessary. Customize the grid via
- * its supported properties. The grid can be in either vertical or horizontal
- * orientation. The length of every child element *parallel to the direction of
- * the orientation* is automatically set according to the number of sections
- * specified for the grid. This means that in an horizontally oriented grid, the
- * *width* of each child element is automatically set, whereas in a vertically
- * oriented grid the *height* of each child element is automatically set.
- * Additionally, the *number of sections* corresponds to the maximum the number
- * of child elements present in the direction that is parallel to the
- * orientation of the grid. Hence, in a vertically oriented grid, *number of
- * sections* refers to the *number of rows*, whereas in a horizontally oriented
- * grid, *number of sections* refers to the *number of columns*.
  */
 export function MasonryGrid({
   className,
@@ -151,7 +138,7 @@ export function MasonryGrid({
     }
   }
 
-  const resizeHandler = useCallback((element: HTMLElement) => {
+  const resizeHandler = (element: HTMLElement) => {
     const maxSize = Rect.size(Rect.from(element))
     const currWidth = getCurrentWidth()
     const currHeight = getCurrentHeight()
@@ -161,7 +148,7 @@ export function MasonryGrid({
       setMaxWidth(maxSize.width)
       setMaxHeight(maxSize.height)
     }
-  }, [alignSections, horizontalSpacing, isReversed, sections, verticalSpacing, orientation])
+  }
 
   useSizeObserver(bodyRef, resizeHandler)
 
