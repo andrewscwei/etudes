@@ -16,6 +16,7 @@ import { DropdownDemo } from './demos/DropdownDemo.js'
 import { ImageDemo } from './demos/ImageDemo.js'
 import { MasonryGridDemo } from './demos/MasonryGridDemo.js'
 import { OptionButtonDemo } from './demos/OptionButtonDemo.js'
+import { PageIndicatorDemo } from './demos/PageIndicatorDemo.js'
 import { PanoramaDemo } from './demos/PanoramaDemo.js'
 import { PanoramaSliderDemo } from './demos/PanoramaSliderDemo.js'
 import { PictureDemo } from './demos/PictureDemo.js'
@@ -55,6 +56,7 @@ export function App() {
           <ImageDemo/>
           <MasonryGridDemo/>
           <OptionButtonDemo/>
+          <PageIndicatorDemo/>
           <PanoramaDemo/>
           <PanoramaSliderDemo/>
           <PictureDemo/>
