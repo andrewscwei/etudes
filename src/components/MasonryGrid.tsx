@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { type HTMLAttributes, type Ref, useEffect, useRef, useState } from 'react'
 import { Rect } from 'spase'
 
+import { useLatest } from '../hooks/useLatest.js'
 import { useSizeObserver } from '../hooks/useSizeObserver.js'
 import { asClassNameDict } from '../utils/asClassNameDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
@@ -33,7 +34,7 @@ export function MasonryGrid({
 
   const getCurrentHeight = () => Rect.from(bodyRef.current).height
 
-  const repositionChildren = () => {
+  const layoutChildren = () => {
     const rootNode = bodyRef.current
     if (!rootNode) return
 
@@ -124,7 +125,7 @@ export function MasonryGrid({
     const currHeight = getCurrentHeight()
 
     if (minWidth !== currWidth || minHeight !== currHeight || maxSize.width !== maxWidth || maxSize.height !== maxHeight) {
-      repositionChildren()
+      layoutChildren()
       setMaxWidth(maxSize.width)
       setMaxHeight(maxSize.height)
     }
@@ -132,18 +133,34 @@ export function MasonryGrid({
 
   useSizeObserver(bodyRef, resizeHandler)
 
+  const layoutChildrenRef = useLatest(layoutChildren)
+
+  // Relayout whenever any cell changes size (e.g. images or fonts loading,
+  // content changes, transitions).
   useEffect(() => {
-    const imageSources = extractImageSources(bodyRef.current?.innerHTML)
+    const rootNode = bodyRef.current
+    if (!rootNode) return
 
-    if (imageSources.length === 0) return repositionChildren()
+    let frameId = 0
 
-    const numImages = imageSources.length
+    const observer = new ResizeObserver(() => {
+      if (frameId) return
 
-    for (let i = 0; i < numImages; i++) {
-      const src = imageSources[i]
-      const image = new Image()
-      image.src = src
-      image.onload = () => repositionChildren()
+      frameId = requestAnimationFrame(() => {
+        frameId = 0
+        layoutChildrenRef.current()
+      })
+    })
+
+    for (const child of Array.from(rootNode.children)) {
+      observer.observe(child)
+    }
+
+    layoutChildren()
+
+    return () => {
+      cancelAnimationFrame(frameId)
+      observer.disconnect()
     }
   }, [children])
 
@@ -319,33 +336,6 @@ function computeSpan(element: HTMLElement, numLanes: number): number {
   }
 
   return 1
-}
-
-/**
- * Scans an HTML string and returns all the image sources.
- *
- * @param htmlString The HTML string.
- *
- * @returns The image sources.
- */
-function extractImageSources(htmlString?: string): string[] {
-  if (!htmlString) return []
-
-  const regexImg = /<img.*?src=(["'])(.*?)\1/g
-  const regexSrc = /<img.*?src=(["'])(.*?)\1/
-  const imageTags = regexImg.exec(htmlString) ?? []
-
-  const out: string[] = []
-
-  for (const tag of imageTags) {
-    const src = regexSrc.exec(tag)?.[2]
-
-    if (!src) continue
-
-    out.push(src)
-  }
-
-  return out
 }
 
 // #endregion
