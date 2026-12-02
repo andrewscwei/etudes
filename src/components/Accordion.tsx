@@ -1,9 +1,10 @@
 import clsx from 'clsx'
 import isDeepEqual from 'fast-deep-equal/react.js'
-import { type ComponentType, type HTMLAttributes, type Ref, type RefObject, useRef } from 'react'
+import { type ComponentType, type HTMLAttributes, type Ref, useLayoutEffect, useState } from 'react'
+import { Rect, Size } from 'spase'
 
 import { Each } from '../control/Each.js'
-import { useSize } from '../hooks/useSize.js'
+import { useRefList } from '../hooks/useRefList.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 import { styles } from '../utils/styles.js'
@@ -49,8 +50,25 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
   const selection = sanitizeSelection(externalSelection ?? {}, sections)
   const expandedSectionIndices = sanitizeExpandedSectionIndices(externalExpandedSectionIndices ?? [], sections)
   const fixedStyles = getFixedStyles({ orientation })
-  const headerRefs: RefObject<HTMLDivElement | null>[] = sections.map(() => useRef<HTMLDivElement>(null))
-  const headerSizes = headerRefs.map(useSize)
+  const [headerRefs, setHeaderRefAt] = useRefList<HTMLDivElement>()
+  const [headerSizes, setHeaderSizes] = useState<Size.Size[]>([])
+  const numSections = sections.length
+
+  useLayoutEffect(() => {
+    const elements = headerRefs.current.slice(0, numSections)
+
+    const observer = new ResizeObserver(() => {
+      const newSizes = elements.map(el => el ? Rect.size(Rect.from(el)) : Size.zero)
+
+      setHeaderSizes(prev => isSizeListEqual(prev, newSizes) ? prev : newSizes)
+    })
+
+    elements.forEach(el => el && observer.observe(el))
+
+    return () => {
+      observer.disconnect()
+    }
+  }, [numSections])
 
   const isSelectedAt = (itemIndex: number, sectionIndex: number) => (selection[sectionIndex]?.indexOf(itemIndex) ?? -1) >= 0
 
@@ -124,8 +142,6 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
   const handleSelectionChange = (oldValue: Accordion.Selection | undefined, newValue: Accordion.Selection) => {
     if (isDeepEqual(oldValue, newValue)) return
 
-    const numSections = sections.length
-
     let allDeselected: number[][] = []
     let allSelected: number[][] = []
 
@@ -166,7 +182,7 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
           const numVisible = maxVisible < 0 ? allVisible : Math.min(allVisible, maxVisible)
           const maxLength = itemLength * numVisible + itemPadding * (numVisible - 1)
           const isCollapsed = !isSectionExpandedAt(sectionIndex)
-          const headerSize = headerSizes[sectionIndex]
+          const headerSize = headerSizes[sectionIndex] ?? Size.zero
           const sectionWidth = isCollapsed ? headerSize.width : maxLength + headerSize.width + collectionPadding
           const sectionHeight = isCollapsed ? headerSize.height : maxLength + headerSize.height + collectionPadding
 
@@ -190,7 +206,7 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
               element={components.section ?? <Accordion.Section/>}
             >
               <div
-                ref={headerRefs[sectionIndex]}
+                ref={setHeaderRefAt(sectionIndex)}
                 style={styles(fixedStyles.headerContainer)}
               >
                 {HeaderComponent ? (
@@ -636,6 +652,10 @@ function sanitizeSelection<T>(selection: Accordion.Selection, sections: Accordio
   }
 
   return newValue
+}
+
+function isSizeListEqual(a: Size.Size[], b: Size.Size[]) {
+  return a.length === b.length && a.every((size, idx) => Size.isEqual(size, b[idx]))
 }
 
 function sortIndices(indices: number[]): number[] {
