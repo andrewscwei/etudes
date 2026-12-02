@@ -28,7 +28,7 @@ export namespace Button {
  */
 export function Button(props: Button.Props) {
   switch (true) {
-    case _isAnchor(props): {
+    case isAnchor(props): {
       const { className, ref, action, children, label, opensInNewTab, title, isDisabled, ...uniqProps } = props
 
       return (
@@ -47,7 +47,7 @@ export function Button(props: Button.Props) {
         </a>
       )
     }
-    case _isButton(props): {
+    case isButton(props): {
       const { className, ref, action, children, label, title, type = 'button', isDisabled, ...uniqProps } = props
 
       return (
@@ -73,19 +73,27 @@ export function Button(props: Button.Props) {
   }
 }
 
-function _isAnchor(props: Button.Props): props is AnchorVariantProps {
+// #region Utilities
+
+function isAnchor(props: Button.Props): props is AnchorVariantProps {
   if (typeof props.action === 'string') return true
 
   return false
 }
 
-function _isButton(props: Button.Props): props is ButtonVariantProps {
+function isButton(props: Button.Props): props is ButtonVariantProps {
   if (typeof props.action === 'function') return true
-  if (!_isAnchor(props) && typeof props.type === 'string') return true
+  if (!isAnchor(props) && typeof props.type === 'string') return true
 
   return false
 }
 
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   Button.displayName = 'Button'
 }
+
+// #endregion

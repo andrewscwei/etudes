@@ -101,6 +101,8 @@ export namespace BurgerButton {
   export const Bar = Burger.Bar
 }
 
+// #region Styles
+
 function _getFixedStyles() {
   return asStyleDict({
     root: {
@@ -112,7 +114,13 @@ function _getFixedStyles() {
   })
 }
 
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   BurgerButton.displayName = 'BurgerButton'
   BurgerButton.Bar.displayName = 'BurgerButton.Bar'
 }
+
+// #endregion

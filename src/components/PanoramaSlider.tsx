@@ -88,7 +88,7 @@ export function PanoramaSlider({
     track: PanoramaSlider.Track,
   })
 
-  const fixedStyles = _getFixedStyles({ aspectRatio, autoDimension, panoramaRect, reticleWidth })
+  const fixedStyles = getFixedStyles({ aspectRatio, autoDimension, panoramaRect, reticleWidth })
 
   return (
     <div
@@ -182,7 +182,9 @@ export namespace PanoramaSlider {
   )
 }
 
-function _getFixedStyles({ aspectRatio = 0, autoDimension = 'width', panoramaRect = Rect.zero, reticleWidth = 0 }) {
+// #region Styles
+
+function getFixedStyles({ aspectRatio = 0, autoDimension = 'width', panoramaRect = Rect.zero, reticleWidth = 0 }) {
   return asStyleDict({
     body: {
       height: '100%',
@@ -227,9 +229,15 @@ function _getFixedStyles({ aspectRatio = 0, autoDimension = 'width', panoramaRec
   })
 }
 
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   PanoramaSlider.displayName = 'PanoramaSlider'
   PanoramaSlider.Indicator.displayName = 'PanoramaSlider.Indicator'
   PanoramaSlider.Reticle.displayName = 'PanoramaSlider.Reticle'
   PanoramaSlider.Track.displayName = 'PanoramaSlider.Track'
 }
+
+// #endregion

@@ -1,6 +1,51 @@
 import clsx from 'clsx'
 import { type ButtonHTMLAttributes, type Ref } from 'react'
 
+/**
+ * A button component that can be selected or deselected.
+ */
+export function SelectableButton({
+  className,
+  ref,
+  children,
+  label,
+  isDeselectable = false,
+  isDisabled = false,
+  isSelected = false,
+  onDeselect,
+  onSelect,
+  onToggle,
+  ...props
+}: SelectableButton.Props) {
+  const onClick = () => {
+    if (isDisabled) return
+
+    if (isSelected) {
+      if (!isDeselectable) return
+      onToggle?.(isSelected)
+      onDeselect?.()
+    } else {
+      onToggle?.(isSelected)
+      onSelect?.()
+    }
+  }
+
+  return (
+    <button
+      {...props}
+      {...isDisabled ? { 'aria-disabled': true } : {}}
+      className={clsx(className, { active: isSelected, disabled: isDisabled || (isSelected && !isDeselectable) })}
+      ref={ref}
+      aria-label={label}
+      aria-selected={isSelected}
+      disabled={isDisabled || (isSelected && !isDeselectable)}
+      onClick={onClick}
+    >
+      {children ?? label}
+    </button>
+  )
+}
+
 export namespace SelectableButton {
   /**
    * Type describing the props of {@link SelectableButton}.
@@ -50,51 +95,10 @@ export namespace SelectableButton {
   } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-disabled' | 'aria-label' | 'aria-selected' | 'disabled' | 'onClick' | 'onSelect' | 'onToggle'>
 }
 
-/**
- * A button component that can be selected or deselected.
- */
-export function SelectableButton({
-  className,
-  ref,
-  children,
-  label,
-  isDeselectable = false,
-  isDisabled = false,
-  isSelected = false,
-  onDeselect,
-  onSelect,
-  onToggle,
-  ...props
-}: SelectableButton.Props) {
-  const onClick = () => {
-    if (isDisabled) return
-
-    if (isSelected) {
-      if (!isDeselectable) return
-      onToggle?.(isSelected)
-      onDeselect?.()
-    } else {
-      onToggle?.(isSelected)
-      onSelect?.()
-    }
-  }
-
-  return (
-    <button
-      {...props}
-      {...isDisabled ? { 'aria-disabled': true } : {}}
-      className={clsx(className, { active: isSelected, disabled: isDisabled || (isSelected && !isDeselectable) })}
-      ref={ref}
-      aria-label={label}
-      aria-selected={isSelected}
-      disabled={isDisabled || (isSelected && !isDeselectable)}
-      onClick={onClick}
-    >
-      {children ?? label}
-    </button>
-  )
-}
+// #region Development
 
 if (process.env.NODE_ENV === 'development') {
   SelectableButton.displayName = 'SelectableButton'
 }
+
+// #endregion

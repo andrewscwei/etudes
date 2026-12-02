@@ -180,6 +180,152 @@ export function Carousel({
   )
 }
 
+export namespace Carousel {
+  /**
+   * Type describing the orientation of {@link Carousel}.
+   */
+  export type Orientation = 'horizontal' | 'vertical'
+
+  /**
+   * Type describing the props of {@link Carousel}.
+   */
+  export type Props = {
+    /**
+     * Reference to the root element.
+     */
+    ref?: Ref<HTMLDivElement>
+
+    /**
+     * The interval in milliseconds to wait before automatically advancing to
+     * the next item (auto loops).
+     */
+    autoAdvanceInterval?: number
+
+    /**
+     * The drag speed multiplier. Higher values result in faster dragging. The
+     * default value is `1`.
+     */
+    dragSpeed?: number
+
+    /**
+     * Current item index.
+     */
+    index?: number
+
+    /**
+     * Orientation of the carousel.
+     */
+    orientation?: Orientation
+
+    /**
+     * Whether to track item exposure (0-1, 0 meaning the item is fully scrolled
+     * out of view, 1 meaning the item is fully scrolled into view).
+     */
+    shouldTrackExposure?: boolean
+
+    /**
+     * Handler invoked when auto advance pauses. This is invoked only when
+     * {@link autoAdvanceInterval} is greater than 0.
+     */
+    onAutoAdvancePause?: () => void
+
+    /**
+     * Handler invoked when auto advance resumes. This is invoked only when
+     * {@link autoAdvanceInterval} is greater than 0.
+     */
+    onAutoAdvanceResume?: () => void
+
+    /**
+     * Handler invoked when the item index changes.
+     *
+     * @param index The item index.
+     */
+    onIndexChange?: (index: number) => void
+  } & Omit<HTMLAttributes<HTMLDivElement>, 'onClick' | 'onPointerCancel' | 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'role'>
+
+  /**
+   * Type describing the value provided by {@link ItemContext} for each item.
+   */
+  export type ItemContextValue = {
+    exposure: number | undefined
+    index: number
+    isActive: boolean
+  }
+
+  /**
+   * Context providing the current item's `index`, `exposure`, and `isActive`
+   * state to each item in the carousel.
+   */
+  export const ItemContext = createContext<ItemContextValue | undefined>(undefined)
+
+  /**
+   * Component for the viewport of a {@link Carousel}.
+   */
+  export const Viewport = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
+    <div {...props}>{children}</div>
+  )
+
+  /**
+   * Component for the list holding all items inside a {@link Carousel}.
+   */
+  export const Content = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
+    <div {...props}>{children}</div>
+  )
+
+  /**
+   * Component containing each item in a {@link Carousel}.
+   */
+  export const Item = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
+    <div {...props}>{children}</div>
+  )
+
+  /**
+   * Hook for reading the current item's `index`, `exposure`, and `isActive`
+   * state from within a {@link Carousel} item's subtree.
+   *
+   * @throws Error if the hook is called outside of a `Carousel.Content`
+   * subtree.
+   */
+  export function useItem(): ItemContextValue {
+    const ctx = use(ItemContext)
+    if (!ctx) throw Error('[etudes::Carousel] useItem is called outside of a Carousel.Content subtree')
+
+    return ctx
+  }
+}
+
+// #region Styles
+
+const FIXED_STYLES = asStyleDict({
+  content: {
+    alignItems: 'center',
+    display: 'flex',
+    height: '100%',
+    justifyContent: 'flex-start',
+    left: '0',
+    position: 'absolute',
+    top: '0',
+    userSelect: 'none',
+    width: '100%',
+  },
+  itemContainer: {
+    flex: '0 0 auto',
+    height: '100%',
+    overflow: 'hidden',
+    width: '100%',
+  },
+  viewport: {
+    height: '100%',
+    overflow: 'hidden',
+    position: 'relative',
+    width: '100%',
+  },
+})
+
+// #endregion
+
+// #region Hooks
+
 type GestureState = 'axis' | 'cross' | 'idle' | 'pending'
 
 type PointerState = {
@@ -225,7 +371,7 @@ function useGesture({
   const velocityRef = useRef(0)
   const targetTranslationRef = useRef(0)
   const frameIdRef = useRef(0)
-  const swipeTrackerRef = useRef(_createSwipeTracker(SWIPE_VELOCITY_WINDOW_MS))
+  const swipeTrackerRef = useRef(createSwipeTracker(SWIPE_VELOCITY_WINDOW_MS))
   const pointerRef = useRef<PointerState>({ activeId: undefined, didDrag: false, gesture: 'idle', startAxial: 0, startPosition: Point.zero, startTranslation: 0 })
   const prevViewportLengthRef = useRef(0)
   const indexChangeHandlerRef = useLatest(onIndexChange)
@@ -234,9 +380,9 @@ function useGesture({
   const [isDragging, setIsDragging] = useState(false)
 
   const { height: vh, width: vw } = useSize(viewportRef)
-  const viewportLength = _tangential(vw, vh, orientation)
+  const viewportLength = tangential(vw, vh, orientation)
 
-  const clampedIndex = _clampIndex(index, itemCount)
+  const clampedIndex = clampIndex(index, itemCount)
   const minTranslation = -viewportLength * Math.max(0, itemCount - 1)
   const maxTranslation = 0
 
@@ -273,10 +419,10 @@ function useGesture({
   const updateExposures = () => {
     const snapshot = snapshotRef.current
     const next = snapshot.shouldTrackExposure
-      ? _computeExposures(translationRef.current, snapshot.viewportLength, snapshot.itemCount)
+      ? computeExposures(translationRef.current, snapshot.viewportLength, snapshot.itemCount)
       : undefined
 
-    setExposures(prev => _areExposuresEqual(prev, next) ? prev : next)
+    setExposures(prev => areExposuresEqual(prev, next) ? prev : next)
   }
 
   const render = () => {
@@ -334,7 +480,7 @@ function useGesture({
       if (snap.itemCount <= 1) return
       if (pointerRef.current.activeId !== undefined) return
 
-      const axial = _tangential(e.clientX, e.clientY, snap.orientation)
+      const axial = tangential(e.clientX, e.clientY, snap.orientation)
 
       pointerRef.current.activeId = e.pointerId
       pointerRef.current.didDrag = false
@@ -352,13 +498,13 @@ function useGesture({
 
       const snap = snapshotRef.current
       const pointer = pointerRef.current
-      const axial = _tangential(e.clientX, e.clientY, snap.orientation)
+      const axial = tangential(e.clientX, e.clientY, snap.orientation)
 
       if (pointer.gesture === 'pending') {
         const dx = Math.abs(e.clientX - pointer.startPosition.x)
         const dy = Math.abs(e.clientY - pointer.startPosition.y)
-        const dAxial = _tangential(dx, dy, snap.orientation)
-        const dCross = _normal(dx, dy, snap.orientation)
+        const dAxial = tangential(dx, dy, snap.orientation)
+        const dCross = normal(dx, dy, snap.orientation)
         const didDrag = Math.max(dAxial, dCross) >= DRAG_START_THRESHOLD_PX
         const isCross = dCross > dAxial
 
@@ -373,7 +519,7 @@ function useGesture({
 
         velocityRef.current = 0
         pointer.gesture = 'axis'
-        pointer.startTranslation = _withoutResistance(translationRef.current, snap.minTranslation, snap.maxTranslation, OVERSCROLL_RESISTANCE)
+        pointer.startTranslation = withoutResistance(translationRef.current, snap.minTranslation, snap.maxTranslation, OVERSCROLL_RESISTANCE)
         pointer.startAxial = axial
 
         viewport.setPointerCapture(e.pointerId)
@@ -383,7 +529,7 @@ function useGesture({
       const delta = (axial - pointer.startAxial) * snap.dragSpeed
       const translation = pointer.startTranslation + delta
 
-      translationRef.current = _withResistance(translation, snap.minTranslation, snap.maxTranslation, OVERSCROLL_RESISTANCE)
+      translationRef.current = withResistance(translation, snap.minTranslation, snap.maxTranslation, OVERSCROLL_RESISTANCE)
 
       render()
 
@@ -420,7 +566,7 @@ function useGesture({
         ? snap.safeIndex + (swipeVelocity < 0 ? 1 : -1)
         : snap.viewportLength > 0 ? Math.round(-translationRef.current / snap.viewportLength) : snap.safeIndex
 
-      const newIndex = _clampIndex(proposed, snap.itemCount)
+      const newIndex = clampIndex(proposed, snap.itemCount)
 
       swipeTrackerRef.current.clear()
 
@@ -558,121 +704,11 @@ function useAutoAdvance({
   }, [index])
 }
 
-export namespace Carousel {
-  /**
-   * Type describing the orientation of {@link Carousel}.
-   */
-  export type Orientation = 'horizontal' | 'vertical'
+// #endregion
 
-  /**
-   * Type describing the props of {@link Carousel}.
-   */
-  export type Props = {
-    /**
-     * Reference to the root element.
-     */
-    ref?: Ref<HTMLDivElement>
+// #region Utilities
 
-    /**
-     * The interval in milliseconds to wait before automatically advancing to
-     * the next item (auto loops).
-     */
-    autoAdvanceInterval?: number
-
-    /**
-     * The drag speed multiplier. Higher values result in faster dragging. The
-     * default value is `1`.
-     */
-    dragSpeed?: number
-
-    /**
-     * Current item index.
-     */
-    index?: number
-
-    /**
-     * Orientation of the carousel.
-     */
-    orientation?: Orientation
-
-    /**
-     * Whether to track item exposure (0-1, 0 meaning the item is fully scrolled
-     * out of view, 1 meaning the item is fully scrolled into view).
-     */
-    shouldTrackExposure?: boolean
-
-    /**
-     * Handler invoked when auto advance pauses. This is invoked only when
-     * {@link autoAdvanceInterval} is greater than 0.
-     */
-    onAutoAdvancePause?: () => void
-
-    /**
-     * Handler invoked when auto advance resumes. This is invoked only when
-     * {@link autoAdvanceInterval} is greater than 0.
-     */
-    onAutoAdvanceResume?: () => void
-
-    /**
-     * Handler invoked when the item index changes.
-     *
-     * @param index The item index.
-     */
-    onIndexChange?: (index: number) => void
-  } & Omit<HTMLAttributes<HTMLDivElement>, 'onClick' | 'onPointerCancel' | 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'role'>
-
-  /**
-   * Type describing the value provided by {@link ItemContext} for each item.
-   */
-  export type ItemContextValue = {
-    exposure: number | undefined
-    index: number
-    isActive: boolean
-  }
-
-  /**
-   * Context providing the current item's `index`, `exposure`, and `isActive`
-   * state to each item in the carousel.
-   */
-  export const ItemContext = createContext<ItemContextValue | undefined>(undefined)
-
-  /**
-   * Component for the viewport of a {@link Carousel}.
-   */
-  export const Viewport = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
-    <div {...props}>{children}</div>
-  )
-
-  /**
-   * Component for the list holding all items inside a {@link Carousel}.
-   */
-  export const Content = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
-    <div {...props}>{children}</div>
-  )
-
-  /**
-   * Component containing each item in a {@link Carousel}.
-   */
-  export const Item = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
-    <div {...props}>{children}</div>
-  )
-
-  /**
-   * Hook for reading the current item's `index`, `exposure`, and `isActive`
-   * state from within a {@link Carousel} item's subtree.
-   *
-   * @throws Error if the hook is called outside of a `Carousel.Content`
-   * subtree.
-   */
-  export function useItem(): ItemContextValue {
-    const ctx = use(ItemContext)
-    if (!ctx) throw Error('[etudes::Carousel] useItem is called outside of a Carousel.Content subtree')
-
-    return ctx
-  }
-}
-
-function _areExposuresEqual(a?: number[], b?: number[]): boolean {
+function areExposuresEqual(a?: number[], b?: number[]): boolean {
   if (a === b) return true
   if (!a || !b || a.length !== b.length) return false
 
@@ -683,7 +719,7 @@ function _areExposuresEqual(a?: number[], b?: number[]): boolean {
   return true
 }
 
-function _computeExposures(translation: number, viewportLength: number, itemCount: number): number[] {
+function computeExposures(translation: number, viewportLength: number, itemCount: number): number[] {
   if (itemCount <= 0) return []
   if (viewportLength <= 0) return new Array(itemCount).fill(0)
 
@@ -703,7 +739,7 @@ function _computeExposures(translation: number, viewportLength: number, itemCoun
   return exposures
 }
 
-function _withResistance(translation: number, min: number, max: number, resistance: number): number {
+function withResistance(translation: number, min: number, max: number, resistance: number): number {
   const factor = 1 - resistance
 
   if (translation > max) return max + (translation - max) * factor
@@ -712,7 +748,7 @@ function _withResistance(translation: number, min: number, max: number, resistan
   return translation
 }
 
-function _withoutResistance(translation: number, min: number, max: number, resistance: number): number {
+function withoutResistance(translation: number, min: number, max: number, resistance: number): number {
   const factor = 1 - resistance
   if (factor <= 0) return translation
 
@@ -722,15 +758,15 @@ function _withoutResistance(translation: number, min: number, max: number, resis
   return translation
 }
 
-function _tangential(x: number, y: number, orientation: Carousel.Orientation): number {
+function tangential(x: number, y: number, orientation: Carousel.Orientation): number {
   return orientation === 'horizontal' ? x : y
 }
 
-function _normal(x: number, y: number, orientation: Carousel.Orientation): number {
+function normal(x: number, y: number, orientation: Carousel.Orientation): number {
   return orientation === 'horizontal' ? y : x
 }
 
-function _clampIndex(index: number, count: number): number {
+function clampIndex(index: number, count: number): number {
   if (count <= 0) return 0
 
   return Math.max(0, Math.min(count - 1, index))
@@ -743,7 +779,7 @@ type SwipeTracker = {
   reset: (position: number) => void
 }
 
-function _createSwipeTracker(windowMs: number): SwipeTracker {
+function createSwipeTracker(windowMs: number): SwipeTracker {
   let samples: { p: number; t: number }[] = []
 
   return {
@@ -783,31 +819,9 @@ function _createSwipeTracker(windowMs: number): SwipeTracker {
   }
 }
 
-const FIXED_STYLES = asStyleDict({
-  content: {
-    alignItems: 'center',
-    display: 'flex',
-    height: '100%',
-    justifyContent: 'flex-start',
-    left: '0',
-    position: 'absolute',
-    top: '0',
-    userSelect: 'none',
-    width: '100%',
-  },
-  itemContainer: {
-    flex: '0 0 auto',
-    height: '100%',
-    overflow: 'hidden',
-    width: '100%',
-  },
-  viewport: {
-    height: '100%',
-    overflow: 'hidden',
-    position: 'relative',
-    width: '100%',
-  },
-})
+// #endregion
+
+// #region Development
 
 if (process.env.NODE_ENV === 'development') {
   Carousel.displayName = 'Carousel'
@@ -815,3 +829,5 @@ if (process.env.NODE_ENV === 'development') {
   Carousel.Content.displayName = 'Carousel.Content'
   Carousel.Item.displayName = 'Carousel.Item'
 }
+
+// #endregion

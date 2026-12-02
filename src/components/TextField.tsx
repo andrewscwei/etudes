@@ -3,6 +3,72 @@ import { type ChangeEvent, type FocusEvent, type HTMLInputTypeAttribute, type In
 
 import { mergeRefs } from '../utils/mergeRefs.js'
 
+/**
+ * A text field that supports custom value formatting and empty value.
+ */
+export function TextField({
+  className,
+  ref,
+  autoFocus = false,
+  emptyValue = '',
+  placeholder,
+  type = 'text',
+  value,
+  isDisabled = false,
+  isRequired = false,
+  formatValue,
+  onChange,
+  onFocus,
+  onUnfocus,
+  ...props
+}: TextField.Props) {
+  const rootRef = useRef<HTMLInputElement>(null)
+  const mergedRef = useMemo(() => mergeRefs(ref, rootRef), [ref])
+
+  const handleValueChange = useCallback((newValue: string) => {
+    const formatted = (formatValue?.(newValue) ?? newValue) || emptyValue
+
+    onChange?.(formatted)
+  }, [onChange, formatValue])
+
+  useEffect(() => {
+    if (!autoFocus) return
+
+    const element = rootRef.current
+    if (!element) return
+
+    const timeoutId = setTimeout(() => {
+      const length = element.value.length
+      element.focus({ preventScroll: true })
+
+      if (element.selectionStart !== null) {
+        element.setSelectionRange(length, length)
+      }
+    }, 0)
+
+    return () => clearTimeout(timeoutId)
+  }, [autoFocus])
+
+  return (
+    <input
+      {...props}
+      {...isDisabled ? { 'aria-disabled': true } : {}}
+      className={clsx(className, { disabled: isDisabled })}
+      ref={mergedRef}
+      aria-placeholder={placeholder}
+      aria-required={isRequired}
+      disabled={isDisabled}
+      placeholder={placeholder}
+      required={isRequired}
+      type={type}
+      value={value || emptyValue}
+      onBlur={({ target }: FocusEvent<HTMLInputElement>) => onUnfocus?.(target.value)}
+      onChange={({ target }: ChangeEvent<HTMLInputElement>) => handleValueChange(target.value)}
+      onFocus={({ target }: FocusEvent<HTMLInputElement>) => onFocus?.(target.value)}
+    />
+  )
+}
+
 export namespace TextField {
   /**
    * Type describing the props of {@link TextField}.
@@ -80,72 +146,10 @@ export namespace TextField {
   } & Omit<InputHTMLAttributes<HTMLInputElement>, 'aria-disabled' | 'aria-placeholder' | 'aria-required' | 'autoFocus' | 'disabled' | 'onBlur' | 'onChange' | 'onFocus' | 'placeholder' | 'required' | 'type' | 'value'>
 }
 
-/**
- * A text field that supports custom value formatting and empty value.
- */
-export function TextField({
-  className,
-  ref,
-  autoFocus = false,
-  emptyValue = '',
-  placeholder,
-  type = 'text',
-  value,
-  isDisabled = false,
-  isRequired = false,
-  formatValue,
-  onChange,
-  onFocus,
-  onUnfocus,
-  ...props
-}: TextField.Props) {
-  const rootRef = useRef<HTMLInputElement>(null)
-  const mergedRef = useMemo(() => mergeRefs(ref, rootRef), [ref])
-
-  const handleValueChange = useCallback((newValue: string) => {
-    const formatted = (formatValue?.(newValue) ?? newValue) || emptyValue
-
-    onChange?.(formatted)
-  }, [onChange, formatValue])
-
-  useEffect(() => {
-    if (!autoFocus) return
-
-    const element = rootRef.current
-    if (!element) return
-
-    const timeoutId = setTimeout(() => {
-      const length = element.value.length
-      element.focus({ preventScroll: true })
-
-      if (element.selectionStart !== null) {
-        element.setSelectionRange(length, length)
-      }
-    }, 0)
-
-    return () => clearTimeout(timeoutId)
-  }, [autoFocus])
-
-  return (
-    <input
-      {...props}
-      {...isDisabled ? { 'aria-disabled': true } : {}}
-      className={clsx(className, { disabled: isDisabled })}
-      ref={mergedRef}
-      aria-placeholder={placeholder}
-      aria-required={isRequired}
-      disabled={isDisabled}
-      placeholder={placeholder}
-      required={isRequired}
-      type={type}
-      value={value || emptyValue}
-      onBlur={({ target }: FocusEvent<HTMLInputElement>) => onUnfocus?.(target.value)}
-      onChange={({ target }: ChangeEvent<HTMLInputElement>) => handleValueChange(target.value)}
-      onFocus={({ target }: FocusEvent<HTMLInputElement>) => onFocus?.(target.value)}
-    />
-  )
-}
+// #region Development
 
 if (process.env.NODE_ENV === 'development') {
   TextField.displayName = 'TextField'
 }
+
+// #endregion

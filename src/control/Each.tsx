@@ -1,5 +1,27 @@
 import { Fragment, type ReactNode } from 'react'
 
+/**
+ * Component for rendering a list of items.
+ */
+export function Each<T>({
+  children,
+  in: array,
+  render,
+}: Readonly<Each.Props<T>>) {
+  if (array === undefined || array === null) return <></>
+  if (!(array instanceof Array)) throw TypeError(`Provided list <${array}> is not an array`)
+
+  return (
+    <>
+      {array.map((v, i) => (
+        <Fragment key={`item-${i}`}>
+          {render?.(v, i) ?? (typeof children === 'function' ? children(v, i) : children)}
+        </Fragment>
+      ))}
+    </>
+  )
+}
+
 export namespace Each {
   /**
    * Type describing the properties of {@link Each}.
@@ -23,28 +45,10 @@ export namespace Each {
   }
 }
 
-/**
- * Component for rendering a list of items.
- */
-export function Each<T>({
-  children,
-  in: array,
-  render,
-}: Readonly<Each.Props<T>>) {
-  if (array === undefined || array === null) return <></>
-  if (!(array instanceof Array)) throw TypeError(`Provided list <${array}> is not an array`)
-
-  return (
-    <>
-      {array.map((v, i) => (
-        <Fragment key={`item-${i}`}>
-          {render?.(v, i) ?? (typeof children === 'function' ? children(v, i) : children)}
-        </Fragment>
-      ))}
-    </>
-  )
-}
+// #region Development
 
 if (process.env.NODE_ENV === 'development') {
   Each.displayName = 'Each'
 }
+
+// #endregion

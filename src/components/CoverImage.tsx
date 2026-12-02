@@ -123,6 +123,8 @@ export namespace CoverImage {
   )
 }
 
+// #region Styles
+
 const FIXED_STYLES = asStyleDict({
   root: {
     overflow: 'hidden',
@@ -135,8 +137,14 @@ const FIXED_STYLES = asStyleDict({
   },
 })
 
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   CoverImage.displayName = 'CoverImage'
   CoverImage.Content.displayName = 'CoverImage.Content'
   CoverImage.Viewport.displayName = 'CoverImage.Viewport'
 }
+
+// #endregion

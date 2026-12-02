@@ -48,7 +48,7 @@ export function Panorama({
   useLayoutEffect(() => {
     if (isDraggingRef.current || !imageSize) return
 
-    const newDisplacement = _mapAngleToDisplacement(angle, imageSize, bodySize, zeroAnchor)
+    const newDisplacement = mapAngleToDisplacement(angle, imageSize, bodySize, zeroAnchor)
 
     displacementRef.current = newDisplacement
     applyDisplacement(newDisplacement)
@@ -67,8 +67,8 @@ export function Panorama({
       if (!imageSize) return
 
       const newDisplacement = withDraggedValue(displacementRef.current, x)
-      const newAngle = _mapDisplacementToAngle(newDisplacement, imageSize, bodySize, zeroAnchor)
-      const newPosition = _mapAngleToPosition(newAngle)
+      const newAngle = mapDisplacementToAngle(newDisplacement, imageSize, bodySize, zeroAnchor)
+      const newPosition = mapAngleToPosition(newAngle)
 
       displacementRef.current = newDisplacement
       applyDisplacement(newDisplacement)
@@ -185,6 +185,8 @@ export namespace Panorama {
   } & Omit<HTMLAttributes<HTMLDivElement>, 'aria-valuenow' | 'role'>
 }
 
+// #region Styles
+
 const FIXED_STYLES = asStyleDict({
   body: {
     backgroundRepeat: 'repeat',
@@ -194,7 +196,11 @@ const FIXED_STYLES = asStyleDict({
   },
 })
 
-function _getFilledImageSize(originalSize: Size.Size, sizeToFill: Size.Size): Size.Size {
+// #endregion
+
+// #region Utilities
+
+function getFilledImageSize(originalSize: Size.Size, sizeToFill: Size.Size): Size.Size {
   const { height: originalHeight, width: originalWidth } = originalSize
   const { height: filledHeight } = sizeToFill
 
@@ -206,20 +212,20 @@ function _getFilledImageSize(originalSize: Size.Size, sizeToFill: Size.Size): Si
   return Size.make(filledWidth, filledHeight)
 }
 
-function _mapAngleToDisplacement(angle: number, originalImageSize: Size.Size, componentSize: Size.Size, zeroAnchor: number): number {
-  const { width: imageWidth } = _getFilledImageSize(originalImageSize, componentSize)
+function mapAngleToDisplacement(angle: number, originalImageSize: Size.Size, componentSize: Size.Size, zeroAnchor: number): number {
+  const { width: imageWidth } = getFilledImageSize(originalImageSize, componentSize)
   const { width: componentWidth } = componentSize
   const offset = componentWidth * zeroAnchor
 
   return angle / 360 * imageWidth - offset
 }
 
-function _mapAngleToPosition(angle: number): number {
+function mapAngleToPosition(angle: number): number {
   return angle / 360
 }
 
-function _mapDisplacementToAngle(displacement: number, originalImageSize: Size.Size, componentSize: Size.Size, zeroAnchor: number): number {
-  const { width: imageWidth } = _getFilledImageSize(originalImageSize, componentSize)
+function mapDisplacementToAngle(displacement: number, originalImageSize: Size.Size, componentSize: Size.Size, zeroAnchor: number): number {
+  const { width: imageWidth } = getFilledImageSize(originalImageSize, componentSize)
   const { width: componentWidth } = componentSize
   const offset = componentWidth * zeroAnchor
 
@@ -229,6 +235,12 @@ function _mapDisplacementToAngle(displacement: number, originalImageSize: Size.S
   return angle
 }
 
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   Panorama.displayName = 'Panorama'
 }
+
+// #endregion

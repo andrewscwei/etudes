@@ -46,9 +46,9 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
   onSelectionChange,
   ...props
 }: Accordion.Props<I, S>) {
-  const selection = _sanitizeSelection(externalSelection ?? {}, sections)
-  const expandedSectionIndices = _sanitizeExpandedSectionIndices(externalExpandedSectionIndices ?? [], sections)
-  const fixedStyles = _getFixedStyles({ orientation })
+  const selection = sanitizeSelection(externalSelection ?? {}, sections)
+  const expandedSectionIndices = sanitizeExpandedSectionIndices(externalExpandedSectionIndices ?? [], sections)
+  const fixedStyles = getFixedStyles({ orientation })
   const headerRefs: RefObject<HTMLDivElement | null>[] = sections.map(() => useRef<HTMLDivElement>(null))
   const headerSizes = headerRefs.map(useSize)
 
@@ -79,7 +79,7 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
       case 'multiple':
         transform = val => ({
           ...val,
-          [sectionIndex]: _sortIndices([...(val[sectionIndex] ?? []).filter(t => t !== itemIndex), itemIndex]),
+          [sectionIndex]: sortIndices([...(val[sectionIndex] ?? []).filter(t => t !== itemIndex), itemIndex]),
         })
         break
       case 'single':
@@ -535,47 +535,9 @@ export namespace Accordion {
   } & HTMLAttributes<HTMLDivElement>
 }
 
-function _isSectionIndexOutOfRange<T>(sectionIndex: number, sections: Accordion.SectionProps<T>[]) {
-  if (sectionIndex >= sections.length) return true
-  if (sectionIndex < 0) return true
+// #region Styles
 
-  return false
-}
-
-function _isItemIndexOutOfRange<T>(itemIndex: number, sectionIndex: number, sections: Accordion.SectionProps<T>[]) {
-  if (_isSectionIndexOutOfRange(sectionIndex, sections)) return true
-
-  const items = sections[sectionIndex].items ?? []
-
-  if (itemIndex >= items.length) return true
-  if (itemIndex < 0) return true
-
-  return false
-}
-
-function _sanitizeExpandedSectionIndices<T>(sectionIndices: number[], sections: Accordion.SectionProps<T>[]) {
-  return _sortIndices(sectionIndices).filter(t => !_isSectionIndexOutOfRange(t, sections))
-}
-
-function _sanitizeSelection<T>(selection: Accordion.Selection, sections: Accordion.SectionProps<T>[]) {
-  const newValue: Accordion.Selection = {}
-
-  for (const sectionIndex in sections) {
-    if (!Object.hasOwn(sections, sectionIndex)) continue
-
-    const indices = _sortIndices([...selection[sectionIndex] ?? []])
-
-    newValue[Number(sectionIndex)] = _sortIndices(indices).filter(t => !_isItemIndexOutOfRange(t, Number(sectionIndex), sections))
-  }
-
-  return newValue
-}
-
-function _sortIndices(indices: number[]): number[] {
-  return indices.sort((a, b) => a - b)
-}
-
-function _getFixedStyles({ orientation = 'vertical' }) {
+function getFixedStyles({ orientation = 'vertical' }) {
   return asStyleDict({
     collapseIcon: {
       pointerEvents: 'none',
@@ -636,6 +598,54 @@ function _getFixedStyles({ orientation = 'vertical' }) {
   })
 }
 
+// #endregion
+
+// #region Utilities
+
+function isSectionIndexOutOfRange<T>(sectionIndex: number, sections: Accordion.SectionProps<T>[]) {
+  if (sectionIndex >= sections.length) return true
+  if (sectionIndex < 0) return true
+
+  return false
+}
+
+function isItemIndexOutOfRange<T>(itemIndex: number, sectionIndex: number, sections: Accordion.SectionProps<T>[]) {
+  if (isSectionIndexOutOfRange(sectionIndex, sections)) return true
+
+  const items = sections[sectionIndex].items ?? []
+
+  if (itemIndex >= items.length) return true
+  if (itemIndex < 0) return true
+
+  return false
+}
+
+function sanitizeExpandedSectionIndices<T>(sectionIndices: number[], sections: Accordion.SectionProps<T>[]) {
+  return sortIndices(sectionIndices).filter(t => !isSectionIndexOutOfRange(t, sections))
+}
+
+function sanitizeSelection<T>(selection: Accordion.Selection, sections: Accordion.SectionProps<T>[]) {
+  const newValue: Accordion.Selection = {}
+
+  for (const sectionIndex in sections) {
+    if (!Object.hasOwn(sections, sectionIndex)) continue
+
+    const indices = sortIndices([...selection[sectionIndex] ?? []])
+
+    newValue[Number(sectionIndex)] = sortIndices(indices).filter(t => !isItemIndexOutOfRange(t, Number(sectionIndex), sections))
+  }
+
+  return newValue
+}
+
+function sortIndices(indices: number[]): number[] {
+  return indices.sort((a, b) => a - b)
+}
+
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   Accordion.displayName = 'Accordion'
   Accordion.Header.displayName = 'Accordion.Header'
@@ -643,3 +653,5 @@ if (process.env.NODE_ENV === 'development') {
   Accordion.CollapseIcon.displayName = 'Accordion.CollapseIcon';
   (Accordion.Item as any).displayName = 'Accordion.Item'
 }
+
+// #endregion

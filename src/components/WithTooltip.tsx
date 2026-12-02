@@ -7,65 +7,6 @@ import { styles } from '../utils/styles.js'
 import { Slot } from './Slot.js'
 
 /**
- * Type describing the alignment of the tooltip relative to the wrapped element.
- */
-type Alignment = 'bc' | 'bl' | 'br' | 'cl' | 'cr' | 'tc' | 'tl' | 'tr'
-
-export namespace WithTooltip {
-  /**
-   * Type describing the props of {@link WithTooltip}.
-   */
-  export type Props = {
-    /**
-     * Target alignment with respect to the wrapped element, automatically
-     * computed if not provided.
-     */
-    alignment?: Alignment
-
-    /**
-     * The height of the arrow.
-     */
-    arrowHeight?: number
-
-    /**
-     * The width of the arrow.
-     */
-    arrowWidth?: number
-
-    /**
-     * Specifies if the tooltip should be wrapped in a container element,
-     * defaults to `true`. If `false`, the tooltip will be directly attached to
-     * the child element, and the child element must be able to accept a ref and
-     * pointer event handlers.
-     */
-    forwardProps?: boolean
-
-    /**
-     * The hint string to display in the tooltip, rendered as raw HTML via
-     * `innerHTML`. IMPORTANT: Sanitize this value if needed.
-     */
-    hint: string
-
-    /**
-     * The gap (in pixels) between the target element and the tooltip, defaults
-     * to `0`.
-     */
-    gap?: number
-
-    /**
-     * Specifies if the tooltip should be displayed when the target element is
-     * touched, defaults to `false`.
-     */
-    isTouchEnabled?: boolean
-
-    /**
-     * The maximum width (in pixels) of the tooltip.
-     */
-    maxWidth?: number
-  } & Pick<HTMLAttributes<HTMLElement>, 'children' | 'className' | 'style'>
-}
-
-/**
  * A component that wraps a child component and displays a tooltip with a hint
  * string when the target element is hovered. The tooltip is rendered as a
  * fixed-position element appended to the document body, and its position is
@@ -108,7 +49,7 @@ export function WithTooltip({
     const target = targetRef.current
     if (!dialog || !arrow || !target) return
 
-    const { origin, scale } = _measureFixedSpace(dialog)
+    const { origin, scale } = measureFixedSpace(dialog)
     const targetRect = target.getBoundingClientRect()
     const viewportRect = Rect.fromViewport()
 
@@ -128,10 +69,10 @@ export function WithTooltip({
 
     const arrowSize = Size.make(arrowWidth, arrowHeight)
     const dialogSize = Size.divide(measureIntrinsicSize(dialog, maxWidth), Size.make(scale, scale))
-    const alignment = externalAlignment ?? _computeAlignment(clientRect, viewportRect)
+    const alignment = externalAlignment ?? computeAlignment(clientRect, viewportRect)
 
-    setStyles(styles(style, _makeDynamicDialogStyle(alignment, dialogSize, arrowSize, gap, anchorRect)), { target: dialog })
-    setStyles(_makeDynamicArrowStyle(alignment, dialogSize, arrowSize, anchorRect), { target: arrow })
+    setStyles(styles(style, makeDynamicDialogStyle(alignment, dialogSize, arrowSize, gap, anchorRect)), { target: dialog })
+    setStyles(makeDynamicArrowStyle(alignment, dialogSize, arrowSize, anchorRect), { target: arrow })
   }, [externalAlignment, maxWidth, style, arrowHeight, arrowWidth, gap])
 
   const hideTooltip = useCallback(() => {
@@ -201,7 +142,7 @@ export function WithTooltip({
   }, [hideTooltip])
 
   useEffect(() => {
-    const { arrow, dialog } = _createDialog(className, hint)
+    const { arrow, dialog } = createDialog(className, hint)
     arrowRef.current = arrow
     dialogRef.current = dialog
 
@@ -244,7 +185,69 @@ export function WithTooltip({
   }
 }
 
-function _createDialog(className: string, content: string): { arrow: HTMLElement; dialog: HTMLElement } {
+export namespace WithTooltip {
+  /**
+   * Type describing the props of {@link WithTooltip}.
+   */
+  export type Props = {
+    /**
+     * Target alignment with respect to the wrapped element, automatically
+     * computed if not provided.
+     */
+    alignment?: Alignment
+
+    /**
+     * The height of the arrow.
+     */
+    arrowHeight?: number
+
+    /**
+     * The width of the arrow.
+     */
+    arrowWidth?: number
+
+    /**
+     * Specifies if the tooltip should be wrapped in a container element,
+     * defaults to `true`. If `false`, the tooltip will be directly attached to
+     * the child element, and the child element must be able to accept a ref and
+     * pointer event handlers.
+     */
+    forwardProps?: boolean
+
+    /**
+     * The hint string to display in the tooltip, rendered as raw HTML via
+     * `innerHTML`. IMPORTANT: Sanitize this value if needed.
+     */
+    hint: string
+
+    /**
+     * The gap (in pixels) between the target element and the tooltip, defaults
+     * to `0`.
+     */
+    gap?: number
+
+    /**
+     * Specifies if the tooltip should be displayed when the target element is
+     * touched, defaults to `false`.
+     */
+    isTouchEnabled?: boolean
+
+    /**
+     * The maximum width (in pixels) of the tooltip.
+     */
+    maxWidth?: number
+  } & Pick<HTMLAttributes<HTMLElement>, 'children' | 'className' | 'style'>
+
+  /**
+   * Type describing the alignment of the tooltip relative to the wrapped
+   * element.
+   */
+  export type Alignment = 'bc' | 'bl' | 'br' | 'cl' | 'cr' | 'tc' | 'tl' | 'tr'
+}
+
+// #region Utilities
+
+function createDialog(className: string, content: string): { arrow: HTMLElement; dialog: HTMLElement } {
   const dialog = window.document.createElement('span')
   dialog.className = className
   dialog.innerHTML = content
@@ -272,7 +275,7 @@ function _createDialog(className: string, content: string): { arrow: HTMLElement
   return { arrow, dialog }
 }
 
-function _measureFixedSpace(dialog: HTMLElement): { origin: Point.Point; scale: number } {
+function measureFixedSpace(dialog: HTMLElement): { origin: Point.Point; scale: number } {
   const probeSize = 100
   const { left, top, transform, width } = dialog.style
 
@@ -302,7 +305,7 @@ function _measureFixedSpace(dialog: HTMLElement): { origin: Point.Point; scale: 
   }
 }
 
-function _computeAlignment(anchorRect: Rect.Rect, viewportRect: Rect.Rect): Alignment {
+function computeAlignment(anchorRect: Rect.Rect, viewportRect: Rect.Rect): WithTooltip.Alignment {
   const spaceAbove = anchorRect.top
   const spaceBelow = viewportRect.height - anchorRect.bottom
   const spaceLeft = anchorRect.left
@@ -338,11 +341,11 @@ function _computeAlignment(anchorRect: Rect.Rect, viewportRect: Rect.Rect): Alig
         return 'cr'
     }
   } else {
-    return v.charAt(0) + h.charAt(0) as Alignment
+    return v.charAt(0) + h.charAt(0) as WithTooltip.Alignment
   }
 }
 
-function _makeDynamicDialogStyle(alignment: Alignment, dialogSize: Size.Size, arrowSize: Size.Size, gap: number, targetRect: Rect.Rect): CSSProperties {
+function makeDynamicDialogStyle(alignment: WithTooltip.Alignment, dialogSize: Size.Size, arrowSize: Size.Size, gap: number, targetRect: Rect.Rect): CSSProperties {
   const width = dialogSize.width
   const shouldRealign = targetRect.width > width
   const centerX = targetRect.left + targetRect.width / 2
@@ -408,7 +411,7 @@ function _makeDynamicDialogStyle(alignment: Alignment, dialogSize: Size.Size, ar
   }
 }
 
-function _makeDynamicArrowStyle(alignment: Alignment, dialogSize: Size.Size, arrowSize: Size.Size, targetRect: Rect.Rect): CSSProperties {
+function makeDynamicArrowStyle(alignment: WithTooltip.Alignment, dialogSize: Size.Size, arrowSize: Size.Size, targetRect: Rect.Rect): CSSProperties {
   const targetWidth = targetRect.width
   const shouldRealign = targetWidth > dialogSize.width
   const isHorizontal = alignment === 'cl' || alignment === 'cr'
@@ -489,6 +492,12 @@ function _makeDynamicArrowStyle(alignment: Alignment, dialogSize: Size.Size, arr
   }
 }
 
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   WithTooltip.displayName = 'WithTooltip'
 }
+
+// #endregion

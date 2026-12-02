@@ -8,26 +8,6 @@ import { asStyleDict } from '../utils/asStyleDict.js'
 
 const BASE_MODIFIER_CLASS_PREFIX = 'base-'
 
-export namespace MasonryGrid {
-  /**
-   * Type describing the orientation of {@link MasonryGrid}.
-   */
-  export type Orientation = 'horizontal' | 'vertical'
-
-  /**
-   * Type describing the props of {@link MasonryGrid}.
-   */
-  export type Props = {
-    ref?: Ref<HTMLDivElement>
-    alignSections?: boolean
-    horizontalSpacing?: number
-    orientation?: Orientation
-    sections?: number
-    verticalSpacing?: number
-    isReversed?: boolean
-  } & Omit<HTMLAttributes<HTMLDivElement>, 'role'>
-}
-
 /**
  * A component that arranges all of its immediate children in a masonry grid.
  * Refrain from assigning CSS styles to it via `className` or `style` property,
@@ -44,7 +24,18 @@ export namespace MasonryGrid {
  * sections* refers to the *number of rows*, whereas in a horizontally oriented
  * grid, *number of sections* refers to the *number of columns*.
  */
-export function MasonryGrid({ className, ref, alignSections = false, children, horizontalSpacing = 0, orientation = 'vertical', sections = 3, verticalSpacing = 0, isReversed = false, ...props }: MasonryGrid.Props) {
+export function MasonryGrid({
+  className,
+  ref,
+  alignSections = false,
+  children,
+  horizontalSpacing = 0,
+  orientation = 'vertical',
+  sections = 3,
+  verticalSpacing = 0,
+  isReversed = false,
+  ...props
+}: MasonryGrid.Props) {
   const bodyRef = useRef<HTMLDivElement>(null)
 
   const [minWidth, setMinWidth] = useState(NaN)
@@ -76,8 +67,8 @@ export function MasonryGrid({ className, ref, alignSections = false, children, h
       for (const child of Array.from(nodes)) {
         if (!(child instanceof HTMLElement)) continue
 
-        const base = _computeBaseFromElement(child, sections)
-        const [colIdx, y] = _computeNextAvailableSectionAndLengthByBase(sectionHeights, base)
+        const base = computeBaseFromElement(child, sections)
+        const [colIdx, y] = computeNextAvailableSectionAndLengthByBase(sectionHeights, base)
 
         child.role = 'gridcell'
         child.style.position = 'absolute'
@@ -91,7 +82,7 @@ export function MasonryGrid({ className, ref, alignSections = false, children, h
         }
 
         if (alignSections && colIdx + base === numSections) {
-          const m = _computeMaxLength(sectionHeights)
+          const m = computeMaxLength(sectionHeights)
 
           for (let j = 0; j < numSections; j++) {
             sectionHeights[j] = m
@@ -100,7 +91,7 @@ export function MasonryGrid({ className, ref, alignSections = false, children, h
       }
 
       const w = getCurrentWidth()
-      const h = _computeMaxLength(sectionHeights, numSections)
+      const h = computeMaxLength(sectionHeights, numSections)
 
       setMinWidth(w)
       setMinHeight(h)
@@ -120,8 +111,8 @@ export function MasonryGrid({ className, ref, alignSections = false, children, h
       for (const child of Array.from(nodes)) {
         if (!(child instanceof HTMLElement)) continue
 
-        const base = _computeBaseFromElement(child, sections)
-        const [rowIdx, x] = _computeNextAvailableSectionAndLengthByBase(sectionWidths, base)
+        const base = computeBaseFromElement(child, sections)
+        const [rowIdx, x] = computeNextAvailableSectionAndLengthByBase(sectionWidths, base)
 
         child.style.position = 'absolute'
         child.style.width = ''
@@ -134,7 +125,7 @@ export function MasonryGrid({ className, ref, alignSections = false, children, h
         }
 
         if (alignSections && rowIdx + base === numSections) {
-          const m = _computeMaxLength(sectionWidths)
+          const m = computeMaxLength(sectionWidths)
 
           for (let j = 0; j < numSections; j++) {
             sectionWidths[j] = m
@@ -143,7 +134,7 @@ export function MasonryGrid({ className, ref, alignSections = false, children, h
       }
 
       const h = getCurrentHeight()
-      const w = _computeMaxLength(sectionWidths, numSections)
+      const w = computeMaxLength(sectionWidths, numSections)
 
       setMinHeight(h)
       setMinWidth(w)
@@ -175,7 +166,7 @@ export function MasonryGrid({ className, ref, alignSections = false, children, h
   useSizeObserver(bodyRef, resizeHandler)
 
   useEffect(() => {
-    const imageSources = _getAllImageSources(bodyRef.current?.innerHTML)
+    const imageSources = getAllImageSources(bodyRef.current?.innerHTML)
 
     if (imageSources.length === 0) return repositionChildren()
 
@@ -189,8 +180,8 @@ export function MasonryGrid({ className, ref, alignSections = false, children, h
     }
   }, [children])
 
-  const fixedClassNames = _getFixedClassNames({ orientation })
-  const fixedStyles = _getFixedStyles({ minHeight, minWidth, orientation })
+  const fixedClassNames = getFixedClassNames({ orientation })
+  const fixedStyles = getFixedStyles({ minHeight, minWidth, orientation })
 
   return (
     <div
@@ -206,13 +197,35 @@ export function MasonryGrid({ className, ref, alignSections = false, children, h
   )
 }
 
-function _getFixedClassNames({ orientation = 'horizontal' }) {
+export namespace MasonryGrid {
+  /**
+   * Type describing the orientation of {@link MasonryGrid}.
+   */
+  export type Orientation = 'horizontal' | 'vertical'
+
+  /**
+   * Type describing the props of {@link MasonryGrid}.
+   */
+  export type Props = {
+    ref?: Ref<HTMLDivElement>
+    alignSections?: boolean
+    horizontalSpacing?: number
+    orientation?: Orientation
+    sections?: number
+    verticalSpacing?: number
+    isReversed?: boolean
+  } & Omit<HTMLAttributes<HTMLDivElement>, 'role'>
+}
+
+// #region Utilities
+
+function getFixedClassNames({ orientation = 'horizontal' }) {
   return asClassNameDict({
     root: clsx(orientation),
   })
 }
 
-function _getFixedStyles({ minHeight = NaN, minWidth = NaN, orientation = 'horizontal' }) {
+function getFixedStyles({ minHeight = NaN, minWidth = NaN, orientation = 'horizontal' }) {
   return asStyleDict({
     body: {
       height: orientation === 'horizontal' ? '100%' : 'auto',
@@ -223,6 +236,10 @@ function _getFixedStyles({ minHeight = NaN, minWidth = NaN, orientation = 'horiz
     },
   })
 }
+
+// #endregion
+
+// #region Utilities
 
 /**
  * Computes the index and current length of the next available section for a
@@ -235,7 +252,7 @@ function _getFixedStyles({ minHeight = NaN, minWidth = NaN, orientation = 'horiz
  * @returns An array consisting of the computed section index and its to-be
  *          length if a new item were to be placed in it.
  */
-function _computeNextAvailableSectionAndLengthByBase(currentSectionLengths: number[], base: number): [number, number] {
+function computeNextAvailableSectionAndLengthByBase(currentSectionLengths: number[], base: number): [number, number] {
   const numSections = currentSectionLengths.length
 
   let sectionIdx = NaN
@@ -260,7 +277,7 @@ function _computeNextAvailableSectionAndLengthByBase(currentSectionLengths: numb
   }
 
   if (isNaN(sectionIdx)) {
-    return [0, _computeMaxLength(currentSectionLengths, base)]
+    return [0, computeMaxLength(currentSectionLengths, base)]
   } else {
     return [sectionIdx, minLength]
   }
@@ -278,7 +295,7 @@ function _computeNextAvailableSectionAndLengthByBase(currentSectionLengths: numb
  *
  * @returns The max section length.
  */
-function _computeMaxLength(currentSectionLengths: number[], base?: number): number {
+function computeMaxLength(currentSectionLengths: number[], base?: number): number {
   let arr = currentSectionLengths
 
   if (base !== undefined && base !== null && !isNaN(base)) {
@@ -297,7 +314,7 @@ function _computeMaxLength(currentSectionLengths: number[], base?: number): numb
  * @returns The computed base value that is clamped between 1 and max number of
  *          sections.
  */
-function _computeBaseFromElement(element: HTMLElement, numSections: number): number {
+function computeBaseFromElement(element: HTMLElement, numSections: number): number {
   const classList = element.classList
 
   for (const c of Array.from(classList)) {
@@ -317,7 +334,7 @@ function _computeBaseFromElement(element: HTMLElement, numSections: number): num
  *
  * @returns The image sources.
  */
-function _getAllImageSources(htmlString?: string): string[] {
+function getAllImageSources(htmlString?: string): string[] {
   if (!htmlString) return []
 
   const regexImg = /<img.*?src=(["'])(.*?)\1/g
@@ -337,6 +354,12 @@ function _getAllImageSources(htmlString?: string): string[] {
   return out
 }
 
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   MasonryGrid.displayName = 'MasonryGrid'
 }
+
+// #endregion

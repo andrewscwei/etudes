@@ -178,6 +178,8 @@ export namespace Counter {
   )
 }
 
+// #region Styles
+
 const FIXED_STYLES = asStyleDict({
   add: {
     flex: '0 0 auto',
@@ -196,9 +198,15 @@ const FIXED_STYLES = asStyleDict({
   },
 })
 
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   Counter.displayName = 'Counter'
   Counter.AddButton.displayName = 'Counter.AddButton'
   Counter.SubtractButton.displayName = 'Counter.SubtractButton'
   Counter.TextField.displayName = 'Counter.TextField'
 }
+
+// #endregion

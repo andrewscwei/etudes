@@ -4,111 +4,6 @@ import { type Size } from 'spase'
 import { useVideoSize } from '../hooks/useVideoSize.js'
 import { mergeRefs } from '../utils/mergeRefs.js'
 
-export namespace Video {
-  /**
-   * Type describing the props of {@link Video}.
-   */
-  export type Props = {
-    /**
-     * Specifies if the video should loop.
-     */
-    autoLoop?: boolean
-
-    /**
-     * Specifies if the video should play automatically when loaded.
-     */
-    autoPlay?: boolean
-
-    /**
-     * Specifies if video controls are present.
-     */
-    hasControls?: boolean
-
-    /**
-     * Specifies if the video should be muted.
-     */
-    isMuted?: boolean
-
-    /**
-     * Specifies if the video should be played inline.
-     */
-    playsInline?: boolean
-
-    /**
-     * The URL of the video poster when video is unavailable or loading.
-     */
-    poster?: string
-
-    /**
-     * Reference to the root element.
-     */
-    ref?: Ref<HTMLVideoElement>
-
-    /**
-     * The URL of the video to play.
-     */
-    source?: string
-
-    /**
-     * Handler invoked when the video is ready to play.
-     */
-    onCanPlay?: () => void
-
-    /**
-     * Handler invoked when the video ends.
-     */
-    onEnd?: () => void
-
-    /**
-     * Handler invoked when the video is in fullscreen mode.
-     *
-     * @param isFullscreen `true` if the video is in fullscreen mode, `false`
-     *                     otherwise.
-     */
-    onFullscreenChange?: (isFullscreen: boolean) => void
-
-    /**
-     * Handler invoked when the video metadata begins to load.
-     */
-    onLoadMetadata?: () => void
-
-    /**
-     * Handler invoked when the video metadata is loaded.
-     */
-    onLoadMetadataComplete?: () => void
-
-    /**
-     * Handler invoked when the video metadata fails to load.
-     */
-    onLoadMetadataError?: () => void
-
-    /**
-     * Handler invoked when the video is paused.
-     */
-    onPause?: () => void
-
-    /**
-     * Handler invoked when the video is played.
-     */
-    onPlay?: () => void
-
-    /**
-     * Handler invoked when the video size changes.
-     *
-     * @param size The new size of the video.
-     */
-    onSizeChange?: (size?: Size.Size) => void
-
-    /**
-     * Handler invoked when the video time updates.
-     *
-     * @param currentTime The current time of the video.
-     * @param duration The duration of the video.
-     */
-    onTimeUpdate?: (currentTime: number, duration: number) => void
-  } & Omit<VideoHTMLAttributes<HTMLVideoElement>, 'autoPlay' | 'controls' | 'loop' | 'muted' | 'onCanPlay' | 'onEnded' | 'onPause' | 'onPlay' | 'onTimeUpdate' | 'playsInline' | 'poster'>
-}
-
 /**
  * A component for displaying video content.
  *
@@ -247,6 +142,115 @@ export function Video({
   )
 }
 
+export namespace Video {
+  /**
+   * Type describing the props of {@link Video}.
+   */
+  export type Props = {
+    /**
+     * Specifies if the video should loop.
+     */
+    autoLoop?: boolean
+
+    /**
+     * Specifies if the video should play automatically when loaded.
+     */
+    autoPlay?: boolean
+
+    /**
+     * Specifies if video controls are present.
+     */
+    hasControls?: boolean
+
+    /**
+     * Specifies if the video should be muted.
+     */
+    isMuted?: boolean
+
+    /**
+     * Specifies if the video should be played inline.
+     */
+    playsInline?: boolean
+
+    /**
+     * The URL of the video poster when video is unavailable or loading.
+     */
+    poster?: string
+
+    /**
+     * Reference to the root element.
+     */
+    ref?: Ref<HTMLVideoElement>
+
+    /**
+     * The URL of the video to play.
+     */
+    source?: string
+
+    /**
+     * Handler invoked when the video is ready to play.
+     */
+    onCanPlay?: () => void
+
+    /**
+     * Handler invoked when the video ends.
+     */
+    onEnd?: () => void
+
+    /**
+     * Handler invoked when the video is in fullscreen mode.
+     *
+     * @param isFullscreen `true` if the video is in fullscreen mode, `false`
+     *                     otherwise.
+     */
+    onFullscreenChange?: (isFullscreen: boolean) => void
+
+    /**
+     * Handler invoked when the video metadata begins to load.
+     */
+    onLoadMetadata?: () => void
+
+    /**
+     * Handler invoked when the video metadata is loaded.
+     */
+    onLoadMetadataComplete?: () => void
+
+    /**
+     * Handler invoked when the video metadata fails to load.
+     */
+    onLoadMetadataError?: () => void
+
+    /**
+     * Handler invoked when the video is paused.
+     */
+    onPause?: () => void
+
+    /**
+     * Handler invoked when the video is played.
+     */
+    onPlay?: () => void
+
+    /**
+     * Handler invoked when the video size changes.
+     *
+     * @param size The new size of the video.
+     */
+    onSizeChange?: (size?: Size.Size) => void
+
+    /**
+     * Handler invoked when the video time updates.
+     *
+     * @param currentTime The current time of the video.
+     * @param duration The duration of the video.
+     */
+    onTimeUpdate?: (currentTime: number, duration: number) => void
+  } & Omit<VideoHTMLAttributes<HTMLVideoElement>, 'autoPlay' | 'controls' | 'loop' | 'muted' | 'onCanPlay' | 'onEnded' | 'onPause' | 'onPlay' | 'onTimeUpdate' | 'playsInline' | 'poster'>
+}
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   Video.displayName = 'Video'
 }
+
+// #endregion

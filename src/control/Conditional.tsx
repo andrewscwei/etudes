@@ -25,6 +25,10 @@ export function Conditional({ children, if: functionOrTruthyExpression }: Readon
   }
 }
 
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   Conditional.displayName = 'Conditional'
 }
+
+// #endregion

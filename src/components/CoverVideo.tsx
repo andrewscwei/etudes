@@ -146,6 +146,8 @@ export namespace CoverVideo {
   )
 }
 
+// #region Styles
+
 const FIXED_STYLES = asStyleDict({
   root: {
     overflow: 'hidden',
@@ -158,8 +160,14 @@ const FIXED_STYLES = asStyleDict({
   },
 })
 
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   CoverVideo.displayName = 'CoverVideo'
   CoverVideo.Content.displayName = 'CoverVideo.Content'
   CoverVideo.Viewport.displayName = 'CoverVideo.Viewport'
 }
+
+// #endregion

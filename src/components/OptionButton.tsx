@@ -2,41 +2,6 @@ import { type ButtonHTMLAttributes, type Ref, useCallback } from 'react'
 
 import { Button } from './Button.js'
 
-export namespace OptionButton {
-  /**
-   * Type describing the props of {@link OptionButton}.
-   */
-  export type Props = {
-    /**
-     * The current index of the option.
-     */
-    index?: number
-
-    /**
-     * Specifies if the button is disabled.
-     */
-    isDisabled?: boolean
-
-    /**
-     * The list of options to cycle through.
-     */
-    options: { label: string; value: string }[] | string[]
-
-    /**
-     * Reference to the root element.
-     */
-    ref?: Ref<HTMLButtonElement>
-
-    /**
-     * Handler invoked when the button is clicked.
-     *
-     * @param value The value of the next option.
-     * @param index The index of the next option.
-     */
-    onChange?: (value: string, index: number) => void
-  } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-disabled' | 'aria-label' | 'disabled' | 'onChange'>
-}
-
 /**
  * A button component that cycles through a list of options when clicked.
  */
@@ -73,6 +38,45 @@ export function OptionButton({
   )
 }
 
+export namespace OptionButton {
+  /**
+   * Type describing the props of {@link OptionButton}.
+   */
+  export type Props = {
+    /**
+     * The current index of the option.
+     */
+    index?: number
+
+    /**
+     * Specifies if the button is disabled.
+     */
+    isDisabled?: boolean
+
+    /**
+     * The list of options to cycle through.
+     */
+    options: { label: string; value: string }[] | string[]
+
+    /**
+     * Reference to the root element.
+     */
+    ref?: Ref<HTMLButtonElement>
+
+    /**
+     * Handler invoked when the button is clicked.
+     *
+     * @param value The value of the next option.
+     * @param index The index of the next option.
+     */
+    onChange?: (value: string, index: number) => void
+  } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-disabled' | 'aria-label' | 'disabled' | 'onChange'>
+}
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   OptionButton.displayName = 'OptionButton'
 }
+
+// #endregion

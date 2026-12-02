@@ -53,7 +53,7 @@ export function Slider({
     if (!body) return pos
 
     const { height, width } = body.getBoundingClientRect()
-    const vPos = _mapValuePositionToVisualPosition(pos, isInverted)
+    const vPos = mapValuePositionToVisualPosition(pos, isInverted)
 
     switch (orientation) {
       case 'horizontal': {
@@ -61,18 +61,18 @@ export function Slider({
         if (maxWidth <= 0) return pos
 
         const newX = vPos * maxWidth + dx
-        const newVPos = _clamped(newX / maxWidth)
+        const newVPos = clamped(newX / maxWidth)
 
-        return _mapVisualPositionToValuePosition(newVPos, isInverted)
+        return mapVisualPositionToValuePosition(newVPos, isInverted)
       }
       case 'vertical': {
         const maxHeight = isClipped ? height - knobHeight : height
         if (maxHeight <= 0) return pos
 
         const newY = vPos * maxHeight + dy
-        const newVPos = _clamped(newY / maxHeight)
+        const newVPos = clamped(newY / maxHeight)
 
-        return _mapVisualPositionToValuePosition(newVPos, isInverted)
+        return mapVisualPositionToValuePosition(newVPos, isInverted)
       }
       default:
         console.error(`[etudes::Slider] Invalid orientation: ${orientation}`)
@@ -82,7 +82,7 @@ export function Slider({
   }, [isClipped, isInverted, knobWidth, knobHeight, orientation])
 
   const applyPosition = useCallback((pos: number) => {
-    const vPos = _mapValuePositionToVisualPosition(pos, isInverted)
+    const vPos = mapValuePositionToVisualPosition(pos, isInverted)
     const knob = knobContainerRef.current
     const startTrack = startTrackRef.current
     const endTrack = endTrackRef.current
@@ -156,7 +156,7 @@ export function Slider({
         return
     }
 
-    updatePosition(_mapVisualPositionToValuePosition(_clamped(newVPos), isInverted), false)
+    updatePosition(mapVisualPositionToValuePosition(clamped(newVPos), isInverted), false)
   }, [isClipped, isInverted, isTrackInteractive, knobHeight, knobWidth, orientation, updatePosition])
 
   useDrag(knobContainerRef, {
@@ -201,7 +201,7 @@ export function Slider({
 
   const isAtEnd = isInverted ? position === 0 : position === 1
   const isAtStart = isInverted ? position === 1 : position === 0
-  const fixedStyles = useMemo(() => _getFixedStyles({ knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive }), [knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive])
+  const fixedStyles = useMemo(() => getFixedStyles({ knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive }), [knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive])
 
   const components = asComponentDict(children, {
     knob: Slider.Knob,
@@ -390,7 +390,9 @@ export namespace Slider {
   )
 }
 
-function _getFixedStyles({ knobHeight = 0, knobPadding = 0, knobWidth = 0, orientation = 'vertical', isTrackInteractive = true }) {
+// #region Styles
+
+function getFixedStyles({ knobHeight = 0, knobPadding = 0, knobWidth = 0, orientation = 'vertical', isTrackInteractive = true }) {
   return asStyleDict({
     body: {
       height: '100%',
@@ -451,17 +453,25 @@ function _getFixedStyles({ knobHeight = 0, knobPadding = 0, knobWidth = 0, orien
   })
 }
 
-function _mapVisualPositionToValuePosition(vPos: number, isInverted: boolean) {
+// #endregion
+
+// #region Utilities
+
+function mapVisualPositionToValuePosition(vPos: number, isInverted: boolean) {
   return isInverted ? 1 - vPos : vPos
 }
 
-function _mapValuePositionToVisualPosition(pos: number, isInverted: boolean) {
+function mapValuePositionToVisualPosition(pos: number, isInverted: boolean) {
   return isInverted ? 1 - pos : pos
 }
 
-function _clamped(value: number, max: number = 1, min: number = 0): number {
+function clamped(value: number, max: number = 1, min: number = 0): number {
   return Math.max(min, Math.min(max, value))
 }
+
+// #endregion
+
+// #region Development
 
 if (process.env.NODE_ENV === 'development') {
   Slider.displayName = 'Slider'
@@ -470,3 +480,5 @@ if (process.env.NODE_ENV === 'development') {
   Slider.KnobContainer.displayName = 'Slider.KnobContainer'
   Slider.Label.displayName = 'Slider.Label'
 }
+
+// #endregion

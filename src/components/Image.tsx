@@ -99,6 +99,10 @@ export function Image({
   )
 }
 
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   Image.displayName = 'Image'
 }
+
+// #endregion

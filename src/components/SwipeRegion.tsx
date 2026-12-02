@@ -1,49 +1,6 @@
 import { type HTMLAttributes, type Ref, useState } from 'react'
 import { Point } from 'spase'
 
-export namespace SwipeRegion {
-  /**
-   * Type describing the props of {@link SwipeRegion}.
-   */
-  export type Props = {
-    /**
-     * Reference to the root element.
-     */
-    ref?: Ref<HTMLDivElement>
-
-    /**
-     * Specifies if swipe detection is enabled.
-     */
-    isEnabled?: boolean
-
-    /**
-     * The minimum velocity (in pixels per millisecond) required to trigger a
-     * swipe event.
-     */
-    threshold?: number
-
-    /**
-     * Handler invoked when a swipe down gesture is detected.
-     */
-    onSwipeDown?: () => void
-
-    /**
-     * Handler invoked when a swipe left gesture is detected.
-     */
-    onSwipeLeft?: () => void
-
-    /**
-     * Handler invoked when a swipe right gesture is detected.
-     */
-    onSwipeRight?: () => void
-
-    /**
-     * Handler invoked when a swipe up gesture is detected.
-     */
-    onSwipeUp?: () => void
-  } & Omit<HTMLAttributes<HTMLDivElement>, 'onMouseDown' | 'onMouseLeave' | 'onMouseMove' | 'onMouseUp' | 'onTouchEnd' | 'onTouchMove' | 'onTouchStart'>
-}
-
 /**
  * An {@link HTMLDivElement} container that detects swipe gestures.
  */
@@ -127,6 +84,53 @@ export function SwipeRegion({ ref, children, threshold = 0.5, isEnabled = true, 
   )
 }
 
+export namespace SwipeRegion {
+  /**
+   * Type describing the props of {@link SwipeRegion}.
+   */
+  export type Props = {
+    /**
+     * Reference to the root element.
+     */
+    ref?: Ref<HTMLDivElement>
+
+    /**
+     * Specifies if swipe detection is enabled.
+     */
+    isEnabled?: boolean
+
+    /**
+     * The minimum velocity (in pixels per millisecond) required to trigger a
+     * swipe event.
+     */
+    threshold?: number
+
+    /**
+     * Handler invoked when a swipe down gesture is detected.
+     */
+    onSwipeDown?: () => void
+
+    /**
+     * Handler invoked when a swipe left gesture is detected.
+     */
+    onSwipeLeft?: () => void
+
+    /**
+     * Handler invoked when a swipe right gesture is detected.
+     */
+    onSwipeRight?: () => void
+
+    /**
+     * Handler invoked when a swipe up gesture is detected.
+     */
+    onSwipeUp?: () => void
+  } & Omit<HTMLAttributes<HTMLDivElement>, 'onMouseDown' | 'onMouseLeave' | 'onMouseMove' | 'onMouseUp' | 'onTouchEnd' | 'onTouchMove' | 'onTouchStart'>
+}
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   SwipeRegion.displayName = 'SwipeRegion'
 }
+
+// #endregion

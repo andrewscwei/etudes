@@ -133,6 +133,8 @@ export namespace Select {
   )
 }
 
+// #region Styles
+
 const FIXED_STYLES = asStyleDict({
   expandIcon: {
     pointerEvents: 'none',
@@ -156,9 +158,15 @@ const FIXED_STYLES = asStyleDict({
   },
 })
 
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   Select.displayName = 'Select'
   Select.ExpandIcon.displayName = 'Select.ExpandIcon'
   Select.Option.displayName = 'Select.Option'
   Select.Toggle.displayName = 'Select.Toggle'
 }
+
+// #endregion

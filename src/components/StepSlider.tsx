@@ -37,7 +37,7 @@ export function StepSlider({
   knobPadding = 0,
   knobWidth = 30,
   orientation = 'vertical',
-  steps = _generateSteps(10),
+  steps = StepSlider.generateSteps(10),
   trackPadding = 0,
   isClipped = false,
   isInverted = false,
@@ -55,14 +55,14 @@ export function StepSlider({
   const knobContainerRef = useRef<HTMLButtonElement>(null)
   const startTrackRef = useRef<HTMLDivElement>(null)
   const endTrackRef = useRef<HTMLDivElement>(null)
-  const positionRef = useRef(_getPositionAt(index, steps))
+  const positionRef = useRef(getPositionAt(index, steps))
   const indexRef = useRef(index)
   const isDraggingRef = useRef(false)
 
   const bodyRect = useRect(bodyRef)
 
   const withDraggedValue = useCallback((pos: number, dx: number, dy: number) => {
-    const vPos = _mapValuePositionToVisualPosition(pos, isInverted)
+    const vPos = mapValuePositionToVisualPosition(pos, isInverted)
 
     switch (orientation) {
       case 'horizontal': {
@@ -70,18 +70,18 @@ export function StepSlider({
         if (maxWidth <= 0) return pos
 
         const newX = vPos * maxWidth + dx
-        const newVPos = _clamped(newX / maxWidth)
+        const newVPos = clamped(newX / maxWidth)
 
-        return _mapVisualPositionToValuePosition(newVPos, isInverted)
+        return mapVisualPositionToValuePosition(newVPos, isInverted)
       }
       case 'vertical': {
         const maxHeight = isClipped ? bodyRect.height - knobHeight : bodyRect.height
         if (maxHeight <= 0) return pos
 
         const newY = vPos * maxHeight + dy
-        const newVPos = _clamped(newY / maxHeight)
+        const newVPos = clamped(newY / maxHeight)
 
-        return _mapVisualPositionToValuePosition(newVPos, isInverted)
+        return mapVisualPositionToValuePosition(newVPos, isInverted)
       }
       default:
         console.error(`[etudes::StepSlider] Invalid orientation: ${orientation}`)
@@ -91,7 +91,7 @@ export function StepSlider({
   }, [bodyRect.width, bodyRect.height, isClipped, isInverted, knobWidth, knobHeight, orientation])
 
   const applyPosition = useCallback((pos: number) => {
-    const vPos = _mapValuePositionToVisualPosition(pos, isInverted)
+    const vPos = mapValuePositionToVisualPosition(pos, isInverted)
     const knob = knobContainerRef.current
     const startTrack = startTrackRef.current
     const endTrack = endTrackRef.current
@@ -134,14 +134,14 @@ export function StepSlider({
         if (bodyRect.width <= 0) return
 
         const newVPos = (event.clientX + vrect.left - bodyRect.left) / bodyRect.width
-        newPos = _mapVisualPositionToValuePosition(newVPos, isInverted)
+        newPos = mapVisualPositionToValuePosition(newVPos, isInverted)
         break
       }
       case 'vertical': {
         if (bodyRect.height <= 0) return
 
         const newVPos = (event.clientY + vrect.top - bodyRect.top) / bodyRect.height
-        newPos = _mapVisualPositionToValuePosition(newVPos, isInverted)
+        newPos = mapVisualPositionToValuePosition(newVPos, isInverted)
 
         break
       }
@@ -151,14 +151,14 @@ export function StepSlider({
         return
     }
 
-    const nearestIndex = _getNearestIndexByPosition(newPos, steps)
+    const nearestIndex = getNearestIndexByPosition(newPos, steps)
     const newIndex = nearestIndex === indexRef.current
-      ? _clamped(newPos > positionRef.current ? nearestIndex + 1 : nearestIndex - 1, steps.length - 1)
+      ? clamped(newPos > positionRef.current ? nearestIndex + 1 : nearestIndex - 1, steps.length - 1)
       : nearestIndex
     const hasChanged = newIndex !== indexRef.current
 
     if (hasChanged) {
-      const newPosition = _getPositionAt(newIndex, steps)
+      const newPosition = getPositionAt(newIndex, steps)
       indexRef.current = newIndex
       positionRef.current = newPosition
 
@@ -177,8 +177,8 @@ export function StepSlider({
       rootRef.current?.classList.remove('dragging')
       knobContainerRef.current?.classList.remove('dragging')
 
-      const nearestIndex = _getNearestIndexByPosition(positionRef.current, steps)
-      const nearestPosition = _getPositionAt(nearestIndex, steps)
+      const nearestIndex = getNearestIndexByPosition(positionRef.current, steps)
+      const nearestPosition = getPositionAt(nearestIndex, steps)
       positionRef.current = nearestPosition
       indexRef.current = nearestIndex
 
@@ -197,7 +197,7 @@ export function StepSlider({
         applyPosition(newPosition)
         onPositionChange?.(newPosition, true)
 
-        const nearestIndex = _getNearestIndexByPosition(newPosition, steps)
+        const nearestIndex = getNearestIndexByPosition(newPosition, steps)
 
         if (nearestIndex !== indexRef.current) {
           indexRef.current = nearestIndex
@@ -223,17 +223,17 @@ export function StepSlider({
   useLayoutEffect(() => {
     if (isDraggingRef.current) return
 
-    const target = _getPositionAt(index, steps)
+    const target = getPositionAt(index, steps)
     indexRef.current = index
     positionRef.current = target
 
     applyPosition(target)
   }, [index, applyPosition, createKey(steps)])
 
-  const position = _getPositionAt(index, steps)
+  const position = getPositionAt(index, steps)
   const isAtEnd = isInverted ? position === 0 : position === 1
   const isAtStart = isInverted ? position === 1 : position === 0
-  const fixedStyles = useMemo(() => _getFixedStyles({ knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive }), [knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive])
+  const fixedStyles = useMemo(() => getFixedStyles({ knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive }), [knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive])
   const components = asComponentDict(children, {
     knob: StepSlider.Knob,
     knobContainer: StepSlider.KnobContainer,
@@ -451,10 +451,32 @@ export namespace StepSlider {
    *
    * @returns An array of steps.
    */
-  export const generateSteps = _generateSteps
+  export function generateSteps(length: number): readonly number[] {
+    if (length <= 1) {
+      console.error('[etudes::StepSlider] `length` value must be greater than or equal to 2')
+
+      return []
+    }
+
+    if (Math.round(length) !== length) {
+      console.error('[etudes::StepSlider] `length` value must be an integer')
+
+      return []
+    }
+
+    const interval = 1 / (length - 1)
+
+    return Array(length).fill(null).map((_, i) => {
+      const position = interval * i
+
+      return position
+    })
+  }
 }
 
-function _getFixedStyles({ knobHeight = 0, knobPadding = 0, knobWidth = 0, orientation = 'vertical', isTrackInteractive = false }) {
+// #region Styles
+
+function getFixedStyles({ knobHeight = 0, knobPadding = 0, knobWidth = 0, orientation = 'vertical', isTrackInteractive = false }) {
   return asStyleDict({
     body: {
       height: '100%',
@@ -514,34 +536,16 @@ function _getFixedStyles({ knobHeight = 0, knobPadding = 0, knobWidth = 0, orien
   })
 }
 
-function _generateSteps(length: number): readonly number[] {
-  if (length <= 1) {
-    console.error('[etudes::StepSlider] `length` value must be greater than or equal to 2')
+// #endregion
 
-    return []
-  }
+// #region Utilities
 
-  if (Math.round(length) !== length) {
-    console.error('[etudes::StepSlider] `length` value must be an integer')
-
-    return []
-  }
-
-  const interval = 1 / (length - 1)
-
-  return Array(length).fill(null).map((_, i) => {
-    const position = interval * i
-
-    return position
-  })
-}
-
-function _getNearestIndexByPosition(position: number, steps: readonly number[]): number {
+function getNearestIndexByPosition(position: number, steps: readonly number[]): number {
   let index = -1
   let minDelta = NaN
 
   for (let i = 0, n = steps.length; i < n; i++) {
-    const step = _getPositionAt(i, steps)
+    const step = getPositionAt(i, steps)
 
     if (isNaN(step)) continue
 
@@ -556,23 +560,27 @@ function _getNearestIndexByPosition(position: number, steps: readonly number[]):
   return index
 }
 
-function _getPositionAt(index: number, steps: readonly number[]): number {
+function getPositionAt(index: number, steps: readonly number[]): number {
   if (index >= steps.length) return NaN
 
   return steps[index]
 }
 
-function _mapVisualPositionToValuePosition(vPos: number, isInverted: boolean): number {
+function mapVisualPositionToValuePosition(vPos: number, isInverted: boolean): number {
   return isInverted ? 1 - vPos : vPos
 }
 
-function _mapValuePositionToVisualPosition(pos: number, isInverted: boolean): number {
+function mapValuePositionToVisualPosition(pos: number, isInverted: boolean): number {
   return isInverted ? 1 - pos : pos
 }
 
-function _clamped(value: number, max: number = 1, min: number = 0): number {
+function clamped(value: number, max: number = 1, min: number = 0): number {
   return Math.max(min, Math.min(max, value))
 }
+
+// #endregion
+
+// #region Development
 
 if (process.env.NODE_ENV === 'development') {
   StepSlider.displayName = 'StepSlider'
@@ -581,3 +589,5 @@ if (process.env.NODE_ENV === 'development') {
   StepSlider.KnobContainer.displayName = 'StepSlider.KnobContainer'
   StepSlider.Label.displayName = 'StepSlider.Label'
 }
+
+// #endregion

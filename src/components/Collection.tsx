@@ -37,8 +37,8 @@ export function Collection<T>({
   onSelectionChange,
   ...props
 }: Collection.Props<T>) {
-  const selection = _sanitizeSelection(externalSelection ?? [], items)
-  const fixedStyles = _getFixedStyles({ itemLength, itemPadding, layout, numSegments, orientation })
+  const selection = sanitizeSelection(externalSelection ?? [], items)
+  const fixedStyles = getFixedStyles({ itemLength, itemPadding, layout, numSegments, orientation })
 
   const isSelectedAt = (index: number) => selection.indexOf(index) >= 0
 
@@ -57,7 +57,7 @@ export function Collection<T>({
 
     switch (selectionMode) {
       case 'multiple': {
-        transform = val => _sortIndices([...val.filter(t => t !== index), index])
+        transform = val => sortIndices([...val.filter(t => t !== index), index])
         break
       }
       case 'single': {
@@ -404,23 +404,9 @@ export namespace Collection {
   }
 }
 
-function _isIndexOutOfRange<T>(index: number, items: T[]) {
-  if (isNaN(index)) return true
-  if (index >= items.length) return true
-  if (index < 0) return true
+// #region Styles
 
-  return false
-}
-
-function _sanitizeSelection<T>(indices: Collection.Selection, items: T[]) {
-  return _sortIndices(indices).filter(t => !_isIndexOutOfRange(t, items))
-}
-
-function _sortIndices(indices: number[]): number[] {
-  return indices.sort((a, b) => a - b)
-}
-
-function _getFixedStyles({ itemLength = NaN, itemPadding = 0, layout = 'collection', numSegments = 1, orientation = 'vertical' }) {
+function getFixedStyles({ itemLength = NaN, itemPadding = 0, layout = 'collection', numSegments = 1, orientation = 'vertical' }) {
   return asStyleDict({
     item: {
       counterIncrement: 'item-counter',
@@ -461,7 +447,33 @@ function _getFixedStyles({ itemLength = NaN, itemPadding = 0, layout = 'collecti
   })
 }
 
+// #endregion
+
+// #region Utilities
+
+function isIndexOutOfRange<T>(index: number, items: T[]) {
+  if (isNaN(index)) return true
+  if (index >= items.length) return true
+  if (index < 0) return true
+
+  return false
+}
+
+function sanitizeSelection<T>(indices: Collection.Selection, items: T[]) {
+  return sortIndices(indices).filter(t => !isIndexOutOfRange(t, items))
+}
+
+function sortIndices(indices: number[]): number[] {
+  return indices.sort((a, b) => a - b)
+}
+
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   Collection.displayName = 'Collection'
   Collection.Item.displayName = 'Collection.Item'
 }
+
+// #endregion

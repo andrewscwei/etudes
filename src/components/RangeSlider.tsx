@@ -51,7 +51,7 @@ export function RangeSlider({
 
   const bodySize = useSize(bodyRef)
 
-  const breakpoints = useMemo(() => _createBreakpoints(minValue, maxValue, steps), [minValue, maxValue, steps])
+  const breakpoints = useMemo(() => createBreakpoints(minValue, maxValue, steps), [minValue, maxValue, steps])
   const components = asComponentDict(children, {
     knob: RangeSlider.Knob,
     knobContainer: RangeSlider.KnobContainer,
@@ -62,20 +62,20 @@ export function RangeSlider({
 
   const withDraggedStartValue = useCallback((value: number, dx: number, dy: number) => {
     const delta = orientation === 'horizontal' ? dx : dy
-    const dMin = _getDisplacementByValue(minValue, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
-    const dMax = _getDisplacementByValue(endValueRef.current, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
-    const dCurr = _getDisplacementByValue(value, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped) + delta
+    const dMin = getDisplacementByValue(minValue, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
+    const dMax = getDisplacementByValue(endValueRef.current, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
+    const dCurr = getDisplacementByValue(value, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped) + delta
 
-    return _getValueByDisplacement(_clamped(dCurr, dMax, dMin), minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
+    return getValueByDisplacement(clamped(dCurr, dMax, dMin), minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
   }, [knobWidth, knobHeight, isClipped, minValue, maxValue, orientation, bodySize.width, bodySize.height])
 
   const withDraggedEndValue = useCallback((value: number, dx: number, dy: number) => {
     const delta = orientation === 'horizontal' ? dx : dy
-    const dMin = _getDisplacementByValue(startValueRef.current, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
-    const dMax = _getDisplacementByValue(maxValue, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
-    const dCurr = _getDisplacementByValue(value, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped) + delta
+    const dMin = getDisplacementByValue(startValueRef.current, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
+    const dMax = getDisplacementByValue(maxValue, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
+    const dCurr = getDisplacementByValue(value, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped) + delta
 
-    return _getValueByDisplacement(_clamped(dCurr, dMax, dMin), minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
+    return getValueByDisplacement(clamped(dCurr, dMax, dMin), minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
   }, [knobWidth, knobHeight, isClipped, minValue, maxValue, orientation, bodySize.width, bodySize.height])
 
   const applyRange = useCallback(([start, end]: [number, number]) => {
@@ -83,9 +83,9 @@ export function RangeSlider({
     const endKnob = endKnobContainerRef.current
     const trackHighlight = trackHighlightRef.current
 
-    const startPos = _getPositionByValue(start, minValue, maxValue)
+    const startPos = getPositionByValue(start, minValue, maxValue)
     const startPerc = `${startPos * 100}%`
-    const endPos = _getPositionByValue(end, minValue, maxValue)
+    const endPos = getPositionByValue(end, minValue, maxValue)
     const endPerc = `${endPos * 100}%`
 
     if (orientation === 'horizontal') {
@@ -117,7 +117,7 @@ export function RangeSlider({
     onDragEnd: () => {
       suppressTransitions(startKnobContainerRef.current, false)
 
-      const snapped = breakpoints ? _getClosestSteppedValue(startValueRef.current, breakpoints) : startValueRef.current
+      const snapped = breakpoints ? getClosestSteppedValue(startValueRef.current, breakpoints) : startValueRef.current
       startValueRef.current = snapped
 
       isDraggingStartKnobRef.current = false
@@ -160,7 +160,7 @@ export function RangeSlider({
     onDragEnd: () => {
       suppressTransitions(endKnobContainerRef.current, false)
 
-      const snapped = breakpoints ? _getClosestSteppedValue(endValueRef.current, breakpoints) : endValueRef.current
+      const snapped = breakpoints ? getClosestSteppedValue(endValueRef.current, breakpoints) : endValueRef.current
       endValueRef.current = snapped
 
       isDraggingEndKnobRef.current = false
@@ -431,6 +431,8 @@ export namespace RangeSlider {
   )
 }
 
+// #region Styles
+
 function _getFixedStyles({ knobHeight = 0, knobPadding = 0, knobWidth = 0, orientation = 'horizontal' }) {
   return asStyleDict({
     body: {
@@ -481,11 +483,15 @@ function _getFixedStyles({ knobHeight = 0, knobPadding = 0, knobWidth = 0, orien
   })
 }
 
-function _getPositionByValue(value: number, min: number, max: number) {
+// #endregion
+
+// #region Utilities
+
+function getPositionByValue(value: number, min: number, max: number) {
   return (value - min) / (max - min)
 }
 
-function _getPositionByDisplacement(displacement: number, orientation: RangeSlider.Orientation, bodyWidth: number, bodyHeight: number, knobWidth: number, knobHeight: number, isClipped: boolean) {
+function getPositionByDisplacement(displacement: number, orientation: RangeSlider.Orientation, bodyWidth: number, bodyHeight: number, knobWidth: number, knobHeight: number, isClipped: boolean) {
   switch (orientation) {
     case 'horizontal': {
       const maxWidth = isClipped ? bodyWidth - knobWidth : bodyWidth
@@ -506,17 +512,17 @@ function _getPositionByDisplacement(displacement: number, orientation: RangeSlid
   }
 }
 
-function _getValueByPosition(position: number, min: number, max: number) {
+function getValueByPosition(position: number, min: number, max: number) {
   return position * (max - min) + min
 }
 
-function _getValueByDisplacement(displacement: number, min: number, max: number, orientation: RangeSlider.Orientation, bodyWidth: number, bodyHeight: number, knobWidth: number, knobHeight: number, isClipped: boolean) {
-  const position = _getPositionByDisplacement(displacement, orientation, bodyWidth, bodyHeight, knobWidth, knobHeight, isClipped)
+function getValueByDisplacement(displacement: number, min: number, max: number, orientation: RangeSlider.Orientation, bodyWidth: number, bodyHeight: number, knobWidth: number, knobHeight: number, isClipped: boolean) {
+  const position = getPositionByDisplacement(displacement, orientation, bodyWidth, bodyHeight, knobWidth, knobHeight, isClipped)
 
-  return _getValueByPosition(position, min, max)
+  return getValueByPosition(position, min, max)
 }
 
-function _getDisplacementByPosition(position: number, orientation: RangeSlider.Orientation, bodyWidth: number, bodyHeight: number, knobWidth: number, knobHeight: number, isClipped: boolean) {
+function getDisplacementByPosition(position: number, orientation: RangeSlider.Orientation, bodyWidth: number, bodyHeight: number, knobWidth: number, knobHeight: number, isClipped: boolean) {
   switch (orientation) {
     case 'horizontal': {
       const maxWidth = isClipped ? bodyWidth - knobWidth : bodyWidth
@@ -535,13 +541,13 @@ function _getDisplacementByPosition(position: number, orientation: RangeSlider.O
   }
 }
 
-function _getDisplacementByValue(value: number, min: number, max: number, orientation: RangeSlider.Orientation, bodyWidth: number, bodyHeight: number, knobWidth: number, knobHeight: number, isClipped: boolean) {
-  const position = _getPositionByValue(value, min, max)
+function getDisplacementByValue(value: number, min: number, max: number, orientation: RangeSlider.Orientation, bodyWidth: number, bodyHeight: number, knobWidth: number, knobHeight: number, isClipped: boolean) {
+  const position = getPositionByValue(value, min, max)
 
-  return _getDisplacementByPosition(position, orientation, bodyWidth, bodyHeight, knobWidth, knobHeight, isClipped)
+  return getDisplacementByPosition(position, orientation, bodyWidth, bodyHeight, knobWidth, knobHeight, isClipped)
 }
 
-function _getClosestSteppedValue(value: number, breakpoints: number[]) {
+function getClosestSteppedValue(value: number, breakpoints: number[]) {
   const n = breakpoints.length
   let idx = 0
   let diff = Infinity
@@ -559,7 +565,7 @@ function _getClosestSteppedValue(value: number, breakpoints: number[]) {
   return breakpoints[idx]
 }
 
-function _createBreakpoints(min: number, max: number, steps: number): number[] | undefined {
+function createBreakpoints(min: number, max: number, steps: number): number[] | undefined {
   if (steps < 0) return undefined
 
   return [
@@ -569,9 +575,13 @@ function _createBreakpoints(min: number, max: number, steps: number): number[] |
   ]
 }
 
-function _clamped(value: number, max: number, min: number): number {
+function clamped(value: number, max: number, min: number): number {
   return Math.max(min, Math.min(max, value))
 }
+
+// #endregion
+
+// #region Development
 
 if (process.env.NODE_ENV === 'development') {
   RangeSlider.displayName = 'RangeSlider'
@@ -580,3 +590,5 @@ if (process.env.NODE_ENV === 'development') {
   RangeSlider.Track.displayName = 'RangeSlider.Track'
   RangeSlider.TrackHighlight.displayName = 'RangeSlider.TrackHighlight'
 }
+
+// #endregion

@@ -1,5 +1,25 @@
 import { Fragment, type ReactNode } from 'react'
 
+/**
+ * A component that repeats its children, automatically assigning each a unique
+ * key.
+ */
+export function Repeat({
+  children,
+  count = 1,
+  render,
+}: Readonly<Repeat.Props>) {
+  return (
+    <>
+      {[...Array(count)].map((_, i) => (
+        <Fragment key={`element-${i}`}>
+          {render?.(i) ?? (typeof children === 'function' ? children(i) : children)}
+        </Fragment>
+      ))}
+    </>
+  )
+}
+
 export namespace Repeat {
   /**
    * Type describing the properties of {@link Repeat}.
@@ -23,26 +43,10 @@ export namespace Repeat {
   }
 }
 
-/**
- * A component that repeats its children, automatically assigning each a unique
- * key.
- */
-export function Repeat({
-  children,
-  count = 1,
-  render,
-}: Readonly<Repeat.Props>) {
-  return (
-    <>
-      {[...Array(count)].map((_, i) => (
-        <Fragment key={`element-${i}`}>
-          {render?.(i) ?? (typeof children === 'function' ? children(i) : children)}
-        </Fragment>
-      ))}
-    </>
-  )
-}
+// #region Development
 
 if (process.env.NODE_ENV === 'development') {
   Repeat.displayName = 'Repeat'
 }
+
+// #endregion

@@ -36,7 +36,7 @@ export function Burger({
     }),
   })
 
-  const fixedStyles = _getFixedStyles({ isActive, isSplit, isTailHidden })
+  const fixedStyles = getFixedStyles({ isActive, isSplit, isTailHidden })
 
   return (
     <div
@@ -112,7 +112,9 @@ export namespace Burger {
   )
 }
 
-function _getFixedStyles({ isActive = false, isSplit = false, isTailHidden = false }) {
+// #region Styles
+
+function getFixedStyles({ isActive = false, isSplit = false, isTailHidden = false }) {
   return asStyleDict({
     bar: {
       margin: '0',
@@ -174,7 +176,13 @@ function _getFixedStyles({ isActive = false, isSplit = false, isTailHidden = fal
   })
 }
 
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   Burger.displayName = 'Burger'
   Burger.Bar.displayName = 'Burger.Bar'
 }
+
+// #endregion

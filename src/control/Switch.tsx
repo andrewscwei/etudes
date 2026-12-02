@@ -29,7 +29,7 @@ export function Switch<T>({
     return (<></>)
   }
 
-  if (!_childrenIsValidElement<T>(childrenArray)) {
+  if (!childrenIsValidElement<T>(childrenArray)) {
     console.error('[etudes::Switch] `Switch` children must be of `Case` type or `Default` type')
 
     return (<></>)
@@ -107,12 +107,20 @@ export namespace Switch {
   }
 }
 
-function _childrenIsValidElement<T>(children: ReturnType<typeof Children.toArray>): children is ReactElement[] {
+// #region Utilities
+
+function childrenIsValidElement<T>(children: ReturnType<typeof Children.toArray>): children is ReactElement[] {
   return children.every(child => isValidElement(child) && (child.type === Switch.Case<T> || child.type === Switch.Default))
 }
+
+// #endregion
+
+// #region Development
 
 if (process.env.NODE_ENV === 'development') {
   Switch.displayName = 'Switch'
   Switch.Case.displayName = 'Switch.Case'
   Switch.Default.displayName = 'Switch.Default'
 }
+
+// #endregion

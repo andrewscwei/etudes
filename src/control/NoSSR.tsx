@@ -1,5 +1,24 @@
 import { type PropsWithChildren, type ReactNode, Suspense, useSyncExternalStore } from 'react'
 
+/**
+ * Renders its children only on the client. On the server and during hydration,
+ * `fallback` is rendered instead.
+ */
+export function NoSSR({
+  children,
+  fallback,
+}: Readonly<NoSSR.Props>) {
+  const isClient = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot)
+
+  if (!isClient) return fallback
+
+  return (
+    <Suspense fallback={fallback}>
+      {children}
+    </Suspense>
+  )
+}
+
 export namespace NoSSR {
   /**
    * Type describing the props of {@link NoSSR}.
@@ -13,37 +32,26 @@ export namespace NoSSR {
   }>
 }
 
-/**
- * Renders its children only on the client. On the server and during hydration,
- * `fallback` is rendered instead.
- */
-export function NoSSR({
-  children,
-  fallback,
-}: Readonly<NoSSR.Props>) {
-  const isClient = useSyncExternalStore(_subscribe, _getClientSnapshot, _getServerSnapshot)
+// #region Utilities
 
-  if (!isClient) return fallback
-
-  return (
-    <Suspense fallback={fallback}>
-      {children}
-    </Suspense>
-  )
+function subscribe() {
+  return () => {}
 }
+
+function getClientSnapshot() {
+  return true
+}
+
+function getServerSnapshot() {
+  return false
+}
+
+// #endregion
+
+// #region Development
 
 if (process.env.NODE_ENV === 'development') {
   NoSSR.displayName = 'NoSSR'
 }
 
-function _subscribe() {
-  return () => {}
-}
-
-function _getClientSnapshot() {
-  return true
-}
-
-function _getServerSnapshot() {
-  return false
-}
+// #endregion

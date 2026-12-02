@@ -31,7 +31,7 @@ export function Dial({
     track: Dial.Track,
   })
 
-  const fixedStyles = _getFixedStyles({ angle, diameter })
+  const fixedStyles = getFixedStyles({ angle, diameter })
 
   return (
     <div {...props} ref={ref} style={styles(style, fixedStyles.root)}>
@@ -51,7 +51,7 @@ export function Dial({
       <div style={styles(fixedStyles.knobContainer)}>
         <svg style={fixedStyles.svgContainer} viewBox={`0 0 ${diameter} ${diameter}`} xmlns='http://www.w3.org/2000/svg'>
           <Styled
-            d={_arcPath(radius, radius, radius - knobThickness / 2 - (trackThickness - knobThickness) / 2, -clampedKnobAngle / 2, clampedKnobAngle / 2)}
+            d={arcPath(radius, radius, radius - knobThickness / 2 - (trackThickness - knobThickness) / 2, -clampedKnobAngle / 2, clampedKnobAngle / 2)}
             element={components.knob ?? <Dial.Knob/>}
             fill='none'
             strokeWidth={knobThickness}
@@ -126,37 +126,9 @@ export namespace Dial {
   )
 }
 
-function _polarToCartesian(centerX: number, centerY: number, radius: number, angleInDegrees: number) {
-  const angleInRadians = (angleInDegrees - 90) * Math.PI / 180.0
+// #region Styles
 
-  return {
-    x: centerX + radius * Math.cos(angleInRadians),
-    y: centerY + radius * Math.sin(angleInRadians),
-  }
-}
-
-function _arcPath(x: number, y: number, radius: number, startAngle: number, endAngle: number) {
-  const start = _polarToCartesian(x, y, radius, endAngle)
-  const end = _polarToCartesian(x, y, radius, startAngle)
-  const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1'
-  const d = [
-    'M',
-    start.x,
-    start.y,
-    'A',
-    radius,
-    radius,
-    0,
-    largeArcFlag,
-    0,
-    end.x,
-    end.y,
-  ]
-
-  return d.join(' ')
-}
-
-function _getFixedStyles({ angle = 0, diameter = 0 }) {
+function getFixedStyles({ angle = 0, diameter = 0 }) {
   return asStyleDict({
     knobContainer: {
       backgroundPosition: 'center',
@@ -191,8 +163,48 @@ function _getFixedStyles({ angle = 0, diameter = 0 }) {
   })
 }
 
+// #endregion
+
+// #region Utilities
+
+function polarToCartesian(centerX: number, centerY: number, radius: number, angleInDegrees: number) {
+  const angleInRadians = (angleInDegrees - 90) * Math.PI / 180.0
+
+  return {
+    x: centerX + radius * Math.cos(angleInRadians),
+    y: centerY + radius * Math.sin(angleInRadians),
+  }
+}
+
+function arcPath(x: number, y: number, radius: number, startAngle: number, endAngle: number) {
+  const start = polarToCartesian(x, y, radius, endAngle)
+  const end = polarToCartesian(x, y, radius, startAngle)
+  const largeArcFlag = endAngle - startAngle <= 180 ? '0' : '1'
+  const d = [
+    'M',
+    start.x,
+    start.y,
+    'A',
+    radius,
+    radius,
+    0,
+    largeArcFlag,
+    0,
+    end.x,
+    end.y,
+  ]
+
+  return d.join(' ')
+}
+
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   Dial.displayName = 'Dial'
   Dial.Track.displayName = 'Dial.Track'
   Dial.Knob.displayName = 'Dial.Knob'
 }
+
+// #endregion

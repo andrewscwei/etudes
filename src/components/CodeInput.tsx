@@ -27,9 +27,9 @@ export function CodeInput({
   onChange,
   ...props
 }: CodeInput.Props) {
-  const fields = _normalizeFields(value, size)
+  const fields = normalizeFields(value, size)
   const fieldRefs = useRef<HTMLInputElement[]>([])
-  const fixedStyles = _getFixedStyles()
+  const fixedStyles = getFixedStyles()
 
   const components = asComponentDict(children, {
     field: CodeInput.Field,
@@ -48,8 +48,8 @@ export function CodeInput({
   const changeHandler = (index: number) => {
     return (e: ChangeEvent<HTMLInputElement>) => {
       const curr = fields[index]
-      const input = _trimEdgeChar(e.target.value, curr)
-      const newValue = _insertFields(fields.slice(), input.split('').slice(0, size), index)
+      const input = trimEdgeChar(e.target.value, curr)
+      const newValue = insertFields(fields.slice(), input.split('').slice(0, size), index)
 
       onChange(newValue)
 
@@ -98,7 +98,7 @@ export function CodeInput({
       e.preventDefault()
 
       const input = e.clipboardData.getData('text').trim()
-      const newValue = _insertFields(fields.slice(), input.split('').slice(0, size), index)
+      const newValue = insertFields(fields.slice(), input.split('').slice(0, size), index)
 
       onChange(newValue)
 
@@ -215,7 +215,9 @@ export namespace CodeInput {
   )
 }
 
-function _getFixedStyles() {
+// #region Styles
+
+function getFixedStyles() {
   return asStyleDict({
     field: {
       caretColor: 'transparent',
@@ -230,7 +232,11 @@ function _getFixedStyles() {
   })
 }
 
-function _normalizeFields(value: string[], size: number) {
+// #endregion
+
+// #region Utilities
+
+function normalizeFields(value: string[], size: number) {
   const out = value.slice(0, size)
 
   while (out.length < size) {
@@ -240,7 +246,7 @@ function _normalizeFields(value: string[], size: number) {
   return out
 }
 
-function _insertFields(source: string[], target: string[], start: number = 0) {
+function insertFields(source: string[], target: string[], start: number = 0) {
   let writeIdx = start
   let readIdx = 0
 
@@ -259,7 +265,7 @@ function _insertFields(source: string[], target: string[], start: number = 0) {
   return source
 }
 
-function _trimEdgeChar(str: string, char: string) {
+function trimEdgeChar(str: string, char: string) {
   if (char === '') {
     return str
   }
@@ -275,7 +281,13 @@ function _trimEdgeChar(str: string, char: string) {
   return str
 }
 
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   CodeInput.displayName = 'CodeInput'
   CodeInput.Field.displayName = 'CodeInput.Field'
 }
+
+// #endregion

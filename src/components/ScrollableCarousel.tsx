@@ -8,86 +8,6 @@ import { useLatest } from '../hooks/useLatest.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 import { styles } from '../utils/styles.js'
 
-export namespace ScrollableCarousel {
-  /**
-   * Type describing the orientation of {@link ScrollableCarousel}.
-   */
-  export type Orientation = 'horizontal' | 'vertical'
-
-  /**
-   * Type describing the props of {@link ScrollableCarousel}.
-   */
-  export type Props<I> = {
-    /**
-     * Reference to the root element.
-     */
-    ref?: Ref<HTMLDivElement>
-
-    /**
-     * Current item index.
-     */
-    index?: number
-
-    /**
-     * The interval in milliseconds to wait before automatically advancing to
-     * the next item (auto loops).
-     */
-    autoAdvanceInterval?: number
-
-    /**
-     * Whether the carousel is draggable.
-     */
-    isDragEnabled?: boolean
-
-    /**
-     * Props for each item component
-     */
-    items?: Omit<I, 'exposure'>[]
-
-    /**
-     * Orientation of the carousel.
-     */
-    orientation?: Orientation
-
-    /**
-     * The drag speed multiplier. Higher values result in faster dragging. The
-     * default value is `1`. This is only applicable when dragging with a
-     * non-touch pointer (e.g. mouse).
-     */
-    dragSpeed?: number
-
-    /**
-     * Whether to track item exposure (0-1, 0 meaning the item is fully scrolled
-     * out of view, 1 meaning the item is fully scrolled into view).
-     */
-    shouldTrackExposure?: boolean
-
-    /**
-     * Handler invoked when auto advance pauses. This is invoked only when
-     * {@link autoAdvanceInterval} is greater than 0.
-     */
-    onAutoAdvancePause?: () => void
-
-    /**
-     * Handler invoked when auto advance resumes. This is invoked only when
-     * {@link autoAdvanceInterval} is greater than 0.
-     */
-    onAutoAdvanceResume?: () => void
-
-    /**
-     * Handler invoked when the item index changes.
-     *
-     * @param index The item index.
-     */
-    onIndexChange?: (index: number) => void
-
-    /**
-     * The component to render for each item.
-     */
-    ItemComponent: ComponentType<I>
-  } & Omit<HTMLAttributes<HTMLDivElement>, 'onClick' | 'onPointerCancel' | 'onPointerDown' | 'onPointerLeave' | 'onPointerUp' | 'role'>
-}
-
 /**
  * A carousel component that displays a list of items in a scrollable view.
  *
@@ -347,6 +267,129 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
   )
 }
 
+export namespace ScrollableCarousel {
+  /**
+   * Type describing the orientation of {@link ScrollableCarousel}.
+   */
+  export type Orientation = 'horizontal' | 'vertical'
+
+  /**
+   * Type describing the props of {@link ScrollableCarousel}.
+   */
+  export type Props<I> = {
+    /**
+     * Reference to the root element.
+     */
+    ref?: Ref<HTMLDivElement>
+
+    /**
+     * Current item index.
+     */
+    index?: number
+
+    /**
+     * The interval in milliseconds to wait before automatically advancing to
+     * the next item (auto loops).
+     */
+    autoAdvanceInterval?: number
+
+    /**
+     * Whether the carousel is draggable.
+     */
+    isDragEnabled?: boolean
+
+    /**
+     * Props for each item component
+     */
+    items?: Omit<I, 'exposure'>[]
+
+    /**
+     * Orientation of the carousel.
+     */
+    orientation?: Orientation
+
+    /**
+     * The drag speed multiplier. Higher values result in faster dragging. The
+     * default value is `1`. This is only applicable when dragging with a
+     * non-touch pointer (e.g. mouse).
+     */
+    dragSpeed?: number
+
+    /**
+     * Whether to track item exposure (0-1, 0 meaning the item is fully scrolled
+     * out of view, 1 meaning the item is fully scrolled into view).
+     */
+    shouldTrackExposure?: boolean
+
+    /**
+     * Handler invoked when auto advance pauses. This is invoked only when
+     * {@link autoAdvanceInterval} is greater than 0.
+     */
+    onAutoAdvancePause?: () => void
+
+    /**
+     * Handler invoked when auto advance resumes. This is invoked only when
+     * {@link autoAdvanceInterval} is greater than 0.
+     */
+    onAutoAdvanceResume?: () => void
+
+    /**
+     * Handler invoked when the item index changes.
+     *
+     * @param index The item index.
+     */
+    onIndexChange?: (index: number) => void
+
+    /**
+     * The component to render for each item.
+     */
+    ItemComponent: ComponentType<I>
+  } & Omit<HTMLAttributes<HTMLDivElement>, 'onClick' | 'onPointerCancel' | 'onPointerDown' | 'onPointerLeave' | 'onPointerUp' | 'role'>
+}
+
+// #region Styles
+
+function _getFixedStyles({ orientation = 'horizontal', scrollSnapEnabled = false }) {
+  return asStyleDict({
+    item: {
+      height: '100%',
+      width: '100%',
+    },
+    itemContainer: {
+      flex: '0 0 auto',
+      height: '100%',
+      overflow: 'hidden',
+      scrollSnapAlign: 'center',
+      width: '100%',
+    },
+    viewport: {
+      alignItems: 'center',
+      display: 'flex',
+      height: '100%',
+      justifyContent: 'flex-start',
+      scrollSnapStop: 'always',
+      userSelect: scrollSnapEnabled ? 'auto' : 'none',
+      WebkitOverflowScrolling: 'touch',
+      width: '100%',
+      ...orientation === 'horizontal' ? {
+        flexDirection: 'row',
+        overflowX: 'scroll',
+        overflowY: 'hidden',
+        scrollSnapType: scrollSnapEnabled ? 'x mandatory' : 'none',
+      } : {
+        flexDirection: 'column',
+        overflowX: 'hidden',
+        overflowY: 'scroll',
+        scrollSnapType: scrollSnapEnabled ? 'y mandatory' : 'none',
+      },
+    },
+  })
+}
+
+// #endregion
+
+// #region Utilities
+
 function _scrollToIndex(ref: RefObject<HTMLDivElement | null>, index: number, orientation: ScrollableCarousel.Orientation) {
   const viewport = ref?.current
   if (!viewport) return
@@ -390,43 +433,12 @@ function _getItemExposureAt(idx: number, ref: RefObject<HTMLDivElement | null>, 
   }
 }
 
-function _getFixedStyles({ orientation = 'horizontal', scrollSnapEnabled = false }) {
-  return asStyleDict({
-    item: {
-      height: '100%',
-      width: '100%',
-    },
-    itemContainer: {
-      flex: '0 0 auto',
-      height: '100%',
-      overflow: 'hidden',
-      scrollSnapAlign: 'center',
-      width: '100%',
-    },
-    viewport: {
-      alignItems: 'center',
-      display: 'flex',
-      height: '100%',
-      justifyContent: 'flex-start',
-      scrollSnapStop: 'always',
-      userSelect: scrollSnapEnabled ? 'auto' : 'none',
-      WebkitOverflowScrolling: 'touch',
-      width: '100%',
-      ...orientation === 'horizontal' ? {
-        flexDirection: 'row',
-        overflowX: 'scroll',
-        overflowY: 'hidden',
-        scrollSnapType: scrollSnapEnabled ? 'x mandatory' : 'none',
-      } : {
-        flexDirection: 'column',
-        overflowX: 'hidden',
-        overflowY: 'scroll',
-        scrollSnapType: scrollSnapEnabled ? 'y mandatory' : 'none',
-      },
-    },
-  })
-}
+// #endregion
+
+// #region Development
 
 if (process.env.NODE_ENV === 'development') {
   ScrollableCarousel.displayName = 'ScrollableCarousel'
 }
+
+// #endregion

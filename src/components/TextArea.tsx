@@ -2,25 +2,6 @@ import { type Ref, type TextareaHTMLAttributes, useEffect, useMemo, useRef } fro
 
 import { mergeRefs } from '../utils/mergeRefs.js'
 
-export namespace TextArea {
-  /**
-   * Type describing the props of {@link TextArea}.
-   */
-  export type Props = {
-    /**
-     * Reference to the root element.
-     */
-    ref?: Ref<HTMLTextAreaElement>
-
-    /**
-     * Specifies if the text area should be focused when it is mounted.
-     */
-    autoFocus?: boolean
-
-    onChange: (value: string) => void
-  } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'autoFocus' | 'onChange'>
-}
-
 /**
  * A text area component that allows the user to enter multiple lines of text.
  */
@@ -57,6 +38,29 @@ export function TextArea({
   )
 }
 
+export namespace TextArea {
+  /**
+   * Type describing the props of {@link TextArea}.
+   */
+  export type Props = {
+    /**
+     * Reference to the root element.
+     */
+    ref?: Ref<HTMLTextAreaElement>
+
+    /**
+     * Specifies if the text area should be focused when it is mounted.
+     */
+    autoFocus?: boolean
+
+    onChange: (value: string) => void
+  } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'autoFocus' | 'onChange'>
+}
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   TextArea.displayName = 'TextArea'
 }
+
+// #endregion

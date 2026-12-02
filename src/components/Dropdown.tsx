@@ -53,14 +53,14 @@ export function Dropdown<T>({
   const bodyRef = useRef<HTMLDivElement>(null)
   const bodyRect = useRect(bodyRef)
   const numItems = items.length
-  const numVisibleItems = _getNumVisibleItems(items, maxVisibleItems, numSegments, layout)
+  const numVisibleItems = getNumVisibleItems(items, maxVisibleItems, numSegments, layout)
   const itemLength = externalItemLength ?? (orientation === 'vertical' ? bodyRect.height : bodyRect.width)
   const menuLength = itemLength * numVisibleItems + itemPadding * (numVisibleItems - 1)
 
-  const selection = _sanitizeSelection(externalSelection, items)
+  const selection = sanitizeSelection(externalSelection, items)
   const [isCollapsed, setIsCollapsed] = useState(externalIsCollapsed ?? true)
 
-  const fixedStyles = _getFixedStyles({ collectionPadding, maxVisibleItems, menuLength, numItems, orientation, isCollapsed, isInverted })
+  const fixedStyles = getFixedStyles({ collectionPadding, maxVisibleItems, menuLength, numItems, orientation, isCollapsed, isInverted })
 
   const components = asComponentDict(children, {
     collapseIcon: Dropdown.CollapseIcon,
@@ -339,36 +339,9 @@ export namespace Dropdown {
   )
 }
 
-function _isIndexOutOfRange<T>(index: number, items: T[]) {
-  if (isNaN(index)) return true
-  if (index >= items.length) return true
-  if (index < 0) return true
+// #region Styles
 
-  return false
-}
-
-function _sanitizeSelection<T>(selection: Dropdown.Selection, items: T[]) {
-  return _sortIndices(selection).filter(t => !_isIndexOutOfRange(t, items))
-}
-
-function _sortIndices(indices: number[]): number[] {
-  return indices.sort((a, b) => a - b)
-}
-
-function _getNumVisibleItems<T>(items: T[], maxVisible: number, numSegments: number, layout: _Collection.Layout) {
-  const numItems = items.length
-
-  switch (layout) {
-    case 'grid': {
-      const numRows = numSegments < 1 ? numItems : Math.ceil(numItems / numSegments)
-      return maxVisible < 0 ? numRows : Math.min(numRows, maxVisible)
-    }
-    default:
-      return maxVisible < 0 ? numItems : Math.min(numItems, maxVisible)
-  }
-}
-
-function _getFixedStyles({ collectionPadding = 0, maxVisibleItems = 0, menuLength = NaN, numItems = 0, orientation = 'vertical', isCollapsed = true, isInverted = false }) {
+function getFixedStyles({ collectionPadding = 0, maxVisibleItems = 0, menuLength = NaN, numItems = 0, orientation = 'vertical', isCollapsed = true, isInverted = false }) {
   return asStyleDict({
     body: {
       height: '100%',
@@ -432,6 +405,43 @@ function _getFixedStyles({ collectionPadding = 0, maxVisibleItems = 0, menuLengt
   })
 }
 
+// #endregion
+
+// #region Utilities
+
+function isIndexOutOfRange<T>(index: number, items: T[]) {
+  if (isNaN(index)) return true
+  if (index >= items.length) return true
+  if (index < 0) return true
+
+  return false
+}
+
+function sanitizeSelection<T>(selection: Dropdown.Selection, items: T[]) {
+  return sortIndices(selection).filter(t => !isIndexOutOfRange(t, items))
+}
+
+function sortIndices(indices: number[]): number[] {
+  return indices.sort((a, b) => a - b)
+}
+
+function getNumVisibleItems<T>(items: T[], maxVisible: number, numSegments: number, layout: _Collection.Layout) {
+  const numItems = items.length
+
+  switch (layout) {
+    case 'grid': {
+      const numRows = numSegments < 1 ? numItems : Math.ceil(numItems / numSegments)
+      return maxVisible < 0 ? numRows : Math.min(numRows, maxVisible)
+    }
+    default:
+      return maxVisible < 0 ? numItems : Math.min(numItems, maxVisible)
+  }
+}
+
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   Dropdown.displayName = 'Dropdown'
   Dropdown.Collection.displayName = 'Dropdown.Collection'
@@ -440,3 +450,5 @@ if (process.env.NODE_ENV === 'development') {
   Dropdown.Item.displayName = 'Dropdown.Item'
   Dropdown.Toggle.displayName = 'Dropdown.Toggle'
 }
+
+// #endregion

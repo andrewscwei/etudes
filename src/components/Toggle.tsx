@@ -34,8 +34,8 @@ export function Toggle({
     track: Toggle.Track,
   })
 
-  const fixedClassNames = _getFixedClassNames({ isOn })
-  const fixedStyles = _getFixedStyles({ knobSize, orientation, isInverted, isOn })
+  const fixedClassNames = getFixedClassNames({ isOn })
+  const fixedStyles = getFixedStyles({ knobSize, orientation, isInverted, isOn })
 
   return (
     <label {...props} className={clsx(className, fixedClassNames.root)} ref={ref} style={styles(style, fixedStyles.root)}>
@@ -97,7 +97,9 @@ export namespace Toggle {
   )
 }
 
-function _getFixedClassNames({ isOn = false }) {
+// #region Styles
+
+function getFixedClassNames({ isOn = false }) {
   return asClassNameDict({
     knob: clsx({ active: isOn }),
     root: clsx({ active: isOn }),
@@ -105,7 +107,7 @@ function _getFixedClassNames({ isOn = false }) {
   })
 }
 
-function _getFixedStyles({ knobSize = Size.zero, orientation = 'horizontal', isInverted = false, isOn = false }) {
+function getFixedStyles({ knobSize = Size.zero, orientation = 'horizontal', isInverted = false, isOn = false }) {
   return asStyleDict({
     input: {
       height: 0,
@@ -166,8 +168,14 @@ function _getFixedStyles({ knobSize = Size.zero, orientation = 'horizontal', isI
   })
 }
 
+// #endregion
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   Toggle.displayName = 'Toggle'
   Toggle.Knob.displayName = 'Toggle.Knob'
   Toggle.Track.displayName = 'Toggle.Track'
 }
+
+// #endregion

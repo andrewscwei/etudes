@@ -2,16 +2,11 @@ import { type ComponentProps, type ElementType, type ReactElement, type ReactNod
 
 import { cloneStyledElement } from '../utils/cloneStyledElement.js'
 
-export type StyledProps<T extends ElementType> = {
-  children?: ReactNode | ReactNode[]
-  element: ReactElement<ComponentProps<T>, T>
-} & ComponentProps<T>
-
 export function Styled<T extends ElementType>({
   children,
   element,
   ...props
-}: StyledProps<T>) {
+}: Styled.Props<T>) {
   return cloneStyledElement(
     element,
     props as any,
@@ -19,6 +14,17 @@ export function Styled<T extends ElementType>({
   )
 }
 
+export namespace Styled {
+  export type Props<T extends ElementType> = {
+    children?: ReactNode | ReactNode[]
+    element: ReactElement<ComponentProps<T>, T>
+  } & ComponentProps<T>
+}
+
+// #region Development
+
 if (process.env.NODE_ENV === 'development') {
   Styled.displayName = 'Styled'
 }
+
+// #endregion
