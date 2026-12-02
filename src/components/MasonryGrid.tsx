@@ -70,9 +70,10 @@ export function MasonryGrid({
       cells.forEach((child, i) => {
         const span = spans[i]
         const [colIdx, y] = computeNextAvailableLaneAndLengthBySpan(lengths, span)
+        const laneIdx = isReversed ? numLanes - colIdx - span : colIdx
         const top = y + (y === 0 ? 0 : verticalSpacing)
 
-        child.style.left = `calc(${100 / numLanes * colIdx}% - ${horizontalSpacing * (numLanes - 1) / numLanes * colIdx}px + ${horizontalSpacing * colIdx}px)`
+        child.style.left = `calc(${100 / numLanes * laneIdx}% - ${horizontalSpacing * (numLanes - 1) / numLanes * laneIdx}px + ${horizontalSpacing * laneIdx}px)`
         child.style.top = `${top}px`
 
         for (let j = 0; j < span; j++) {
@@ -87,14 +88,6 @@ export function MasonryGrid({
       setMinHeight(h)
 
       if (!isNaN(h)) rootNode.style.height = `${h}px`
-
-      if (isReversed) {
-        for (const child of Array.from(nodes)) {
-          if (!(child instanceof HTMLElement)) continue
-
-          child.style.left = `calc(${w}px - ${child.style.left} - ${child.getBoundingClientRect().width}px)`
-        }
-      }
     } else {
       // Pass 2: Read all widths at once, triggering a single reflow.
       const widths = cells.map(child => Rect.from(child).width)
@@ -104,9 +97,10 @@ export function MasonryGrid({
       cells.forEach((child, i) => {
         const span = spans[i]
         const [rowIdx, x] = computeNextAvailableLaneAndLengthBySpan(lengths, span)
+        const laneIdx = isReversed ? numLanes - rowIdx - span : rowIdx
         const left = x + (x === 0 ? 0 : horizontalSpacing)
 
-        child.style.top = `calc(${100 / numLanes * rowIdx}% - ${verticalSpacing * (numLanes - 1) / numLanes * rowIdx}px + ${verticalSpacing * rowIdx}px)`
+        child.style.top = `calc(${100 / numLanes * laneIdx}% - ${verticalSpacing * (numLanes - 1) / numLanes * laneIdx}px + ${verticalSpacing * laneIdx}px)`
         child.style.left = `${left}px`
 
         for (let j = 0; j < span; j++) {
@@ -121,14 +115,6 @@ export function MasonryGrid({
       setMinWidth(w)
 
       if (!isNaN(w)) rootNode.style.width = `${w}px`
-
-      if (isReversed) {
-        for (const child of Array.from(nodes)) {
-          if (!(child instanceof HTMLElement)) continue
-
-          child.style.top = `calc(${h}px - ${child.style.top} - ${child.getBoundingClientRect().height}px)`
-        }
-      }
     }
   }
 
