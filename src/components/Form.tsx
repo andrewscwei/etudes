@@ -1,5 +1,25 @@
 import { type HTMLAttributes, type Ref } from 'react'
 
+/**
+ * A form component overrides the default submission behavior.
+ */
+export function Form({
+  ref,
+  onSubmit,
+  ...props
+}: Form.Props) {
+  return (
+    <form
+      {...props}
+      ref={ref}
+      onSubmit={e => {
+        e.preventDefault()
+        onSubmit()
+      }}
+    />
+  )
+}
+
 export namespace Form {
   /**
    * Type describing the props of {@link Form}.
@@ -15,22 +35,6 @@ export namespace Form {
      */
     onSubmit: () => void
   } & HTMLAttributes<HTMLFormElement>
-}
-
-/**
- * A form component overrides the default submission behavior.
- */
-export function Form({ ref, onSubmit, ...props }: Form.Props) {
-  return (
-    <form
-      {...props}
-      ref={ref}
-      onSubmit={e => {
-        e.preventDefault()
-        onSubmit()
-      }}
-    />
-  )
 }
 
 // #region Development

@@ -4,6 +4,47 @@ import { type Size } from 'spase'
 import { useImageSize } from '../hooks/useImageSize.js'
 import { ImageSource } from '../types/ImageSource.js'
 
+/**
+ * A component that renders an image with support for lazy loading, `srcSet`,
+ * and `sizes` attributes.
+ */
+export function Image({
+  ref,
+  alt,
+  loadingMode,
+  source,
+  onError,
+  onLoad,
+  onLoadStart,
+  onSizeChange,
+  ...props
+}: Image.Props) {
+  const fallbackSrc = typeof source === 'string' ? source : source?.[0]
+  const imageSource = typeof source === 'string' ? undefined : source?.[1]
+  const resolvedImageSource = imageSource ? ImageSource.asProps(imageSource) : undefined
+
+  const size = useImageSize(source, {
+    onError,
+    onLoad,
+    onLoadStart,
+  })
+
+  useEffect(() => {
+    onSizeChange?.(size)
+  }, [size?.width, size?.height])
+
+  return (
+    <img
+      {...props}
+      {...resolvedImageSource}
+      ref={ref}
+      alt={alt}
+      loading={loadingMode}
+      src={fallbackSrc}
+    />
+  )
+}
+
 export namespace Image {
   /**
    * Type describing the props of {@link Image}.
@@ -56,47 +97,6 @@ export namespace Image {
      */
     onSizeChange?: (size?: Size.Size) => void
   } & Omit<ImgHTMLAttributes<HTMLImageElement>, 'alt' | 'loading' | 'onError' | 'onLoad' | 'onLoadStart' | 'sizes' | 'src' | 'srcSet'>
-}
-
-/**
- * A component that renders an image with support for lazy loading, `srcSet`,
- * and `sizes` attributes.
- */
-export function Image({
-  ref,
-  alt,
-  loadingMode,
-  source,
-  onError,
-  onLoad,
-  onLoadStart,
-  onSizeChange,
-  ...props
-}: Image.Props) {
-  const fallbackSrc = typeof source === 'string' ? source : source?.[0]
-  const imageSource = typeof source === 'string' ? undefined : source?.[1]
-  const resolvedImageSource = imageSource ? ImageSource.asProps(imageSource) : undefined
-
-  const size = useImageSize(source, {
-    onError,
-    onLoad,
-    onLoadStart,
-  })
-
-  useEffect(() => {
-    onSizeChange?.(size)
-  }, [size?.width, size?.height])
-
-  return (
-    <img
-      {...props}
-      {...resolvedImageSource}
-      ref={ref}
-      alt={alt}
-      loading={loadingMode}
-      src={fallbackSrc}
-    />
-  )
 }
 
 // #region Development

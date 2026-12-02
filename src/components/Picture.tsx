@@ -3,7 +3,17 @@ import { type HTMLAttributes, type Ref } from 'react'
 import { ImageSource } from '../types/ImageSource.js'
 import { Image } from './Image.js'
 
-export function Picture({ ref, alt, loadingMode, source, onError, onLoad, onLoadStart, onSizeChange, ...props }: Picture.Props) {
+export function Picture({
+  ref,
+  alt,
+  loadingMode,
+  source,
+  onError,
+  onLoad,
+  onLoadStart,
+  onSizeChange,
+  ...props
+}: Picture.Props) {
   const src = typeof source === 'string' ? source : source?.[0]
   const sources = typeof source === 'string' ? [] : (source?.slice(1) ?? []) as ImageSource[]
 

@@ -4,7 +4,17 @@ import { Point } from 'spase'
 /**
  * An {@link HTMLDivElement} container that detects swipe gestures.
  */
-export function SwipeRegion({ ref, children, threshold = 0.5, isEnabled = true, onSwipeDown, onSwipeLeft, onSwipeRight, onSwipeUp, ...props }: SwipeRegion.Props) {
+export function SwipeRegion({
+  ref,
+  children,
+  threshold = 0.5,
+  isEnabled = true,
+  onSwipeDown,
+  onSwipeLeft,
+  onSwipeRight,
+  onSwipeUp,
+  ...props
+}: SwipeRegion.Props) {
   const [dragStartPosition, setDragStartPosition] = useState<Point.Point | undefined>(undefined)
   const [dragEndPosition, setDragEndPosition] = useState<Point.Point | undefined>(undefined)
   const [dragStartTime, setDragStartTime] = useState(NaN)

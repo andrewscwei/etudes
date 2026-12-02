@@ -1,26 +1,6 @@
 import clsx from 'clsx'
 import { type AnchorHTMLAttributes, type ButtonHTMLAttributes, type Ref } from 'react'
 
-type ButtonVariantProps = {
-  label?: string
-  isDisabled?: boolean
-  action?: () => void
-} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-disabled' | 'aria-label' | 'disabled' | 'onClick' | 'rel'>
-
-type AnchorVariantProps = {
-  action: string
-  label?: string
-  opensInNewTab?: boolean
-  isDisabled?: boolean
-} & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'aria-disabled' | 'aria-label' | 'href' | 'onClick' | 'rel' | 'target' | 'type'>
-
-export namespace Button {
-  /**
-   * Type describing the props of {@link Button}.
-   */
-  export type Props = { ref?: Ref<HTMLAnchorElement | HTMLButtonElement> } & (AnchorVariantProps | ButtonVariantProps)
-}
-
 /**
  * A button component that can be used as a {@link Link}, {@link NavLink},
  * {@link HTMLAnchorElement}, or {@link HTMLButtonElement} depending on the
@@ -73,15 +53,35 @@ export function Button(props: Button.Props) {
   }
 }
 
+export namespace Button {
+  export type ButtonVariantProps = {
+    label?: string
+    isDisabled?: boolean
+    action?: () => void
+  } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-disabled' | 'aria-label' | 'disabled' | 'onClick' | 'rel'>
+
+  export type AnchorVariantProps = {
+    action: string
+    label?: string
+    opensInNewTab?: boolean
+    isDisabled?: boolean
+  } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'aria-disabled' | 'aria-label' | 'href' | 'onClick' | 'rel' | 'target' | 'type'>
+
+  /**
+   * Type describing the props of {@link Button}.
+   */
+  export type Props = { ref?: Ref<HTMLAnchorElement | HTMLButtonElement> } & (AnchorVariantProps | ButtonVariantProps)
+}
+
 // #region Utilities
 
-function isAnchor(props: Button.Props): props is AnchorVariantProps {
+function isAnchor(props: Button.Props): props is Button.AnchorVariantProps {
   if (typeof props.action === 'string') return true
 
   return false
 }
 
-function isButton(props: Button.Props): props is ButtonVariantProps {
+function isButton(props: Button.Props): props is Button.ButtonVariantProps {
   if (typeof props.action === 'function') return true
   if (!isAnchor(props) && typeof props.type === 'string') return true
 
