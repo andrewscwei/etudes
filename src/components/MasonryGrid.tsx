@@ -214,7 +214,7 @@ export namespace MasonryGrid {
   } & Omit<HTMLAttributes<HTMLDivElement>, 'role'>
 }
 
-// #region Utilities
+// #region Styles
 
 function getFixedClassNames({ orientation = 'horizontal' }) {
   return asClassNameDict({
