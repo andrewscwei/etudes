@@ -9,7 +9,7 @@ import { asStyleDict } from '../utils/asStyleDict.js'
 const BASE_MODIFIER_CLASS_PREFIX = 'base-'
 
 /**
- * A component that arranges all of its immediate children in a masonry grid.
+ * A component that arranges all of its children in a masonry grid.
  */
 export function MasonryGrid({
   className,

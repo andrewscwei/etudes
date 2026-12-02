@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { Button, Conditional, OptionButton, Repeat } from 'etudes'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 
 type Props = {
   alignment?: 'center' | 'end' | 'start'
@@ -11,17 +11,6 @@ type Props = {
   onReset?: () => void
 }
 
-function mapSelectedOptions(selectedOptions: string[]) {
-  return selectedOptions.reduce((acc, cur) => {
-    const [name, value] = cur.split(': ')
-
-    return {
-      ...acc,
-      [name]: value,
-    }
-  }, {})
-}
-
 export function Frame({
   alignment = 'center',
   children,
@@ -29,14 +18,16 @@ export function Frame({
   title,
   usesMaxHeight = false,
   onReset,
-  ...props
 }: Props) {
   const [selectedOptions, setSelectedOptions] = useState<string[]>(options.map(o => o[0]))
   const [feedback, toast] = useState('')
 
+  const content = useMemo(() => (
+    typeof children === 'function' ? children(Object.fromEntries(selectedOptions.map(t => t.split(': '))), toast) : children
+  ), [children, selectedOptions])
+
   return (
     <div
-      {...props}
       className={clsx('flex min-h-40 flex-col', {
         'h-80': usesMaxHeight,
         'max-h-80': !usesMaxHeight,
@@ -78,7 +69,7 @@ export function Frame({
             'justify-start': alignment === 'start',
           })}
         >
-          {typeof children === 'function' ? children(mapSelectedOptions(selectedOptions), toast) : children}
+          {content}
         </div>
         <div className='absolute bottom-0 h-6 w-full'>
           <Conditional if={!!feedback}>
