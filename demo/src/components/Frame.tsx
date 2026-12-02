@@ -22,38 +22,35 @@ export function Frame({
   const [selectedOptions, setSelectedOptions] = useState<string[]>(options.map(o => o[0]))
   const [feedback, toast] = useState('')
 
+  const reset = () => {
+    setSelectedOptions(options.map(o => o[0]))
+    onReset?.()
+  }
+
   const content = useMemo(() => (
     typeof children === 'function' ? children(Object.fromEntries(selectedOptions.map(t => t.split(': '))), toast) : children
-  ), [children, selectedOptions])
+  ), [selectedOptions, children])
 
   return (
     <div
-      className={clsx('flex min-h-40 flex-col', {
+      className={clsx('flex min-h-40 flex-col text-dark', {
         'h-80': usesMaxHeight,
         'max-h-80': !usesMaxHeight,
       })}
     >
-      <div className='text-light bg-dark flex w-full justify-between overflow-hidden rounded-t-md px-3 py-1'>
-        <h2 className='text-sm'>{title}</h2>
+      <div className='text-light bg-dark text-sm flex w-full justify-between overflow-hidden rounded-t-md px-3 py-1'>
+        <h2>{title}</h2>
         <Conditional if={options.length > 0 || !!onReset}>
-          <Button
-            className='ia text-sm'
-            action={() => {
-              setSelectedOptions(options.map(o => o[0]))
-              onReset?.()
-            }}
-          >
-            Reset
-          </Button>
+          <Button className='hover:text-white transition-colors' action={reset}>Reset</Button>
         </Conditional>
       </div>
-      <div className='gb border-dark/40 relative flex flex-1 flex-col overflow-hidden rounded-b-md border border-t-0'>
+      <div className='gb border-current/40 relative flex flex-1 flex-col overflow-hidden rounded-b-md border border-t-0'>
         <Conditional if={options.length > 0}>
           <div className='flex flex-wrap items-center justify-start gap-1 p-2'>
             <Repeat count={options.length}>
               {i => (
                 <OptionButton
-                  className='ia border-dark/40 flex h-6 grow items-center justify-center rounded-md border px-2 text-xs'
+                  className='border-current/40 flex h-6 grow items-center justify-center rounded-md border px-2 text-xs hover:text-light hover:border-dark hover:bg-dark transition-colors'
                   index={options[i].indexOf(selectedOptions[i])}
                   options={options[i]}
                   onChange={t => setSelectedOptions(prev => [...prev.slice(0, i), t, ...prev.slice(i + 1)])}
@@ -63,7 +60,7 @@ export function Frame({
           </div>
         </Conditional>
         <div
-          className={clsx('os flex flex-1 items-center overflow-scroll p-3', {
+          className={clsx('os flex flex-1 items-center p-3', {
             'justify-center': alignment === 'center',
             'justify-end': alignment === 'end',
             'justify-start': alignment === 'start',
@@ -74,7 +71,7 @@ export function Frame({
         <div className='absolute bottom-0 h-6 w-full'>
           <Conditional if={!!feedback}>
             <div
-              className='animate-fade bg-light/20 vb border-dark/40 flex h-full items-center justify-center truncate border-t px-3 text-center text-sm'
+              className='animate-fade bg-light/20 vb border-current/40 flex h-full items-center justify-center truncate border-t px-3 text-center text-sm'
               key={feedback}
             >
               {feedback.replace(/^<[0-9]+>/, '')}
