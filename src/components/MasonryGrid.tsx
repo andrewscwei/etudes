@@ -35,7 +35,6 @@ export function MasonryGrid({
 
   const repositionChildren = () => {
     const rootNode = bodyRef.current
-
     if (!rootNode) return
 
     const nodes = rootNode.children
@@ -47,29 +46,42 @@ export function MasonryGrid({
       return
     }
 
+    const lengths: number[] = [...new Array(numLanes)].map(() => 0)
+    const cells = Array.from(nodes).filter(child => child instanceof HTMLElement)
+    const spans = cells.map(child => computeSpan(child, lanes))
+
+    // Pass 1: Write sizes along the lane axis only. These depend on span alone,
+    // so no reads are needed yet.
+    cells.forEach((child, i) => {
+      const span = spans[i]
+
+      child.role = 'gridcell'
+      child.style.position = 'absolute'
+      child.style.width = orientation === 'vertical' ? `calc(${100 / numLanes * span}% - ${horizontalSpacing * (numLanes - 1) / numLanes * span}px + ${horizontalSpacing * (span - 1)}px)` : ''
+      child.style.height = orientation === 'horizontal' ? `calc(${100 / numLanes * span}% - ${verticalSpacing * (numLanes - 1) / numLanes * span}px + ${verticalSpacing * (span - 1)}px)` : ''
+    })
+
     if (orientation === 'vertical') {
-      const laneHeights: number[] = [...new Array(numLanes)].map(() => 0)
+      // Pass 2: Read all heights at once, triggering a single reflow.
+      const heights = cells.map(child => Rect.from(child).height)
 
-      for (const child of Array.from(nodes)) {
-        if (!(child instanceof HTMLElement)) continue
+      // Pass 3: Place cells using the measured heights and write positions
+      // only.
+      cells.forEach((child, i) => {
+        const span = spans[i]
+        const [colIdx, y] = computeNextAvailableLaneAndLengthBySpan(lengths, span)
+        const top = y + (y === 0 ? 0 : verticalSpacing)
 
-        const span = computeSpan(child, lanes)
-        const [colIdx, y] = computeNextAvailableLaneAndLengthBySpan(laneHeights, span)
-
-        child.role = 'gridcell'
-        child.style.position = 'absolute'
-        child.style.width = `calc(${100 / numLanes * span}% - ${horizontalSpacing * (numLanes - 1) / numLanes * span}px + ${horizontalSpacing * (span - 1)}px)`
-        child.style.height = ''
         child.style.left = `calc(${100 / numLanes * colIdx}% - ${horizontalSpacing * (numLanes - 1) / numLanes * colIdx}px + ${horizontalSpacing * colIdx}px)`
-        child.style.top = `${y + (y === 0 ? 0 : verticalSpacing)}px`
+        child.style.top = `${top}px`
 
         for (let j = 0; j < span; j++) {
-          laneHeights[colIdx + j] = y + (y === 0 ? 0 : verticalSpacing) + Rect.from(child).height
+          lengths[colIdx + j] = top + heights[i]
         }
-      }
+      })
 
       const w = getCurrentWidth()
-      const h = computeMaxLength(laneHeights, numLanes)
+      const h = computeMaxLength(lengths, numLanes)
 
       setMinWidth(w)
       setMinHeight(h)
@@ -84,28 +96,26 @@ export function MasonryGrid({
         }
       }
     } else {
-      const laneWidths: number[] = [...new Array(numLanes)].map(() => 0)
+      // Pass 2: Read all widths at once, triggering a single reflow.
+      const widths = cells.map(child => Rect.from(child).width)
 
-      for (const child of Array.from(nodes)) {
-        if (!(child instanceof HTMLElement)) continue
+      // Pass 3: Place cells using the measured widths and write positions
+      // only.
+      cells.forEach((child, i) => {
+        const span = spans[i]
+        const [rowIdx, x] = computeNextAvailableLaneAndLengthBySpan(lengths, span)
+        const left = x + (x === 0 ? 0 : horizontalSpacing)
 
-        const span = computeSpan(child, lanes)
-        const [rowIdx, x] = computeNextAvailableLaneAndLengthBySpan(laneWidths, span)
-
-        child.role = 'gridcell'
-        child.style.position = 'absolute'
-        child.style.width = ''
-        child.style.height = `calc(${100 / numLanes * span}% - ${verticalSpacing * (numLanes - 1) / numLanes * span}px + ${verticalSpacing * (span - 1)}px)`
         child.style.top = `calc(${100 / numLanes * rowIdx}% - ${verticalSpacing * (numLanes - 1) / numLanes * rowIdx}px + ${verticalSpacing * rowIdx}px)`
-        child.style.left = `${x + (x === 0 ? 0 : horizontalSpacing)}px`
+        child.style.left = `${left}px`
 
         for (let j = 0; j < span; j++) {
-          laneWidths[rowIdx + j] = x + (x === 0 ? 0 : horizontalSpacing) + Rect.from(child).width
+          lengths[rowIdx + j] = left + widths[i]
         }
-      }
+      })
 
       const h = getCurrentHeight()
-      const w = computeMaxLength(laneWidths, numLanes)
+      const w = computeMaxLength(lengths, numLanes)
 
       setMinHeight(h)
       setMinWidth(w)
