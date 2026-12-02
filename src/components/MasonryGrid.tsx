@@ -6,19 +6,18 @@ import { useSizeObserver } from '../hooks/useSizeObserver.js'
 import { asClassNameDict } from '../utils/asClassNameDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 
-const BASE_MODIFIER_CLASS_PREFIX = 'base-'
+const SPAN_MODIFIER_CLASS_PREFIX = 'span-'
 
 /**
- * A component that arranges all of its children in a masonry grid.
+ * A component that lays out its children in a masonry grid.
  */
 export function MasonryGrid({
   className,
   ref,
-  alignSections = false,
   children,
   horizontalSpacing = 0,
+  lanes = 3,
   orientation = 'vertical',
-  sections = 3,
   verticalSpacing = 0,
   isReversed = false,
   ...props
@@ -40,45 +39,37 @@ export function MasonryGrid({
     if (!rootNode) return
 
     const nodes = rootNode.children
-    const numSections = sections
+    const numLanes = lanes
 
-    if (numSections <= 0) {
-      console.error('[etudes::MasonryGrid] You must specify a minimum of 1 section(s) (a.k.a. row(s) for horizontal orientation, column(s) for vertical orientation) for a MasonryGrid instance')
+    if (numLanes <= 0) {
+      console.error('[etudes::MasonryGrid] You must specify a minimum of 1 lane(s) (a.k.a. row(s) for horizontal orientation, column(s) for vertical orientation) for a MasonryGrid instance')
 
       return
     }
 
     if (orientation === 'vertical') {
-      const sectionHeights: number[] = [...new Array(numSections)].map(() => 0)
+      const laneHeights: number[] = [...new Array(numLanes)].map(() => 0)
 
       for (const child of Array.from(nodes)) {
         if (!(child instanceof HTMLElement)) continue
 
-        const base = computeBaseFromElement(child, sections)
-        const [colIdx, y] = computeNextAvailableSectionAndLengthByBase(sectionHeights, base)
+        const span = computeSpan(child, lanes)
+        const [colIdx, y] = computeNextAvailableLaneAndLengthBySpan(laneHeights, span)
 
         child.role = 'gridcell'
         child.style.position = 'absolute'
-        child.style.width = `calc(${100 / numSections * base}% - ${horizontalSpacing * (numSections - 1) / numSections * base}px + ${horizontalSpacing * (base - 1)}px)`
+        child.style.width = `calc(${100 / numLanes * span}% - ${horizontalSpacing * (numLanes - 1) / numLanes * span}px + ${horizontalSpacing * (span - 1)}px)`
         child.style.height = ''
-        child.style.left = `calc(${100 / numSections * colIdx}% - ${horizontalSpacing * (numSections - 1) / numSections * colIdx}px + ${horizontalSpacing * colIdx}px)`
+        child.style.left = `calc(${100 / numLanes * colIdx}% - ${horizontalSpacing * (numLanes - 1) / numLanes * colIdx}px + ${horizontalSpacing * colIdx}px)`
         child.style.top = `${y + (y === 0 ? 0 : verticalSpacing)}px`
 
-        for (let j = 0; j < base; j++) {
-          sectionHeights[colIdx + j] = y + (y === 0 ? 0 : verticalSpacing) + Rect.from(child).height
-        }
-
-        if (alignSections && colIdx + base === numSections) {
-          const m = computeMaxLength(sectionHeights)
-
-          for (let j = 0; j < numSections; j++) {
-            sectionHeights[j] = m
-          }
+        for (let j = 0; j < span; j++) {
+          laneHeights[colIdx + j] = y + (y === 0 ? 0 : verticalSpacing) + Rect.from(child).height
         }
       }
 
       const w = getCurrentWidth()
-      const h = computeMaxLength(sectionHeights, numSections)
+      const h = computeMaxLength(laneHeights, numLanes)
 
       setMinWidth(w)
       setMinHeight(h)
@@ -93,35 +84,28 @@ export function MasonryGrid({
         }
       }
     } else {
-      const sectionWidths: number[] = [...new Array(numSections)].map(() => 0)
+      const laneWidths: number[] = [...new Array(numLanes)].map(() => 0)
 
       for (const child of Array.from(nodes)) {
         if (!(child instanceof HTMLElement)) continue
 
-        const base = computeBaseFromElement(child, sections)
-        const [rowIdx, x] = computeNextAvailableSectionAndLengthByBase(sectionWidths, base)
+        const span = computeSpan(child, lanes)
+        const [rowIdx, x] = computeNextAvailableLaneAndLengthBySpan(laneWidths, span)
 
+        child.role = 'gridcell'
         child.style.position = 'absolute'
         child.style.width = ''
-        child.style.height = `calc(${100 / numSections * base}% - ${verticalSpacing * (numSections - 1) / numSections * base}px + ${verticalSpacing * (base - 1)}px)`
-        child.style.top = `calc(${100 / numSections * rowIdx}% - ${verticalSpacing * (numSections - 1) / numSections * rowIdx}px + ${verticalSpacing * rowIdx}px)`
+        child.style.height = `calc(${100 / numLanes * span}% - ${verticalSpacing * (numLanes - 1) / numLanes * span}px + ${verticalSpacing * (span - 1)}px)`
+        child.style.top = `calc(${100 / numLanes * rowIdx}% - ${verticalSpacing * (numLanes - 1) / numLanes * rowIdx}px + ${verticalSpacing * rowIdx}px)`
         child.style.left = `${x + (x === 0 ? 0 : horizontalSpacing)}px`
 
-        for (let j = 0; j < base; j++) {
-          sectionWidths[rowIdx + j] = x + (x === 0 ? 0 : horizontalSpacing) + Rect.from(child).width
-        }
-
-        if (alignSections && rowIdx + base === numSections) {
-          const m = computeMaxLength(sectionWidths)
-
-          for (let j = 0; j < numSections; j++) {
-            sectionWidths[j] = m
-          }
+        for (let j = 0; j < span; j++) {
+          laneWidths[rowIdx + j] = x + (x === 0 ? 0 : horizontalSpacing) + Rect.from(child).width
         }
       }
 
       const h = getCurrentHeight()
-      const w = computeMaxLength(sectionWidths, numSections)
+      const w = computeMaxLength(laneWidths, numLanes)
 
       setMinHeight(h)
       setMinWidth(w)
@@ -153,7 +137,7 @@ export function MasonryGrid({
   useSizeObserver(bodyRef, resizeHandler)
 
   useEffect(() => {
-    const imageSources = getAllImageSources(bodyRef.current?.innerHTML)
+    const imageSources = extractImageSources(bodyRef.current?.innerHTML)
 
     if (imageSources.length === 0) return repositionChildren()
 
@@ -194,12 +178,38 @@ export namespace MasonryGrid {
    * Type describing the props of {@link MasonryGrid}.
    */
   export type Props = {
+    /**
+     * Reference to the root element.
+     */
     ref?: Ref<HTMLDivElement>
-    alignSections?: boolean
+
+    /**
+     * Horizontal spacing between items in the grid.
+     */
     horizontalSpacing?: number
+
+    /**
+     * Number of lanes in the grid. A lane is a single row if the orientation is
+     * horizontal, or a single column if the orientation is vertical.
+     */
+    lanes?: number
+
+    /**
+     * Orientation of the grid, either horizontal or vertical.
+     */
     orientation?: Orientation
-    sections?: number
+
+    /**
+     * Vertical spacing between items in the grid.
+     */
     verticalSpacing?: number
+
+    /**
+     * Specifies if the order of the lanes is reversed, so that the first lane
+     * is placed at the right (if the orientation is vertical) or at the bottom
+     * (if the orientation is horizontal) instead. Items still stack from the
+     * top (or the left) within each lane.
+     */
     isReversed?: boolean
   } & Omit<HTMLAttributes<HTMLDivElement>, 'role'>
 }
@@ -229,85 +239,86 @@ function getFixedStyles({ minHeight = NaN, minWidth = NaN, orientation = 'horizo
 // #region Utilities
 
 /**
- * Computes the index and current length of the next available section for a
- * specific base value, based on a provided array of existing section lengths.
+ * Computes the index and length of the next available lane for a specific span
+ * value, based on a provided array of existing lane lengths.
  *
- * @param currentSectionLengths An array of the current section lengths.
- * @param base The base value of the item to be inserted into the grid, and to
- *             be used to evaluate the next available section.
+ * @param currentLengths An array of the current lane lengths.
+ * @param span The span value of the item to be inserted into the grid, and to
+ *             be used to evaluate the next available lane.
  *
- * @returns An array consisting of the computed section index and its to-be
- *          length if a new item were to be placed in it.
+ * @returns An array consisting of the computed lane index and its to-be length
+ *          if a new item were to be placed in it.
  */
-function computeNextAvailableSectionAndLengthByBase(currentSectionLengths: number[], base: number): [number, number] {
-  const numSections = currentSectionLengths.length
+function computeNextAvailableLaneAndLengthBySpan(currentLengths: number[], span: number): [number, number] {
+  const numLanes = currentLengths.length
 
-  let sectionIdx = NaN
+  let laneIdx = NaN
   let minLength = Infinity
 
-  for (let i = 0; i < numSections; i++) {
-    const length = currentSectionLengths[i]
+  for (let i = 0; i < numLanes; i++) {
+    const length = currentLengths[i]
     const isShorter = length < minLength
-    const isEligibleSection = i + base <= numSections
-    let hasRoomInSubsequentSections = true
+    const isEligibleLane = i + span <= numLanes
+    let hasRoomInSubsequentLanes = true
 
-    for (let j = 1; j < base; j++) {
-      if (currentSectionLengths[i + j] > length) {
-        hasRoomInSubsequentSections = false
+    for (let j = 1; j < span; j++) {
+      if (currentLengths[i + j] > length) {
+        hasRoomInSubsequentLanes = false
       }
     }
 
-    if (isShorter && isEligibleSection && hasRoomInSubsequentSections) {
-      sectionIdx = i
+    if (isShorter && isEligibleLane && hasRoomInSubsequentLanes) {
+      laneIdx = i
       minLength = length
     }
   }
 
-  if (isNaN(sectionIdx)) {
-    return [0, computeMaxLength(currentSectionLengths, base)]
+  if (isNaN(laneIdx)) {
+    return [0, computeMaxLength(currentLengths, span)]
   } else {
-    return [sectionIdx, minLength]
+    return [laneIdx, minLength]
   }
 }
 
 /**
- * A helper function that computes the max section length of an array of section
- * lengths. Only the first n = `base` sections are inspected.
+ * A helper function that computes the max lane length of an array of lane
+ * lengths. Only the first n = `numLanes` lanes are inspected.
  *
- * @param currentSectionLengths An array of section lengths.
- * @param base The number representing the first n sections to inspect. Any
- *             non-numerical values will be ignored and return value will be
- *             based on all sections. A `base` value will be clamped between 1
- *             and the maximum length of the array of section lengths.
+ * @param lengths An array of lane lengths.
+ * @param numLanes The number of lanes to inspect, starting from the first.
+ *                 Any non-numerical values will be ignored and return value
+ *                 will be based on all lanes. A `numLanes` value will be
+ *                 clamped between 1 and the maximum length of the array of
+ *                 lane lengths.
  *
- * @returns The max section length.
+ * @returns The max lane length.
  */
-function computeMaxLength(currentSectionLengths: number[], base?: number): number {
-  let arr = currentSectionLengths
+function computeMaxLength(lengths: number[], numLanes?: number): number {
+  let arr = lengths
 
-  if (base !== undefined && base !== null && !isNaN(base)) {
-    arr = arr.slice(0, Math.max(1, Math.min(base, currentSectionLengths.length)))
+  if (numLanes !== undefined && numLanes !== null && !isNaN(numLanes)) {
+    arr = arr.slice(0, Math.max(1, Math.min(numLanes, lengths.length)))
   }
 
   return arr.reduce((out, curr, _) => curr > out ? curr : out, 0)
 }
 
 /**
- * Computes the base value of an element from its classes.
+ * Computes the span value of an element from its classes.
  *
  * @param element The HTML element.
- * @param numSections Total number of sections.
+ * @param numLanes Total number of lanes.
  *
- * @returns The computed base value that is clamped between 1 and max number of
- *          sections.
+ * @returns The computed span value that is clamped between 1 and max number of
+ *          lanes.
  */
-function computeBaseFromElement(element: HTMLElement, numSections: number): number {
+function computeSpan(element: HTMLElement, numLanes: number): number {
   const classList = element.classList
 
   for (const c of Array.from(classList)) {
-    if (c.startsWith(BASE_MODIFIER_CLASS_PREFIX)) {
-      const base = parseFloat(c.replace(BASE_MODIFIER_CLASS_PREFIX, ''))
-      if (!isNaN(base)) return Math.min(Math.max(base, 1), numSections)
+    if (c.startsWith(SPAN_MODIFIER_CLASS_PREFIX)) {
+      const span = parseFloat(c.replace(SPAN_MODIFIER_CLASS_PREFIX, ''))
+      if (!isNaN(span)) return Math.min(Math.max(span, 1), numLanes)
     }
   }
 
@@ -321,7 +332,7 @@ function computeBaseFromElement(element: HTMLElement, numSections: number): numb
  *
  * @returns The image sources.
  */
-function getAllImageSources(htmlString?: string): string[] {
+function extractImageSources(htmlString?: string): string[] {
   if (!htmlString) return []
 
   const regexImg = /<img.*?src=(["'])(.*?)\1/g
