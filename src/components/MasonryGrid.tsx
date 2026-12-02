@@ -1,9 +1,8 @@
 import clsx from 'clsx'
-import { type HTMLAttributes, type Ref, useEffect, useRef, useState } from 'react'
+import { type HTMLAttributes, type Ref, useEffect, useRef } from 'react'
 import { Rect } from 'spase'
 
 import { useLatest } from '../hooks/useLatest.js'
-import { useSizeObserver } from '../hooks/useSizeObserver.js'
 import { asClassNameDict } from '../utils/asClassNameDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 
@@ -24,15 +23,6 @@ export function MasonryGrid({
   ...props
 }: MasonryGrid.Props) {
   const bodyRef = useRef<HTMLDivElement>(null)
-
-  const [minWidth, setMinWidth] = useState(NaN)
-  const [minHeight, setMinHeight] = useState(NaN)
-  const [maxWidth, setMaxWidth] = useState(NaN)
-  const [maxHeight, setMaxHeight] = useState(NaN)
-
-  const getCurrentWidth = () => Rect.from(bodyRef.current).width
-
-  const getCurrentHeight = () => Rect.from(bodyRef.current).height
 
   const layoutChildren = () => {
     const rootNode = bodyRef.current
@@ -82,11 +72,7 @@ export function MasonryGrid({
         }
       })
 
-      const w = getCurrentWidth()
       const h = computeMaxLength(lengths, numLanes)
-
-      setMinWidth(w)
-      setMinHeight(h)
 
       if (!isNaN(h)) rootNode.style.height = `${h}px`
     } else {
@@ -109,29 +95,11 @@ export function MasonryGrid({
         }
       })
 
-      const h = getCurrentHeight()
       const w = computeMaxLength(lengths, numLanes)
-
-      setMinHeight(h)
-      setMinWidth(w)
 
       if (!isNaN(w)) rootNode.style.width = `${w}px`
     }
   }
-
-  const resizeHandler = (element: HTMLElement) => {
-    const maxSize = Rect.size(Rect.from(element))
-    const currWidth = getCurrentWidth()
-    const currHeight = getCurrentHeight()
-
-    if (minWidth !== currWidth || minHeight !== currHeight || maxSize.width !== maxWidth || maxSize.height !== maxHeight) {
-      layoutChildren()
-      setMaxWidth(maxSize.width)
-      setMaxHeight(maxSize.height)
-    }
-  }
-
-  useSizeObserver(bodyRef, resizeHandler)
 
   const layoutChildrenRef = useLatest(layoutChildren)
 
@@ -165,7 +133,7 @@ export function MasonryGrid({
   }, [children])
 
   const fixedClassNames = getFixedClassNames({ orientation })
-  const fixedStyles = getFixedStyles({ minHeight, minWidth, orientation })
+  const fixedStyles = getFixedStyles({ orientation })
 
   return (
     <div
@@ -235,12 +203,10 @@ function getFixedClassNames({ orientation = 'horizontal' }) {
   })
 }
 
-function getFixedStyles({ minHeight = NaN, minWidth = NaN, orientation = 'horizontal' }) {
+function getFixedStyles({ orientation = 'horizontal' }) {
   return asStyleDict({
     body: {
       height: orientation === 'horizontal' ? '100%' : 'auto',
-      minHeight: orientation === 'vertical' && !isNaN(minHeight) ? `${minHeight}px` : '',
-      minWidth: orientation === 'horizontal' && !isNaN(minWidth) ? `${minWidth}px` : '',
       padding: '0',
       width: orientation === 'horizontal' ? 'auto' : '100%',
     },
