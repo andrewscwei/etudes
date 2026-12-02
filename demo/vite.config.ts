@@ -22,12 +22,14 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     tailwind(),
-    react(),
+    react({
+      exclude: [/\/node_modules\//, resolve(__dirname, '../src/**')],
+    }),
     svgr(),
   ],
   resolve: {
     alias: {
-      etudes: resolve(__dirname, '../'),
+      etudes: resolve(__dirname, '../src/index.ts'),
     },
   },
   root: __dirname,
