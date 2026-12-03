@@ -38,12 +38,10 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
   shouldAutoCollapse = false,
   onActivateAt,
   onCollapseSectionAt,
-  onDeselectAt,
   onExpandedSectionsChange,
   onExpandSectionAt,
   onHeaderCustomEvent,
   onItemCustomEvent,
-  onSelectAt,
   onSelectionChange,
   ...props
 }: Accordion.Props<I, S>) {
@@ -69,9 +67,7 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
     return () => {
       observer.disconnect()
     }
-  }, [numSections])
-
-  const isSelectedAt = (itemIndex: number, sectionIndex: number) => (selection[sectionIndex]?.indexOf(itemIndex) ?? -1) >= 0
+  }, [headerRefs, numSections])
 
   const isSectionExpandedAt = (sectionIndex: number) => expandedSectionIndices.indexOf(sectionIndex) >= 0
 
@@ -89,41 +85,10 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
     handleExpandedSectionsChange(expandedSectionIndices, transform(expandedSectionIndices))
   }
 
-  const handleSelectAt = (itemIndex: number, sectionIndex: number) => {
-    if (isSelectedAt(itemIndex, sectionIndex)) return
-
-    let transform: (val: Accordion.Selection) => Accordion.Selection
-
-    switch (selectionMode) {
-      case 'multiple':
-        transform = val => ({
-          ...val,
-          [sectionIndex]: sortIndices([...(val[sectionIndex] ?? []).filter(t => t !== itemIndex), itemIndex]),
-        })
-        break
-      case 'single':
-        transform = _ => ({
-          [sectionIndex]: [itemIndex],
-        })
-        break
-      default:
-        return
-    }
-
-    const newValue = transform(selection)
-
-    handleSelectionChange(selection, newValue)
-  }
-
-  const handleDeselectAt = (itemIndex: number, sectionIndex: number) => {
-    if (!isSelectedAt(itemIndex, sectionIndex)) return
-
-    const transform = (val: Accordion.Selection) => ({
-      ...val,
-      [sectionIndex]: (val[sectionIndex] ?? []).filter(t => t !== itemIndex),
-    })
-
-    const newValue = transform(selection)
+  const handleSectionSelectionChange = (sectionIndex: number, sectionSelection: Collection.Selection) => {
+    const newValue = selectionMode === 'single' && sectionSelection.length > 0
+      ? { [sectionIndex]: sectionSelection }
+      : { ...selection, [sectionIndex]: sectionSelection }
 
     handleSelectionChange(selection, newValue)
   }
@@ -143,28 +108,14 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
   const handleSelectionChange = (oldValue: Accordion.Selection | undefined, newValue: Accordion.Selection) => {
     if (isDeepEqual(oldValue, newValue)) return
 
-    let allDeselected: number[][] = []
-    let allSelected: number[][] = []
-
-    for (let i = 0; i < numSections; i++) {
-      const oldSection = oldValue?.[i] ?? []
-      const newSection = newValue[i] ?? []
-      const deselected = oldSection.filter(t => newSection.indexOf(t) === -1)
-      const selected = newSection.filter(t => oldSection?.indexOf(t) === -1)
-
-      allDeselected = [...allDeselected, ...deselected.map(t => [t, i])]
-      allSelected = [...allSelected, ...selected.map(t => [t, i])]
-    }
-
-    allDeselected.forEach(t => onDeselectAt?.(t[0], t[1]))
-    allSelected.forEach(t => onSelectAt?.(t[0], t[1]))
-
     onSelectionChange?.(newValue)
   }
 
   useEffect(() => {
-    handleSelectionChange(unnormalizedSelection, selection)
-  }, [selectionMode])
+    if (isDeepEqual(unnormalizedSelection, selection)) return
+
+    onSelectionChange?.(selection)
+  }, [selection, unnormalizedSelection, onSelectionChange])
 
   const components = asComponentDict(children, {
     collapseIcon: Accordion.CollapseIcon,
@@ -277,8 +228,7 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
                   isSelectionTogglable={isSelectionTogglable}
                   onActivateAt={itemIndex => onActivateAt?.(itemIndex, sectionIndex)}
                   onCustomEvent={(itemIndex, name, info) => onItemCustomEvent?.(itemIndex, sectionIndex, name, info)}
-                  onDeselectAt={itemIndex => handleDeselectAt(itemIndex, sectionIndex)}
-                  onSelectAt={itemIndex => handleSelectAt(itemIndex, sectionIndex)}
+                  onSelectionChange={sectionSelection => handleSectionSelectionChange(sectionIndex, sectionSelection)}
                 >
                   {!ItemComponent && (components.item ?? <Accordion.Item/>)}
                 </Collection>
@@ -446,12 +396,8 @@ export namespace Accordion {
     selectionMode?: Collection.SelectionMode
 
     /**
-     * Handler invoked when an item is activated in a section. The order of
-     * handlers invoked when any selection changes take place is:
-     *   1. `onActivateAt`
-     *   2. `onDeselectAt`
-     *   3. `onSelectAt`
-     *   4. `onSelectionChange`
+     * Handler invoked when an item is activated (i.e. clicked) in a section,
+     * before any resulting `onSelectionChange`.
      *
      * @param itemIndex Item index.
      * @param sectionIndex Section index.
@@ -467,19 +413,6 @@ export namespace Accordion {
      * @param sectionIndex Section index.
      */
     onCollapseSectionAt?: (sectionIndex: number) => void
-
-    /**
-     * Handler invoked when an item is deselected in a section. The order of
-     * handlers invoked when any selection changes take place is:
-     *   1. `onActivateAt`
-     *   2. `onDeselectAt`
-     *   3. `onSelectAt`
-     *   4. `onSelectionChange`
-     *
-     * @param itemIndex Item index.
-     * @param sectionIndex Section index.
-     */
-    onDeselectAt?: (itemIndex: number, sectionIndex: number) => void
 
     /**
      * Handler invoked when the expansion state of any section changes.
@@ -518,25 +451,7 @@ export namespace Accordion {
     onItemCustomEvent?: (itemIndex: number, sectionIndex: number, eventName: string, eventInfo?: any) => void
 
     /**
-     * Handler invoked when an item is selected in a section. The order of
-     * handlers invoked when any selection changes take place is:
-     *   1. `onActivateAt`
-     *   2. `onDeselectAt`
-     *   3. `onSelectAt`
-     *   4. `onSelectionChange`
-     *
-     * @param itemIndex Item index.
-     * @param sectionIndex Section index.
-     */
-    onSelectAt?: (itemIndex: number, sectionIndex: number) => void
-
-    /**
-     * Handler invoked when selected items have changed. The order of handlers
-     * invoked when any selection changes take place is:
-     *   1. `onActivateAt`
-     *   2. `onDeselectAt`
-     *   3. `onSelectAt`
-     *   4. `onSelectionChange`
+     * Handler invoked when selected items have changed.
      *
      * @param selectedIndices Dictionary of indices of selected items per
      *                        section.

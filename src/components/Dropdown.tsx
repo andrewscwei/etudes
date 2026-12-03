@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { type ComponentType, type HTMLAttributes, type Ref, useEffect, useRef, useState } from 'react'
 
+import { useLatest } from '../hooks/useLatest.js'
 import { useRect } from '../hooks/useRect.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
@@ -43,9 +44,7 @@ export function Dropdown<T>({
   shouldCollapseOnSelect = true,
   onActivateAt,
   onCollapse,
-  onDeselectAt,
   onExpand,
-  onSelectAt,
   onSelectionChange,
   onToggleCustomEvent,
   ...props
@@ -92,19 +91,24 @@ export function Dropdown<T>({
     }
   }
 
-  const selectAtHandler = (index: number) => {
-    onSelectAt?.(index)
+  const selectionChangeHandler = (newSelection: Dropdown.Selection) => {
+    onSelectionChange?.(newSelection)
 
-    if (selectionMode === 'single' && shouldCollapseOnSelect) {
+    const hasNewlySelectedItem = newSelection.some(t => selection.indexOf(t) === -1)
+
+    if (hasNewlySelectedItem && selectionMode === 'single' && shouldCollapseOnSelect) {
       collapse()
     }
   }
 
-  useEffect(() => {
-    if (externalIsCollapsed === undefined) return
+  const [prevExternalIsCollapsed, setPrevExternalIsCollapsed] = useState(externalIsCollapsed)
+  const collapseRef = useLatest(collapse)
 
-    setIsCollapsed(externalIsCollapsed)
-  }, [externalIsCollapsed])
+  if (externalIsCollapsed !== prevExternalIsCollapsed) {
+    setPrevExternalIsCollapsed(externalIsCollapsed)
+
+    if (externalIsCollapsed !== undefined) setIsCollapsed(externalIsCollapsed)
+  }
 
   useEffect(() => {
     const clickOutsideListener = (event: MouseEvent) => {
@@ -127,7 +131,7 @@ export function Dropdown<T>({
 
       if (!isOutside) return
 
-      collapse()
+      collapseRef.current()
     }
 
     window.addEventListener('click', clickOutsideListener)
@@ -135,7 +139,7 @@ export function Dropdown<T>({
     return () => {
       window.removeEventListener('click', clickOutsideListener)
     }
-  }, [isCollapsed])
+  }, [collapseRef, isCollapsed])
 
   return (
     <div
@@ -188,9 +192,7 @@ export function Dropdown<T>({
           selectionMode={selectionMode}
           isSelectionTogglable={isSelectionTogglable}
           onActivateAt={onActivateAt}
-          onDeselectAt={onDeselectAt}
-          onSelectAt={selectAtHandler}
-          onSelectionChange={onSelectionChange}
+          onSelectionChange={selectionChangeHandler}
         >
           {!ItemComponent && (components.item ?? <Dropdown.Item/>)}
         </Styled>

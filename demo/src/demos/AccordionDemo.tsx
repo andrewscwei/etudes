@@ -57,9 +57,8 @@ export function AccordionDemo() {
           selection={selection}
           selectionMode={selectionMode as any}
           shouldAutoCollapse={shouldAutoCollapse === 'true'}
-          onDeselectAt={(i, s) => toast(`<${Date.now()}>Deselected Item ${i + 1} at Section ${s + 1}`)}
+          onActivateAt={(itemIndex, sectionIndex) => toast(`<${Date.now()}>Activated ${String.fromCharCode(65 + sectionIndex)}${itemIndex + 1}`)}
           onExpandedSectionsChange={setExpandedSectionIndices}
-          onSelectAt={(i, s) => toast(`<${Date.now()}>Selected Item ${i + 1} at Section ${s + 1}`)}
           onSelectionChange={setSelection}
         >
           <Accordion.Header

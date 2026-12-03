@@ -32,8 +32,6 @@ export function Collection<T>({
   isSelectionTogglable = false,
   onActivateAt,
   onCustomEvent,
-  onDeselectAt,
-  onSelectAt,
   onSelectionChange,
   ...props
 }: Collection.Props<T>) {
@@ -99,12 +97,6 @@ export function Collection<T>({
   const handleSelectionChange = (oldValue: Collection.Selection | undefined, newValue: Collection.Selection) => {
     if (isDeepEqual(oldValue, newValue)) return
 
-    const deselected = oldValue?.filter(t => newValue.indexOf(t) === -1) ?? []
-    const selected = newValue.filter(t => oldValue?.indexOf(t) === -1)
-
-    deselected.forEach(t => onDeselectAt?.(t))
-    selected.forEach(t => onSelectAt?.(t))
-
     onSelectionChange?.(newValue)
   }
 
@@ -125,6 +117,7 @@ export function Collection<T>({
     }
 
     handleSelectionChange(oldValue, newValue)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Only re-normalize when the selection mode changes
   }, [selectionMode])
 
   const components = asComponentDict(children, {
@@ -326,28 +319,12 @@ export namespace Collection {
     selectionMode?: SelectionMode
 
     /**
-     * Handler invoked when an item is activated (i.e. clicked). The order of
-     * handlers invoked when any selection changes take place is:
-     *   1. `onActivateAt`
-     *   2. `onDeselectAt`
-     *   3. `onSelectAt`
-     *   4. `onSelectionChange`
+     * Handler invoked when an item is activated (i.e. clicked), before any
+     * resulting `onSelectionChange`.
      *
      * @param index Item index.
      */
     onActivateAt?: (index: number) => void
-
-    /**
-     * Handler invoked when an item is deselected. The order of handlers invoked
-     * when any selection changes take place is:
-     *   1. `onActivateAt`
-     *   2. `onDeselectAt`
-     *   3. `onSelectAt`
-     *   4. `onSelectionChange`
-     *
-     * @param index Item index.
-     */
-    onDeselectAt?: (index: number) => void
 
     /**
      * Handler invoked when a custom event is dispatched from the item.
@@ -360,24 +337,7 @@ export namespace Collection {
     onCustomEvent?: (index: number, eventName: string, eventInfo?: any) => void
 
     /**
-     * Handler invoked when an item is selected. The order of handlers invoked
-     * when any selection changes take place is:
-     *   1. `onActivateAt`
-     *   2. `onDeselectAt`
-     *   3. `onSelectAt`
-     *   4. `onSelectionChange`
-     *
-     * @param index Item index.
-     */
-    onSelectAt?: (index: number) => void
-
-    /**
-     * Handler invoked when the selected items changed. The order of handlers
-     * invoked when any selection changes take place is:
-     *   1. `onActivateAt`
-     *   2. `onDeselectAt`
-     *   3. `onSelectAt`
-     *   4. `onSelectionChange`
+     * Handler invoked when the selected items changed.
      *
      * @param selection Indices of selected items.
      */

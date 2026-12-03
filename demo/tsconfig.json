@@ -4,7 +4,7 @@
     "paths": {
       "etudes": ["../src/index.ts"]
     },
-    "rootDir": "src"
+    "rootDir": ".."
   },
   "include": [
     "src"

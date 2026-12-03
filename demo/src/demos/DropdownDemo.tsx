@@ -57,9 +57,9 @@ export function DropdownDemo() {
           isInverted={isInverted === 'true'}
           isSelectionTogglable={isSelectionTogglable === 'true'}
           shouldCollapseOnSelect={shouldCollapseOnSelect === 'true'}
+          onActivateAt={index => toast(`<${Date.now()}>Activated Item ${index + 1}`)}
           onCollapse={() => setIsCollapsed(true)}
           onExpand={() => setIsCollapsed(false)}
-          onSelectAt={t => toast(`Selected Item ${t + 1}`)}
           onSelectionChange={setSelection}
         >
           <Dropdown.Toggle className='ia flex items-center justify-between border border-dark px-3'/>

@@ -36,10 +36,8 @@ export function CollectionDemo() {
           selection={collectionSelection}
           selectionMode={selectionMode as Collection.SelectionMode}
           isSelectionTogglable={isSelectionTogglable === 'true'}
-          onActivateAt={index => { if (selectionMode === 'none') toast(`<${Date.now()}>Activated Item ${index + 1}`) }}
-          onDeselectAt={index => toast(`<${Date.now()}>Deselected Item ${index + 1}`)}
-          onSelectAt={index => toast(`<${Date.now()}>Selected Item ${index + 1}`)}
-          onSelectionChange={(setCollectionSelection)}
+          onActivateAt={index => toast(`<${Date.now()}>Activated Item ${index + 1}`)}
+          onSelectionChange={setCollectionSelection}
         >
           <Collection.Item className='ia flex items-center justify-center border border-dark text-base [.active]:bg-dark [.active]:text-light'/>
         </Collection>
