@@ -46,7 +46,7 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
   const isDragTickingRef = useRef(false)
   const isScrollTickingRef = useRef(false)
 
-  const [exposures, setExposures] = useState<number[] | undefined>(_getItemExposures(viewportRef, orientation))
+  const [exposures, setExposures] = useState<number[] | undefined>()
   const [isPointerDown, setIsPointerDown] = useState(false)
 
   const fixedStyles = _getFixedStyles({ orientation, scrollSnapEnabled: !isPointerDown })
@@ -75,7 +75,7 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
     // Lock scroll effect temporarily to prevent auto-activating intermediate
     // indexes while scrolling.
     lockScrollEffect()
-  }, [index, orientation])
+  }, [index, orientation, lockScrollEffect])
 
   const updateExposures = useCallback(() => {
     setExposures(_getItemExposures(viewportRef, orientation))
@@ -122,7 +122,7 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
     const nextIndex = (index + items.length + 1) % items.length
 
     indexChangeHandlerRef.current?.(nextIndex)
-  }, [isPointerDown, index, items.length])
+  }, [index, indexChangeHandlerRef, items.length])
 
   const dragHandler = useCallback(({ x, y }: Point.Point) => {
     const viewport = viewportRef.current
@@ -156,7 +156,7 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
 
       isDragTickingRef.current = false
     })
-  }, [orientation, dragSpeed])
+  }, [orientation, dragSpeed, unlockScrollEffect])
 
   const scrollListener = useCallback(() => {
     const viewport = viewportRef.current
@@ -189,7 +189,7 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
 
       isScrollTickingRef.current = false
     })
-  }, [items.length, index, orientation, shouldTrackExposure, updateExposures])
+  }, [indexChangeHandlerRef, items.length, index, orientation, shouldTrackExposure, updateExposures])
 
   useDrag(viewportRef, {
     pointerTypes: ['mouse'],
@@ -209,7 +209,7 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
     } else {
       autoAdvanceResumeHandlerRef.current?.()
     }
-  }, [isPointerDown, shouldAutoAdvance])
+  }, [autoAdvancePauseHandlerRef, autoAdvanceResumeHandlerRef, isPointerDown, shouldAutoAdvance])
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current
@@ -236,7 +236,7 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
     return () => {
       viewport.removeEventListener('scroll', scrollListener)
     }
-  }, [index, shouldTrackExposure, normalizeScrollPosition, scrollListener, updateExposures])
+  }, [indexChangeHandlerRef, index, shouldTrackExposure, normalizeScrollPosition, scrollListener, updateExposures])
 
   return (
     <div

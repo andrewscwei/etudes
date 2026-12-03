@@ -46,23 +46,9 @@ export function PanoramaSlider({
   const [imageSize, setImageSize] = useState<Size.Size | undefined>()
   const [isDragging, setIsDragging] = useState(false)
 
-  const getAspectRatio = useCallback(() => {
-    if (!imageSize) return 0
-    const { height, width } = imageSize
-    if (height === 0) return 0
-
-    return width / height
-  }, [imageSize?.width, imageSize?.height])
-
-  const aspectRatio = getAspectRatio()
-
-  const getReticleWidth = useCallback(() => {
-    const deg = Math.min(360, Math.max(0, fov ?? (viewportSize ? viewportSize.width / (viewportSize.height * aspectRatio) * 360 : 0)))
-
-    return panoramaRect.width * (deg / 360)
-  }, [viewportSize?.width, viewportSize?.height, aspectRatio, panoramaRect.width, fov])
-
-  const reticleWidth = getReticleWidth()
+  const aspectRatio = imageSize && imageSize.height !== 0 ? imageSize.width / imageSize.height : 0
+  const reticleDeg = Math.min(360, Math.max(0, fov ?? (viewportSize ? viewportSize.width / (viewportSize.height * aspectRatio) * 360 : 0)))
+  const reticleWidth = panoramaRect.width * (reticleDeg / 360)
 
   const getAdjustedZeroAnchor = useCallback(() => {
     if (panoramaRect.width <= 0) return zeroAnchor

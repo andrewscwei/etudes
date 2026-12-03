@@ -193,7 +193,7 @@ export function Slider({
 
     positionRef.current = position
     applyPosition(position)
-  }, [position])
+  }, [position, applyPosition])
 
   useLayoutEffect(() => {
     applyPosition(positionRef.current)
