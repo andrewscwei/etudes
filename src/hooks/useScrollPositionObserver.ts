@@ -1,4 +1,4 @@
-import { type DependencyList, type RefObject, useLayoutEffect, useRef, useState } from 'react'
+import { type RefCallback, useCallback, useEffect } from 'react'
 import { Point } from 'spase'
 
 import { useLatest } from './useLatest.js'
@@ -10,69 +10,59 @@ export type ScrollPositionInfo = {
   start: Point.Point
 }
 
-type Target = HTMLElement | null | RefObject<HTMLElement> | RefObject<HTMLElement | null> | RefObject<HTMLElement | undefined> | undefined
-
 type ChangeHandler = (newInfo: ScrollPositionInfo, oldInfo: ScrollPositionInfo | undefined) => void
 
 /**
- * Hook for tracking the scroll position of a target element or the viewport.
- *
- * @param target Optional target element or ref to track. If `undefined`, the
- *               viewport is tracked instead. If `null` (or a ref that is not
- *               yet populated), nothing is tracked until the element mounts.
- * @param onChange Handler invoked when the scroll position changes.
- * @param deps Optional dependency list to control when the hook should re-run.
+ * Type describing the options of {@link useScrollPositionObserver}.
  */
-export function useScrollPositionObserver(
-  target: Target,
-  onChange: ChangeHandler,
-  deps?: DependencyList,
-): void
+export type UseScrollPositionObserverOptions = {
+  /**
+   * What to track the scroll position of: `'window'` tracks the viewport,
+   * `'element'` the element the returned ref is attached to. Defaults to
+   * `'window'`.
+   */
+  target?: 'element' | 'window'
+}
 
 /**
  * Hook for tracking the scroll position of the viewport.
  *
  * @param onChange Handler invoked when the scroll position changes.
- * @param deps Optional dependency list to control when the hook should re-run.
+ * @param options See {@link UseScrollPositionObserverOptions}.
  */
 export function useScrollPositionObserver(
   onChange: ChangeHandler,
-  deps?: DependencyList,
+  options?: { target?: 'window' } & UseScrollPositionObserverOptions,
 ): void
 
-export function useScrollPositionObserver(
-  ...args: | [ChangeHandler, DependencyList?] | [Target, ChangeHandler, DependencyList?]
-) {
-  const target = typeof args[0] === 'function' ? undefined : args[0]
-  const onChange = typeof args[0] === 'function' ? args[0] : args[1] as (newInfo: ScrollPositionInfo, oldInfo: ScrollPositionInfo | undefined) => void
-  const deps = typeof args[0] === 'function' ? (args[1] as DependencyList | undefined) ?? [] : (args[2] as DependencyList | undefined) ?? []
+/**
+ * Hook for tracking the scroll position of an element.
+ *
+ * @param onChange Handler invoked when the scroll position changes.
+ * @param options See {@link UseScrollPositionObserverOptions}.
+ *
+ * @returns A callback ref to attach to the scrollable element.
+ */
+export function useScrollPositionObserver<T extends HTMLElement = HTMLElement>(
+  onChange: ChangeHandler,
+  options: { target: 'element' } & UseScrollPositionObserverOptions,
+): RefCallback<T>
 
+export function useScrollPositionObserver<T extends HTMLElement = HTMLElement>(
+  onChange: ChangeHandler,
+  { target = 'window' }: UseScrollPositionObserverOptions = {},
+): RefCallback<T> | void {
   const changeHandlerRef = useLatest(onChange)
-  const prevInfoRef = useRef<ScrollPositionInfo>(undefined)
-  const prevScrollTargetRef = useRef<HTMLElement | Window>(undefined)
 
-  const [scrollTarget, setScrollTarget] = useState<HTMLElement | undefined | Window>()
-
-  useLayoutEffect(() => {
-    setScrollTarget(_resolveScrollTarget(target))
-  })
-
-  useLayoutEffect(() => {
-    if (!scrollTarget) return
-
-    if (prevScrollTargetRef.current !== scrollTarget) {
-      prevInfoRef.current = undefined
-      prevScrollTargetRef.current = scrollTarget
-    }
-
+  const listen = useCallback((scrollTarget: HTMLElement | Window) => {
+    let prevInfo: ScrollPositionInfo | undefined
     let frameId: number | undefined
 
     const handler = () => {
-      const newInfo = scrollTarget instanceof HTMLElement ? _getElementScrollPositionInfo(scrollTarget) : _getViewportScrollPositionInfo()
-      if (!newInfo) return
+      const newInfo = scrollTarget instanceof HTMLElement ? getElementScrollPositionInfo(scrollTarget) : getViewportScrollPositionInfo()
 
-      changeHandlerRef.current(newInfo, prevInfoRef.current)
-      prevInfoRef.current = newInfo
+      changeHandlerRef.current(newInfo, prevInfo)
+      prevInfo = newInfo
     }
 
     const tick = () => {
@@ -98,18 +88,26 @@ export function useScrollPositionObserver(
       window.removeEventListener('resize', tick)
       window.removeEventListener('orientationchange', tick)
     }
-  }, [scrollTarget, ...deps])
+  }, [changeHandlerRef])
+
+  useEffect(() => {
+    if (target !== 'window') return
+
+    return listen(window)
+  }, [listen, target])
+
+  const elementRef = useCallback((element: null | T) => {
+    if (!element || target !== 'element') return
+
+    return listen(element)
+  }, [listen, target])
+
+  if (target === 'element') return elementRef
 }
 
-function _resolveScrollTarget(target: Target): HTMLElement | undefined | Window {
-  if (target === undefined) return window
-  if (target === null) return undefined
-  if (target instanceof HTMLElement) return target
+// #region Utilities
 
-  return target.current ?? undefined
-}
-
-function _getViewportScrollPositionInfo(): ScrollPositionInfo | undefined {
+function getViewportScrollPositionInfo(): ScrollPositionInfo {
   const scrollLeft = window.scrollX
   const scrollTop = window.scrollY
   const maxScrollLeft = document.documentElement.scrollWidth - window.innerWidth
@@ -123,7 +121,7 @@ function _getViewportScrollPositionInfo(): ScrollPositionInfo | undefined {
   }
 }
 
-function _getElementScrollPositionInfo(element: HTMLElement): ScrollPositionInfo | undefined {
+function getElementScrollPositionInfo(element: HTMLElement): ScrollPositionInfo {
   const scrollLeft = element.scrollLeft
   const scrollTop = element.scrollTop
   const maxScrollLeft = element.scrollWidth - element.clientWidth
@@ -136,3 +134,5 @@ function _getElementScrollPositionInfo(element: HTMLElement): ScrollPositionInfo
     start: Point.make(0, 0),
   }
 }
+
+// #endregion

@@ -1,30 +1,26 @@
-import { createContext, type PropsWithChildren, type RefObject, use, useState } from 'react'
+import { createContext, type PropsWithChildren, use, useState } from 'react'
 import { Point } from 'spase'
 
 import { useScrollPositionObserver } from '../hooks/useScrollPositionObserver.js'
 
-type Target = HTMLElement | null | RefObject<HTMLElement> | RefObject<HTMLElement | null> | RefObject<HTMLElement | undefined> | undefined
-
 type Props = PropsWithChildren<{
   scrollBottomOffset?: number
   scrollTopOffset?: number
-  target?: Target
 }>
 
 /**
- * Provides scroll position information to its descendants.
+ * Provides the scroll position of the viewport to its descendants.
  */
 export function ScrollPositionProvider({
   children,
   scrollBottomOffset = 0,
   scrollTopOffset = 0,
-  target,
 }: Props) {
   const [isScrollTop, setIsScrollTop] = useState(true)
   const [isScrollBottom, setIsScrollBottom] = useState(false)
   const [info, setInfo] = useState(INITIAL_CONTEXT_VALUE)
 
-  useScrollPositionObserver(target, newInfo => {
+  useScrollPositionObserver(newInfo => {
     setInfo(newInfo)
     setIsScrollTop(newInfo.current.y <= (newInfo.start.y + scrollTopOffset))
     setIsScrollBottom(newInfo.current.y >= (newInfo.end.y - scrollBottomOffset))
