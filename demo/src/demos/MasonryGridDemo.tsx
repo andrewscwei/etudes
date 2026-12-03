@@ -19,12 +19,12 @@ const GridItem = ({
   )
 }
 
-export function MasonryGridDemo() {
-  const items = [...new Array(100)].map(() => ({
-    length: Math.floor(Math.random() * 6) + 1,
-    span: Math.floor(Math.random() * 1) + 1,
-  }))
+const items = [...new Array(100)].map(() => ({
+  length: Math.floor(Math.random() * 6) + 1,
+  span: Math.floor(Math.random() * 1) + 1,
+}))
 
+export function MasonryGridDemo() {
   return (
     <Frame
       alignment='start'
