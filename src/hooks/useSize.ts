@@ -1,28 +1,36 @@
-import { type RefObject, useState } from 'react'
+import { type RefCallback, useState } from 'react'
 import { Rect, Size } from 'spase'
 
 import { useSizeObserver } from './useSizeObserver.js'
 
-type Target = HTMLElement | null | RefObject<HTMLElement> | RefObject<HTMLElement | null> | RefObject<HTMLElement | undefined> | undefined
+/**
+ * Type describing the output of {@link useSize}.
+ */
+export type UseSizeOutput<T extends HTMLElement = HTMLElement> = {
+  /**
+   * Stable callback ref to attach to the element.
+   */
+  ref: RefCallback<T>
+
+  /**
+   * The most current size of the element.
+   */
+  size: Size.Size
+}
 
 /**
- * Hook for monitoring changes in and returning the size of the target element.
+ * Hook for monitoring changes in and returning the size of an element.
  *
- * @param target Reference to the target element.
- *
- * @returns The most current size of the target element.
+ * @returns See {@link UseSizeOutput}.
  */
-export function useSize(
-  target: Target,
-): Size.Size {
+export function useSize<T extends HTMLElement = HTMLElement>(): UseSizeOutput<T> {
   const [size, setSize] = useState<Size.Size>(Size.zero)
 
-  useSizeObserver(target, el => {
-    const rect = Rect.from(el)
-    const newSize = Rect.size(rect)
+  const ref = useSizeObserver<T>(el => {
+    const newSize = Rect.size(Rect.from(el))
 
     setSize(prev => Size.isEqual(prev, newSize) ? prev : newSize)
   })
 
-  return size
+  return { ref, size }
 }

@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { type HTMLAttributes, type Ref, useCallback, useRef, useState } from 'react'
+import { type HTMLAttributes, type Ref, useCallback, useState } from 'react'
 import { Rect, type Size } from 'spase'
 
 import { useRect } from '../hooks/useRect.js'
@@ -40,8 +40,7 @@ export function PanoramaSlider({
   onPositionChange,
   ...props
 }: Readonly<PanoramaSlider.Props>) {
-  const panoramaRef = useRef<HTMLDivElement>(null)
-  const panoramaRect = useRect(panoramaRef)
+  const { ref: panoramaRef, rect: panoramaRect } = useRect<HTMLDivElement>()
 
   const [imageSize, setImageSize] = useState<Size.Size | undefined>()
   const [isDragging, setIsDragging] = useState(false)

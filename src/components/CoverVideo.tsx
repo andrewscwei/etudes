@@ -1,10 +1,10 @@
-import { type HTMLAttributes, type Ref, useMemo, useRef, useState } from 'react'
+import { type HTMLAttributes, type Ref, useState } from 'react'
 import { Size } from 'spase'
 
+import { useMergedRef } from '../hooks/useMergedRef.js'
 import { useRect } from '../hooks/useRect.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
-import { mergeRefs } from '../utils/mergeRefs.js'
 import { styles } from '../utils/styles.js'
 import { Styled } from './Styled.js'
 import { Video } from './Video.js'
@@ -45,9 +45,8 @@ export function CoverVideo({
     onSizeChange?.(size)
   }
 
-  const rootRef = useRef<HTMLDivElement>(null)
-  const mergedRef = useMemo(() => mergeRefs(ref, rootRef), [ref])
-  const rootRect = useRect(rootRef)
+  const { ref: rootRef, rect: rootRect } = useRect<HTMLDivElement>()
+  const mergedRef = useMergedRef(ref, rootRef)
   const [localAspectRatio, setLocalAspectRatio] = useState(NaN)
   const aspectRatio = isNaN(externalAspectRatio) ? localAspectRatio : externalAspectRatio
   const rootAspectRatio = rootRect.width / rootRect.height

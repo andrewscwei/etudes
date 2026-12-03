@@ -1,10 +1,10 @@
-import { type HTMLAttributes, type Ref, useMemo, useRef, useState } from 'react'
+import { type HTMLAttributes, type Ref, useState } from 'react'
 import { Size } from 'spase'
 
+import { useMergedRef } from '../hooks/useMergedRef.js'
 import { useRect } from '../hooks/useRect.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
-import { mergeRefs } from '../utils/mergeRefs.js'
 import { styles } from '../utils/styles.js'
 import { Picture } from './Picture.js'
 import { Styled } from './Styled.js'
@@ -33,11 +33,10 @@ export function CoverImage({
     setLocalAspectRatio(size ? size.width / size.height : NaN)
   }
 
-  const rootRef = useRef<HTMLDivElement>(null)
-  const mergedRef = useMemo(() => mergeRefs(ref, rootRef), [ref])
   const [localAspectRatio, setLocalAspectRatio] = useState(NaN)
   const aspectRatio = isNaN(externalAspectRatio) ? localAspectRatio : externalAspectRatio
-  const rootRect = useRect(rootRef)
+  const { ref: rootRef, rect: rootRect } = useRect<HTMLDivElement>()
+  const mergedRef = useMergedRef(ref, rootRef)
   const rootAspectRatio = rootRect.width / rootRect.height
 
   const imageSize = Size.make(

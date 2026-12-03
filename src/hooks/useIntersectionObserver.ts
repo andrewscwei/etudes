@@ -1,24 +1,21 @@
-import { type RefObject, useLayoutEffect } from 'react'
+import { type RefCallback, useCallback } from 'react'
 
 import { useLatest } from './useLatest.js'
 
-type Target = HTMLElement | null | RefObject<HTMLElement> | RefObject<HTMLElement | null> | RefObject<HTMLElement | undefined> | undefined
-
 /**
- * Hook for monitoring the change in intersection between the target element and
- * the viewport.
+ * Hook for monitoring the change in intersection between an element and the
+ * viewport.
  *
- * @param target The target element or reference.
  * @param handler Handler invoked when the intersection changes.
+ *
+ * @returns A stable callback ref to attach to the element.
  */
-export function useIntersectionObserver(
-  target: Target,
-  handler: (element: HTMLElement) => void,
-) {
+export function useIntersectionObserver<T extends HTMLElement = HTMLElement>(
+  handler: (element: T) => void,
+): RefCallback<T> {
   const handlerRef = useLatest(handler)
 
-  useLayoutEffect(() => {
-    const element = target && 'current' in target ? target.current : target
+  return useCallback((element: null | T) => {
     if (!element) return
 
     const observer = new IntersectionObserver(entries => {
@@ -35,5 +32,5 @@ export function useIntersectionObserver(
     return () => {
       observer.disconnect()
     }
-  }, [target && 'current' in target ? target.current : target])
+  }, [handlerRef])
 }

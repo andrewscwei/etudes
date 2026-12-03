@@ -1,6 +1,6 @@
-import { type Ref, type TextareaHTMLAttributes, useEffect, useMemo, useRef } from 'react'
+import { type Ref, type TextareaHTMLAttributes, useEffect, useRef } from 'react'
 
-import { mergeRefs } from '../utils/mergeRefs.js'
+import { useMergedRef } from '../hooks/useMergedRef.js'
 
 /**
  * A text area component that allows the user to enter multiple lines of text.
@@ -12,7 +12,7 @@ export function TextArea({
   ...props
 }: TextArea.Props) {
   const rootRef = useRef<HTMLTextAreaElement>(null)
-  const mergedRef = useMemo(() => mergeRefs(ref, rootRef), [ref])
+  const mergedRef = useMergedRef(ref, rootRef)
 
   useEffect(() => {
     if (!autoFocus) return

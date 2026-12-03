@@ -27,7 +27,8 @@ export function Panorama({
   ...props
 }: Panorama.Props) {
   const bodyRef = useRef<HTMLDivElement>(null)
-  const bodySize = useSize(bodyRef)
+  const { ref: bodySizeRef, size: bodySize } = useSize<HTMLDivElement>()
+
   const imageSize = useImageSize(src, {
     onError: onLoadImageError,
     onLoad: element => {
@@ -36,6 +37,7 @@ export function Panorama({
     },
     onLoadStart: onLoadImageStart,
   })
+
   const isDraggingRef = useRef(false)
   const displacementRef = useRef(0)
 
@@ -82,7 +84,7 @@ export function Panorama({
     },
   })
 
-  const mergedBodyRef = useMergedRef(bodyRef, bodyDragRef)
+  const mergedBodyRef = useMergedRef(bodyRef, bodySizeRef, bodyDragRef)
 
   return (
     <div

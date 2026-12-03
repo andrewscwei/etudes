@@ -50,7 +50,6 @@ export function StepSlider({
 }: StepSlider.Props) {
   const rootRef = useRef<HTMLDivElement>(null)
   const mergedRef = useMergedRef(ref, rootRef)
-  const bodyRef = useRef<HTMLDivElement>(null)
   const knobContainerRef = useRef<HTMLButtonElement>(null)
   const startTrackRef = useRef<HTMLDivElement>(null)
   const endTrackRef = useRef<HTMLDivElement>(null)
@@ -58,7 +57,7 @@ export function StepSlider({
   const indexRef = useRef(index)
   const isDraggingRef = useRef(false)
 
-  const bodyRect = useRect(bodyRef)
+  const { ref: bodyRef, rect: bodyRect } = useRect<HTMLDivElement>()
 
   const withDraggedValue = useCallback((pos: number, dx: number, dy: number) => {
     const vPos = mapValuePositionToVisualPosition(pos, isInverted)

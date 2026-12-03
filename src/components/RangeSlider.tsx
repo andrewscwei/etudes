@@ -38,7 +38,6 @@ export function RangeSlider({
 }: RangeSlider.Props) {
   const rootRef = useRef<HTMLDivElement>(null)
   const mergedRef = useMergedRef(ref, rootRef)
-  const bodyRef = useRef<HTMLDivElement>(null)
   const startKnobContainerRef = useRef<HTMLDivElement>(null)
   const endKnobContainerRef = useRef<HTMLDivElement>(null)
   const trackHighlightRef = useRef<HTMLDivElement>(null)
@@ -49,7 +48,7 @@ export function RangeSlider({
   const startValueRef = useRef(startValue)
   const endValueRef = useRef(endValue)
 
-  const bodySize = useSize(bodyRef)
+  const { ref: bodyRef, size: bodySize } = useSize<HTMLDivElement>()
 
   const breakpoints = useMemo(() => createBreakpoints(minValue, maxValue, steps), [minValue, maxValue, steps])
   const components = asComponentDict(children, {

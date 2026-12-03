@@ -1,7 +1,7 @@
 import clsx from 'clsx'
-import { type ChangeEvent, type FocusEvent, type HTMLInputTypeAttribute, type InputHTMLAttributes, type Ref, useCallback, useEffect, useMemo, useRef } from 'react'
+import { type ChangeEvent, type FocusEvent, type HTMLInputTypeAttribute, type InputHTMLAttributes, type Ref, useCallback, useEffect, useRef } from 'react'
 
-import { mergeRefs } from '../utils/mergeRefs.js'
+import { useMergedRef } from '../hooks/useMergedRef.js'
 
 /**
  * A text field that supports custom value formatting and empty value.
@@ -23,7 +23,7 @@ export function TextField({
   ...props
 }: TextField.Props) {
   const rootRef = useRef<HTMLInputElement>(null)
-  const mergedRef = useMemo(() => mergeRefs(ref, rootRef), [ref])
+  const mergedRef = useMergedRef(ref, rootRef)
 
   const handleValueChange = useCallback((newValue: string) => {
     const formatted = (formatValue?.(newValue) ?? newValue) || emptyValue

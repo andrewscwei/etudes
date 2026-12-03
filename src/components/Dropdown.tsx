@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { type ComponentType, type HTMLAttributes, type Ref, useEffect, useRef, useState } from 'react'
 
 import { useLatest } from '../hooks/useLatest.js'
+import { useMergedRef } from '../hooks/useMergedRef.js'
 import { useRect } from '../hooks/useRect.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
@@ -50,7 +51,8 @@ export function Dropdown<T>({
   ...props
 }: Dropdown.Props<T>) {
   const bodyRef = useRef<HTMLDivElement>(null)
-  const bodyRect = useRect(bodyRef)
+  const { ref: bodyRectRef, rect: bodyRect } = useRect<HTMLDivElement>()
+  const mergedBodyRef = useMergedRef(bodyRef, bodyRectRef)
   const numItems = items.length
   const numVisibleItems = getNumVisibleItems(items, maxVisibleItems, numSegments, layout)
   const itemLength = externalItemLength ?? (orientation === 'vertical' ? bodyRect.height : bodyRect.width)
@@ -148,7 +150,7 @@ export function Dropdown<T>({
       ref={ref}
       style={styles(style, fixedStyles.root)}
     >
-      <div ref={bodyRef} style={styles(fixedStyles.body)}>
+      <div ref={mergedBodyRef} style={styles(fixedStyles.body)}>
         {ToggleComponent ? (
           <ToggleComponent
             className={clsx({ collapsed: isCollapsed, expanded: !isCollapsed })}

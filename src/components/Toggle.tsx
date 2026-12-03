@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { type HTMLAttributes, type Ref, useRef } from 'react'
+import { type HTMLAttributes, type Ref } from 'react'
 import { Size } from 'spase'
 
 import { useSize } from '../hooks/useSize.js'
@@ -26,8 +26,7 @@ export function Toggle({
   onChange,
   ...props
 }: Toggle.Props) {
-  const knobRef = useRef<HTMLSpanElement>(null)
-  const knobSize = useSize(knobRef)
+  const { ref: knobRef, size: knobSize } = useSize<HTMLSpanElement>()
 
   const components = asComponentDict(children, {
     knob: Toggle.Knob,
