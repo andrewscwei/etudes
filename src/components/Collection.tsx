@@ -35,7 +35,8 @@ export function Collection<T>({
   onSelectionChange,
   ...props
 }: Collection.Props<T>) {
-  const selection = sanitizeSelection(externalSelection ?? [], items)
+  const unnormalizedSelection = sanitizeSelection(externalSelection ?? [], items)
+  const selection = normalizeSelection(unnormalizedSelection, selectionMode)
   const fixedStyles = getFixedStyles({ itemLength, itemPadding, layout, numSegments, orientation })
 
   const isSelectedAt = (index: number) => selection.indexOf(index) >= 0
@@ -101,24 +102,10 @@ export function Collection<T>({
   }
 
   useEffect(() => {
-    const oldValue = selection
-    let newValue: Collection.Selection
+    if (isDeepEqual(unnormalizedSelection, selection)) return
 
-    switch (selectionMode) {
-      case 'multiple':
-        newValue = selection
-        break
-      case 'single':
-        newValue = selection.slice(-1)
-        break
-      default:
-        newValue = []
-        break
-    }
-
-    handleSelectionChange(oldValue, newValue)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- Only re-normalize when the selection mode changes
-  }, [selectionMode])
+    onSelectionChange?.(selection)
+  }, [onSelectionChange, selection, unnormalizedSelection])
 
   const components = asComponentDict(children, {
     item: Collection.Item,
@@ -421,6 +408,17 @@ function isIndexOutOfRange<T>(index: number, items: T[]) {
 
 function sanitizeSelection<T>(indices: Collection.Selection, items: T[]) {
   return sortIndices(indices).filter(t => !isIndexOutOfRange(t, items))
+}
+
+function normalizeSelection(selection: Collection.Selection, selectionMode: Collection.SelectionMode): Collection.Selection {
+  switch (selectionMode) {
+    case 'multiple':
+      return selection
+    case 'none':
+      return []
+    case 'single':
+      return selection.slice(-1)
+  }
 }
 
 function sortIndices(indices: number[]): number[] {
