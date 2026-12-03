@@ -1,6 +1,7 @@
 import { type ChangeEvent, type ClipboardEvent, type HTMLAttributes, type HTMLInputAutoCompleteAttribute, type KeyboardEvent, type Ref, useEffect, useRef } from 'react'
 
 import { Repeat } from '../control/Repeat.js'
+import { useLatest } from '../hooks/useLatest.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 import { styles } from '../utils/styles.js'
@@ -108,15 +109,16 @@ export function CodeInput({
     }
   }
 
+  const firstEmptyFieldIndexRef = useLatest(fields.indexOf(''))
+
   useEffect(() => {
     if (!autoFocus) return
 
-    const firstEmpty = fields.findIndex(t => t === '')
+    const index = firstEmptyFieldIndexRef.current
+    if (index === -1) return
 
-    if (firstEmpty !== -1) {
-      focusOn(firstEmpty)
-    }
-  }, [autoFocus])
+    fieldRefs.current[index]?.focus()
+  }, [firstEmptyFieldIndexRef, autoFocus])
 
   return (
     <div {...props} ref={ref} style={styles(style, fixedStyles.root)}>

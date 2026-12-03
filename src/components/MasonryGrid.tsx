@@ -1,8 +1,7 @@
 import clsx from 'clsx'
-import { type HTMLAttributes, type Ref, useLayoutEffect, useRef } from 'react'
+import { type HTMLAttributes, type Ref, useCallback, useLayoutEffect, useRef } from 'react'
 import { Rect } from 'spase'
 
-import { useLatest } from '../hooks/useLatest.js'
 import { asClassNameDict } from '../utils/asClassNameDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 
@@ -24,7 +23,7 @@ export function MasonryGrid({
 }: MasonryGrid.Props) {
   const bodyRef = useRef<HTMLDivElement>(null)
 
-  const layoutChildren = () => {
+  const layoutChildren = useCallback(() => {
     const rootNode = bodyRef.current
     if (!rootNode) return
 
@@ -99,9 +98,7 @@ export function MasonryGrid({
 
       if (!isNaN(w)) rootNode.style.width = `${w}px`
     }
-  }
-
-  const layoutChildrenRef = useLatest(layoutChildren)
+  }, [horizontalSpacing, isReversed, lanes, orientation, verticalSpacing])
 
   useLayoutEffect(() => {
     const rootNode = bodyRef.current
@@ -114,7 +111,7 @@ export function MasonryGrid({
 
       frameId = requestAnimationFrame(() => {
         frameId = 0
-        layoutChildrenRef.current()
+        layoutChildren()
       })
     })
 
@@ -128,7 +125,7 @@ export function MasonryGrid({
       cancelAnimationFrame(frameId)
       observer.disconnect()
     }
-  }, [children, horizontalSpacing, isReversed, lanes, orientation, verticalSpacing])
+  }, [children, layoutChildren])
 
   const fixedClassNames = getFixedClassNames({ orientation })
   const fixedStyles = getFixedStyles({ orientation })

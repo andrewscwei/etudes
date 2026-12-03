@@ -1,7 +1,6 @@
 import clsx from 'clsx'
 import { type HTMLAttributes, type Ref, useEffect, useState } from 'react'
 
-import { usePrevious } from '../hooks/usePrevious.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 import { styles } from '../utils/styles.js'
@@ -36,16 +35,16 @@ export function Counter({
   }
 
   const handleInputProgress = (value: string) => {
-    setText(value)
+    setDraft(value)
   }
 
   const handleInputComplete = (value: string) => {
     const newQuantity = toQuantity(value)
 
+    setDraft(undefined)
+
     if (newQuantity !== quantity) {
       onChange?.(newQuantity)
-    } else {
-      setText(toString(newQuantity))
     }
   }
 
@@ -69,24 +68,22 @@ export function Counter({
     return out
   }
 
-  const [text, setText] = useState(toString(quantity))
-  const prevQuantity = usePrevious(quantity)
-  const isAddingDisabled = !isNaN(max) && quantity + 1 > max
-  const isSubtractingDisabled = !isNaN(min) && quantity - 1 < min
-
-  useEffect(() => {
-    if (prevQuantity === undefined || prevQuantity === quantity) return
-
-    const value = clamp(quantity)
-
-    setText(toString(value))
-  }, [quantity, min, max])
-
   const components = asComponentDict(children, {
     addButton: Counter.AddButton,
     subscribeButton: Counter.SubtractButton,
     textField: Counter.TextField,
   })
+
+  const [draft, setDraft] = useState<string>()
+  const clampedQuantity = clamp(quantity)
+  const isAddingDisabled = !isNaN(max) && quantity + 1 > max
+  const isSubtractingDisabled = !isNaN(min) && quantity - 1 < min
+
+  useEffect(() => {
+    if (clampedQuantity === quantity) return
+
+    onChange?.(clampedQuantity)
+  }, [clampedQuantity, quantity, onChange])
 
   return (
     <div {...props} ref={ref} style={styles(style, FIXED_STYLES.root)}>
@@ -99,7 +96,7 @@ export function Counter({
       <Styled
         style={styles(FIXED_STYLES.textField)}
         element={components.textField ?? <Counter.TextField/>}
-        value={text}
+        value={draft ?? toString(clampedQuantity)}
         isDisabled={!allowsInput}
         onChange={handleInputProgress}
         onUnfocus={handleInputComplete}
