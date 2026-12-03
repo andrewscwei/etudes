@@ -30,4 +30,27 @@ describe('usePrevious', () => {
     rerender()
     expect(result.current).toBe('b')
   })
+
+  it('keeps the previous value across re-renders that do not change the value', () => {
+    let value = 1
+    const { result, rerender } = renderHook(() => usePrevious(value))
+
+    value = 2
+    rerender()
+    rerender()
+    expect(result.current).toBe(1)
+  })
+
+  it('returns the initial value until the value changes', () => {
+    let value = 1
+    const { result, rerender } = renderHook(() => usePrevious(value, 0))
+    expect(result.current).toBe(0)
+
+    rerender()
+    expect(result.current).toBe(0)
+
+    value = 2
+    rerender()
+    expect(result.current).toBe(1)
+  })
 })

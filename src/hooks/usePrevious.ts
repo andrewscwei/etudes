@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useState } from 'react'
 
 /**
- * Returns the previous value of a value.
+ * Returns the value that `value` had before it last changed. Re-renders that do
+ * not change `value` keep returning the same previous value.
  *
  * @param value The current value.
  * @param initialValue The initial value to return on the first render. If not
@@ -16,7 +17,8 @@ export function usePrevious<T>(
 ): T
 
 /**
- * Returns the previous value of a value.
+ * Returns the value that `value` had before it last changed. Re-renders that do
+ * not change `value` keep returning the same previous value.
  *
  * @param value The current value.
  *
@@ -30,11 +32,13 @@ export function usePrevious<T>(
   value: T,
   initialValue?: T,
 ): T | undefined {
-  const ref = useRef<T | undefined>(initialValue)
+  const [current, setCurrent] = useState(value)
+  const [previous, setPrevious] = useState(initialValue)
 
-  useLayoutEffect(() => {
-    ref.current = value
-  }, [value])
+  if (!Object.is(value, current)) {
+    setPrevious(current)
+    setCurrent(value)
+  }
 
-  return ref.current
+  return previous
 }
