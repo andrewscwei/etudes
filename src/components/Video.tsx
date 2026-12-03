@@ -1,8 +1,9 @@
-import { type ReactEventHandler, type Ref, useEffect, useMemo, useRef, type VideoHTMLAttributes } from 'react'
-import { type Size } from 'spase'
+import { type ReactEventHandler, type Ref, useEffect, useRef, type VideoHTMLAttributes } from 'react'
+import { Size } from 'spase'
 
-import { useVideoSize } from '../hooks/useVideoSize.js'
-import { mergeRefs } from '../utils/mergeRefs.js'
+import { useLatest } from '../hooks/useLatest.js'
+import { useMergedRef } from '../hooks/useMergedRef.js'
+import { useVideoMetadataLoader } from '../hooks/useVideoMetadataLoader.js'
 
 /**
  * A component for displaying video content.
@@ -37,24 +38,32 @@ export function Video({
   ...props
 }: Video.Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const mergedRef = useMemo(() => mergeRefs(ref, videoRef), [ref])
-  const size = useVideoSize(source, {
+  const mergedRef = useMergedRef(ref, videoRef)
+  const fullscreenChangeHandlerRef = useLatest(onFullscreenChange)
+
+  useVideoMetadataLoader(source, {
     onError: onLoadMetadataError,
-    onLoad: onLoadMetadataComplete,
+    onLoad: element => {
+      onLoadMetadataComplete?.()
+      onSizeChange?.(Size.make(element.videoWidth, element.videoHeight))
+    },
     onLoadStart: onLoadMetadata,
   })
 
   useEffect(() => {
-    if (!videoRef.current) return
+    const video = videoRef.current
+    if (!video) return
+
+    let hls: any
 
     if (source?.toLowerCase().endsWith('.m3u8')) {
-      const canMaybePlay = !!videoRef.current.canPlayType('application/x-mpegURL')
+      const canMaybePlay = !!video.canPlayType('application/x-mpegURL')
       const Hls = typeof (window as any).Hls !== 'undefined' ? (window as any).Hls : undefined
 
       if (!canMaybePlay && Hls?.isSupported()) {
-        const hls = new Hls()
+        hls = new Hls()
         hls.loadSource(source)
-        hls.attachMedia(videoRef.current)
+        hls.attachMedia(video)
       }
     }
 
@@ -62,32 +71,33 @@ export function Video({
       const isFullscreen: boolean | undefined = (window.document as any).fullScreen || (window.document as any).mozFullScreen || (window.document as any).webkitIsFullScreen
       if (isFullscreen === undefined) return
 
-      onFullscreenChange?.(isFullscreen)
+      fullscreenChangeHandlerRef.current?.(isFullscreen)
     }
 
-    videoRef.current.muted = isMuted
-    videoRef.current.addEventListener('webkitfullscreenchange', listener)
-    videoRef.current.addEventListener('mozfullscreenchange', listener)
-    videoRef.current.addEventListener('fullscreenchange', listener)
+    video.addEventListener('webkitfullscreenchange', listener)
+    video.addEventListener('mozfullscreenchange', listener)
+    video.addEventListener('fullscreenchange', listener)
 
     return () => {
-      pause()
+      video.pause()
+      hls?.destroy()
 
-      videoRef.current?.removeEventListener('webkitfullscreenchange', listener)
-      videoRef.current?.removeEventListener('mozfullscreenchange', listener)
-      videoRef.current?.removeEventListener('fullscreenchange', listener)
+      video.removeEventListener('webkitfullscreenchange', listener)
+      video.removeEventListener('mozfullscreenchange', listener)
+      video.removeEventListener('fullscreenchange', listener)
     }
-  }, [source])
+  }, [fullscreenChangeHandlerRef, source])
 
   useEffect(() => {
-    onSizeChange?.(size)
-  }, [size])
+    if (!videoRef.current) return
+    videoRef.current.muted = isMuted
+  }, [isMuted])
 
   const canPlayHandler: ReactEventHandler<HTMLVideoElement> = event => {
     const el = event.currentTarget
 
     if (autoPlay && el.paused) {
-      play()
+      el.play()
     }
 
     onCanPlay?.()
@@ -109,16 +119,6 @@ export function Video({
     const el = event.currentTarget
 
     onTimeUpdate?.(el.currentTime, el.duration)
-  }
-
-  const play = () => {
-    if (!videoRef.current) return
-    videoRef.current.play()
-  }
-
-  const pause = () => {
-    if (!videoRef.current) return
-    videoRef.current.pause()
   }
 
   return (

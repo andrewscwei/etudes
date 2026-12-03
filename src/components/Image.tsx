@@ -1,7 +1,7 @@
-import { type ImgHTMLAttributes, type Ref, useEffect } from 'react'
-import { type Size } from 'spase'
+import { type ImgHTMLAttributes, type Ref } from 'react'
+import { Size } from 'spase'
 
-import { useImageSize } from '../hooks/useImageSize.js'
+import { useImageLoader } from '../hooks/useImageLoader.js'
 import { ImageSource } from '../types/ImageSource.js'
 
 /**
@@ -23,15 +23,14 @@ export function Image({
   const imageSource = typeof source === 'string' ? undefined : source?.[1]
   const resolvedImageSource = imageSource ? ImageSource.asProps(imageSource) : undefined
 
-  const size = useImageSize(source, {
+  useImageLoader(source, {
     onError,
-    onLoad,
+    onLoad: element => {
+      onLoad?.()
+      onSizeChange?.(Size.make(element.width, element.height))
+    },
     onLoadStart,
   })
-
-  useEffect(() => {
-    onSizeChange?.(size)
-  }, [size?.width, size?.height])
 
   return (
     <img
