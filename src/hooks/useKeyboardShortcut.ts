@@ -1,8 +1,6 @@
-import { type RefObject, useEffect } from 'react'
+import { type RefCallback, useCallback, useEffect } from 'react'
 
 import { useLatest } from './useLatest.js'
-
-type Target = HTMLElement | RefObject<HTMLElement | null | undefined | Window> | Window
 
 type DigitKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9'
 
@@ -45,9 +43,9 @@ export type KeyboardKey =
   | UIKey
 
 /**
- * Options for the {@link useKeyboardShortcut} hook.
+ * Type describing the options of {@link useKeyboardShortcut}.
  */
-type Options = {
+export type UseKeyboardShortcutOptions = {
   /**
    * Specifies whether to use event capturing.
    */
@@ -81,15 +79,17 @@ type Options = {
 
   /**
    * Specifies whether to stop propagation of the keyboard event. Only takes
-   * effect when `target` is an element or `capture` is `true`, as the default
-   * `window` target is the last stop of the bubbling phase.
+   * effect when `target` is `'element'` or `capture` is `true`, as the window
+   * is the last stop of the bubbling phase.
    */
   stopsPropagation?: boolean
 
   /**
-   * The target element to attach the event listener to. Defaults to `window`.
+   * Where to listen for the shortcut: `'window'` listens everywhere,
+   * `'element'` only on the element the returned ref is attached to. Defaults
+   * to `'window'`.
    */
-  target?: Target
+  target?: 'element' | 'window'
 }
 
 const IME_COMPOSITION_KEY_CODE = 229
@@ -99,13 +99,36 @@ const NON_TEXT_INPUT_TYPES = new Set(['button', 'checkbox', 'color', 'file', 'im
 const KEY_DELIMITER = '\u0000'
 
 /**
- * A hook that listens for a keyboard shortcut and triggers an action.
+ * A hook that listens for a keyboard shortcut on the window and triggers an
+ * action.
  *
  * @param keyOrKeys The key or keys that make up the keyboard shortcut.
  * @param action The action to trigger when the key is pressed.
- * @param options See {@link Options}.
+ * @param options See {@link UseKeyboardShortcutOptions}.
  */
 export function useKeyboardShortcut(
+  keyOrKeys: KeyboardKey | KeyboardKey[],
+  action: () => void,
+  options?: { target?: 'window' } & UseKeyboardShortcutOptions,
+): void
+
+/**
+ * A hook that listens for a keyboard shortcut on an element and triggers an
+ * action.
+ *
+ * @param keyOrKeys The key or keys that make up the keyboard shortcut.
+ * @param action The action to trigger when the key is pressed.
+ * @param options See {@link UseKeyboardShortcutOptions}.
+ *
+ * @returns A callback ref to attach to the element.
+ */
+export function useKeyboardShortcut<T extends HTMLElement = HTMLElement>(
+  keyOrKeys: KeyboardKey | KeyboardKey[],
+  action: () => void,
+  options: { target: 'element' } & UseKeyboardShortcutOptions,
+): RefCallback<T>
+
+export function useKeyboardShortcut<T extends HTMLElement = HTMLElement>(
   keyOrKeys: KeyboardKey | KeyboardKey[],
   action: () => void,
   {
@@ -113,20 +136,17 @@ export function useKeyboardShortcut(
     ignoresRepeat = true,
     preventsDefault = true,
     stopsPropagation = true,
-    target,
+    target = 'window',
     isEnabled = true,
     shouldYieldToTextInput,
-  }: Options = {},
-) {
+  }: UseKeyboardShortcutOptions = {},
+): RefCallback<T> | void {
   const actionRef = useLatest(action)
   const keyList = Array.isArray(keyOrKeys) ? keyOrKeys : [keyOrKeys]
   const shortcutId = [...new Set(keyList.map(k => k.toLowerCase()))].sort().join(KEY_DELIMITER)
 
-  useEffect(() => {
+  const listen = useCallback((eventTarget: HTMLElement | Window) => {
     if (!isEnabled || !shortcutId) return
-
-    const eventTarget = target && 'current' in target ? target.current : target ?? window
-    if (!eventTarget) return
 
     const requiredKeys = shortcutId.split(KEY_DELIMITER)
     const yieldsToTextInput = shouldYieldToTextInput ?? isTextInputShortcut(requiredKeys)
@@ -170,7 +190,21 @@ export function useKeyboardShortcut(
     return () => {
       eventTarget.removeEventListener('keydown', listener as EventListener, { capture })
     }
-  }, [shortcutId, isEnabled, ignoresRepeat, shouldYieldToTextInput, preventsDefault, stopsPropagation, capture, target && 'current' in target ? target.current : target])
+  }, [actionRef, shortcutId, isEnabled, ignoresRepeat, shouldYieldToTextInput, preventsDefault, stopsPropagation, capture])
+
+  useEffect(() => {
+    if (target !== 'window') return
+
+    return listen(window)
+  }, [listen, target])
+
+  const elementRef = useCallback((element: null | T) => {
+    if (!element || target !== 'element') return
+
+    return listen(element)
+  }, [listen, target])
+
+  if (target === 'element') return elementRef
 }
 
 function isTextInputElement(target: EventTarget | null): boolean {

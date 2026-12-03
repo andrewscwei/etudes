@@ -220,6 +220,19 @@ describe('useKeyboardShortcut', () => {
     pressKey('Escape', {}, input)
     expect(action).not.toHaveBeenCalled()
   })
+
+  it('listens only on the attached element when the target is an element', () => {
+    const action = vi.fn()
+    const element = mountElement<HTMLDivElement>('<div tabindex="0"></div>')
+    const { result } = renderHook(() => useKeyboardShortcut<HTMLDivElement>('a', action, { target: 'element' }))
+
+    pressKey('a')
+    expect(action).not.toHaveBeenCalled()
+
+    result.current(element)
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true, code: 'KeyA' }))
+    expect(action).toHaveBeenCalledOnce()
+  })
 })
 
 function pressKey(
