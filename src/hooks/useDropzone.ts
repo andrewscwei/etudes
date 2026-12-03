@@ -74,7 +74,7 @@ export function useDropzone<T = HTMLElement>(
     if (files && files.length > 0) {
       actionRef.current(files[0])
     }
-  }, [])
+  }, [actionRef])
 
   return {
     isDropping,

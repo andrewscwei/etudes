@@ -74,5 +74,5 @@ export function useClickOutside(
       window.removeEventListener('click', clickListener, true)
       window.removeEventListener('contextmenu', rightClickListener, true)
     }
-  }, [isEnabled])
+  }, [handlerRef, targetsRef, isEnabled])
 }

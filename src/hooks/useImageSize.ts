@@ -49,19 +49,19 @@ export function useImageSize(
     if (!preservesSizeBetweenLoads) setSize(undefined)
 
     loadStartHandlerRef.current?.(element)
-  }, [preservesSizeBetweenLoads])
+  }, [loadStartHandlerRef, preservesSizeBetweenLoads])
 
   const loadCompleteHandler = useCallback((element: HTMLImageElement) => {
     setSize(_getSize(element))
 
     loadCompleteHandlerRef.current?.(element)
-  }, [])
+  }, [loadCompleteHandlerRef])
 
   const loadErrorHandler = useCallback((element: HTMLImageElement) => {
     if (!preservesSizeBetweenLoads) setSize(undefined)
 
     loadErrorHandlerRef.current?.(element)
-  }, [preservesSizeBetweenLoads])
+  }, [loadErrorHandlerRef, preservesSizeBetweenLoads])
 
   useImageLoader(source, {
     onError: loadErrorHandler,

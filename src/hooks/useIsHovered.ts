@@ -48,7 +48,7 @@ export function useIsHovered(
     return () => {
       window.removeEventListener('pointermove', listener)
     }
-  }, [isEnabled])
+  }, [targetRef, isEnabled])
 
   return isHovered
 }

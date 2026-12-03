@@ -42,19 +42,19 @@ export function useVideoSize(
     if (!preservesSizeBetweenLoads) setSize(undefined)
 
     loadStartHandlerRef.current?.(element)
-  }, [preservesSizeBetweenLoads])
+  }, [loadStartHandlerRef, preservesSizeBetweenLoads])
 
   const loadCompleteHandler = useCallback((element: HTMLVideoElement) => {
     setSize(_getSize(element))
 
     loadCompleteHandlerRef.current?.(element)
-  }, [])
+  }, [loadCompleteHandlerRef])
 
   const loadErrorHandler = useCallback((element: HTMLVideoElement) => {
     if (!preservesSizeBetweenLoads) setSize(undefined)
 
     loadErrorHandlerRef.current?.(element)
-  }, [preservesSizeBetweenLoads])
+  }, [loadErrorHandlerRef, preservesSizeBetweenLoads])
 
   useVideoMetadataLoader(src, {
     onError: loadErrorHandler,
