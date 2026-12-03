@@ -23,7 +23,7 @@ export function Select<T extends string>({
   placeholder,
   value,
   isRequired = false,
-  formatValue = v => v,
+  formatValue = defaultFormatValue,
   onChange,
   ...props
 }: Select.Props<T>) {
@@ -132,6 +132,14 @@ export namespace Select {
     <select {...props}>{children}</select>
   )
 }
+
+// #region Utilities
+
+function defaultFormatValue(value: string) {
+  return value
+}
+
+// #endregion
 
 // #region Styles
 

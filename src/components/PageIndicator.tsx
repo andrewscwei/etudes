@@ -27,7 +27,7 @@ export function PageIndicator({
   indicatorSize: { height: indicatorHeight, width: indicatorWidth } = Size.make(8, 8),
   maxVisible,
   orientation = 'horizontal',
-  formatIndicatorLabel = idx => `${idx + 1}`,
+  formatIndicatorLabel = defaultFormatIndicatorLabel,
   onChange,
   ...props
 }: PageIndicator.Props) {
@@ -215,6 +215,10 @@ export namespace PageIndicator {
 }
 
 // #region Utilities
+
+function defaultFormatIndicatorLabel(index: number) {
+  return `${index + 1}`
+}
 
 function resolveFirstVisibleIndex(current: number, index: number, totalCount: number, visibleCount: number) {
   if (totalCount <= visibleCount) return 0

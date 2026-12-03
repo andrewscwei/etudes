@@ -36,7 +36,7 @@ export function SwipeRegion({
     const { startPosition } = gesture
     if (startPosition.x === x && startPosition.y === y) return
 
-    gesture.startTime ??= timestamp
+    if (gesture.startTime === undefined) gesture.startTime = timestamp
     gesture.endPosition = Point.make(x, y)
   }
 

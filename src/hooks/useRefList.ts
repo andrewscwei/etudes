@@ -14,13 +14,22 @@ export function useRefList<T extends HTMLElement>() {
   const elementRefs = useRef<Nullable<T>[]>([])
   const setterRefs = useRef<((el: Nullable<T>) => () => void)[]>([])
 
-  const setElementRefAt = (idx: number) => (setterRefs.current[idx] ??= (el: Nullable<T>) => {
-    elementRefs.current[idx] = el
+  const setElementRefAt = (idx: number) => {
+    const cached = setterRefs.current[idx]
+    if (cached) return cached
 
-    return () => {
-      elementRefs.current[idx] = null
+    const setter = (el: Nullable<T>) => {
+      elementRefs.current[idx] = el
+
+      return () => {
+        elementRefs.current[idx] = null
+      }
     }
-  })
+
+    setterRefs.current[idx] = setter
+
+    return setter
+  }
 
   return [elementRefs, setElementRefAt] as const
 }

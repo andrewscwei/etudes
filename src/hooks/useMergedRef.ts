@@ -10,6 +10,8 @@ import { mergeRefs } from '../utils/mergeRefs.js'
  * @returns A callback ref that forwards the node to every given ref.
  */
 export function useMergedRef<T>(...refs: (Ref<T> | undefined)[]): RefCallback<T> {
+  'use no memo'
+
   // eslint-disable-next-line react-hooks/exhaustive-deps, react-hooks/use-memo
   return useMemo(() => mergeRefs(...refs), refs)
 }
