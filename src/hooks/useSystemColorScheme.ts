@@ -1,33 +1,32 @@
-import { useLayoutEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
+
+import { getSystemColorScheme } from '../utils/getSystemColorScheme.js'
 
 type ColorScheme = 'dark' | 'light'
+
+const MEDIA_QUERY = '(prefers-color-scheme: dark)'
 
 /**
  * Hook for getting the current system color scheme. The color scheme is updated
  * automatically when the system color scheme changes.
+ *
+ * @param defaultValue The color scheme to use during server rendering and
+ *                     hydration, where the system color scheme is unknown.
  *
  * @returns The current system color scheme.
  */
 export function useSystemColorScheme(
   defaultValue: ColorScheme = 'light',
 ): ColorScheme {
-  const [colorScheme, setColorScheme] = useState<ColorScheme>(defaultValue)
+  return useSyncExternalStore(subscribe, getSystemColorScheme, () => defaultValue)
+}
 
-  useLayoutEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
+function subscribe(onChange: () => void) {
+  const mediaQuery = window.matchMedia(MEDIA_QUERY)
 
-    function onChange(event: MediaQueryListEvent) {
-      setColorScheme(event.matches ? 'dark' : 'light')
-    }
+  mediaQuery.addEventListener('change', onChange)
 
-    setColorScheme(mediaQuery.matches ? 'dark' : 'light')
-
-    mediaQuery.addEventListener('change', onChange)
-
-    return () => {
-      mediaQuery.removeEventListener('change', onChange)
-    }
-  }, [])
-
-  return colorScheme
+  return () => {
+    mediaQuery.removeEventListener('change', onChange)
+  }
 }
