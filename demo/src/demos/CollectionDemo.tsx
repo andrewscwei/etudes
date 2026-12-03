@@ -27,6 +27,7 @@ export function CollectionDemo() {
             'h-full': orientation === 'horizontal',
             'w-full': orientation === 'vertical',
           })}
+          key={orientation}
           itemLength={orientation === 'vertical' ? 40 : 64}
           itemPadding={12}
           items={items}

@@ -35,6 +35,7 @@ export function DropdownDemo() {
             'mb-24': orientation === 'vertical' && isInverted === 'false',
             'mt-24': orientation === 'vertical' && isInverted === 'true',
           })}
+          key={orientation}
           itemLength={36}
           items={items}
           label={t => {

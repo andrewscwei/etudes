@@ -1,4 +1,4 @@
-import { type DependencyList, useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
 import { useLatest } from './useLatest.js'
 
@@ -55,7 +55,6 @@ export function useInterval(
     shouldAutoStart = true,
     shouldInvokeInitially = false,
   }: UseIntervalOptions = {},
-  deps: DependencyList = [],
 ): UseIntervalOutput {
   const intervalRef = useRef<ReturnType<typeof setInterval>>(undefined)
   const handlerRef = useLatest(handler)
@@ -77,7 +76,7 @@ export function useInterval(
     intervalRef.current = setInterval(() => {
       handlerRef.current()
     }, interval)
-  }, [interval, isEnabled, shouldInvokeInitially, stop])
+  }, [handlerRef, interval, isEnabled, shouldInvokeInitially, stop])
 
   useEffect(() => {
     if (shouldAutoStart && interval > 0 && isEnabled) {
@@ -85,7 +84,7 @@ export function useInterval(
     }
 
     return stop
-  }, [shouldAutoStart, interval, isEnabled, start, stop, ...deps])
+  }, [shouldAutoStart, interval, isEnabled, start, stop])
 
   return { start, stop }
 }

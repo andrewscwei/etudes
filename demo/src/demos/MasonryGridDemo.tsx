@@ -41,6 +41,7 @@ export function MasonryGridDemo() {
             'h-full': orientation === 'horizontal',
             'w-full': orientation === 'vertical',
           })}
+          key={orientation}
           horizontalSpacing={12}
           lanes={4}
           orientation={orientation as MasonryGrid.Orientation}

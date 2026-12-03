@@ -27,6 +27,7 @@ export function SliderDemo() {
             'h-1 w-44': orientation === 'horizontal',
             'h-32 w-1': orientation === 'vertical',
           })}
+          key={orientation}
           knobHeight={28}
           knobWidth={40}
           orientation={orientation as any}

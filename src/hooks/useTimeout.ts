@@ -1,4 +1,4 @@
-import { type DependencyList, useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
 import { useLatest } from './useLatest.js'
 
@@ -50,7 +50,6 @@ export function useTimeout(
     isEnabled = true,
     shouldAutoStart = true,
   }: UseTimeoutOptions = {},
-  deps: DependencyList = [],
 ): UseTimeoutOutput {
   const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined)
   const handlerRef = useLatest(handler)
@@ -72,7 +71,7 @@ export function useTimeout(
       stop()
       handlerRef.current()
     }, timeout)
-  }, [timeout, isEnabled, stop])
+  }, [handlerRef, timeout, isEnabled, stop])
 
   useEffect(() => {
     if (shouldAutoStart && timeout >= 0 && isEnabled) {
@@ -80,7 +79,7 @@ export function useTimeout(
     }
 
     return stop
-  }, [shouldAutoStart, isEnabled, timeout, start, stop, ...deps])
+  }, [shouldAutoStart, isEnabled, timeout, start, stop])
 
   return { start, stop }
 }

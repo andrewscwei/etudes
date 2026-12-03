@@ -27,6 +27,7 @@ export function RangeSliderDemo() {
             'h-1 w-44': orientation === 'horizontal',
             'h-32 w-1': orientation === 'vertical',
           })}
+          key={orientation}
           knobHeight={28}
           knobWidth={40}
           max={100}
