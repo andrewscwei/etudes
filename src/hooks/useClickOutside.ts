@@ -1,63 +1,57 @@
-import { type RefObject, useEffect } from 'react'
+import { type RefCallback, useCallback } from 'react'
 
 import { useLatest } from './useLatest.js'
 
-type Target = HTMLElement | null | RefObject<HTMLElement> | RefObject<HTMLElement | null> | RefObject<HTMLElement | undefined> | undefined
-
-type Options = {
+/**
+ * Type describing the options of {@link useClickOutside}.
+ */
+export type UseClickOutsideOptions = {
+  /**
+   * Specifies whether the hook is enabled.
+   */
   isEnabled?: boolean
 }
 
 /**
  * Hook for adding click outside interaction to an element. Click outside is
- * detected when a pointer down event starts outside the target element. This
- * allows users to drag from inside the target element to outside of it without
- * triggering the click outside handler.
+ * detected when a pointer down event starts outside the element. This allows
+ * users to drag from inside the element to outside of it without triggering
+ * the click outside handler.
  *
- * @param target The target element(s) or reference(s).
- * @param handler The handler to call when a click outside the target element is
+ * @param handler The handler to call when a click outside the element is
  *                detected.
- * @param options See {@link Options}.
+ * @param options See {@link UseClickOutsideOptions}.
+ *
+ * @returns A callback ref to attach to the element.
  */
-
-export function useClickOutside(
-  target: Target | Target[],
+export function useClickOutside<T extends HTMLElement = HTMLElement>(
   handler: () => void,
   {
     isEnabled = true,
-  }: Options = {},
-) {
+  }: UseClickOutsideOptions = {},
+): RefCallback<T> {
   const handlerRef = useLatest(handler)
-  const targetsRef = useLatest(([] as Target[]).concat(target))
 
-  useEffect(() => {
-    if (!isEnabled) return
+  return useCallback((element: null | T) => {
+    if (!element || !isEnabled) return
 
     let isFromOutside = false
 
-    const hitTest = (node: any) => {
-      if (!(node instanceof Node)) return false
-
-      const els = targetsRef.current
-        .map(v => v && 'current' in v ? v.current : v)
-        .filter(Boolean)
-
-      return els.some(el => el?.contains(node))
-    }
+    const isInside = (node: EventTarget | null) => node instanceof Node && element.contains(node)
 
     const pointerDownListener = (event: PointerEvent) => {
-      isFromOutside = !hitTest(event.target)
+      isFromOutside = !isInside(event.target)
     }
 
     const clickListener = (event: MouseEvent) => {
-      if (!isFromOutside || hitTest(event.target)) return
+      if (!isFromOutside || isInside(event.target)) return
 
       isFromOutside = false
       handlerRef.current()
     }
 
     const rightClickListener = (event: MouseEvent) => {
-      if (!isFromOutside || hitTest(event.target)) return
+      if (!isFromOutside || isInside(event.target)) return
 
       event.preventDefault()
 
@@ -74,5 +68,5 @@ export function useClickOutside(
       window.removeEventListener('click', clickListener, true)
       window.removeEventListener('contextmenu', rightClickListener, true)
     }
-  }, [handlerRef, targetsRef, isEnabled])
+  }, [handlerRef, isEnabled])
 }
