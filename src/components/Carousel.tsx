@@ -1,8 +1,9 @@
-import { Children, createContext, type HTMLAttributes, type MouseEvent, type Ref, use, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Children, createContext, type HTMLAttributes, type MouseEvent, type Ref, use, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Point } from 'spase'
 
 import { useInterval } from '../hooks/useInterval.js'
 import { useLatest } from '../hooks/useLatest.js'
+import { useMergedRef } from '../hooks/useMergedRef.js'
 import { usePrevious } from '../hooks/usePrevious.js'
 import { useSize } from '../hooks/useSize.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
@@ -379,7 +380,8 @@ function useGesture({
   const [exposures, setExposures] = useState<number[] | undefined>()
   const [isDragging, setIsDragging] = useState(false)
 
-  const { height: vh, width: vw } = useSize(viewportRef)
+  const { ref: viewportSizeRef, size: { height: vh, width: vw } } = useSize<HTMLDivElement>()
+  const mergedViewportRef = useMergedRef(viewportRef, viewportSizeRef)
   const viewportLength = tangential(vw, vh, orientation)
 
   const clampedIndex = clampIndex(index, itemCount)
@@ -387,16 +389,19 @@ function useGesture({
   const maxTranslation = 0
 
   const snapshotRef = useRef<StateSnapshot>(undefined!)
-  snapshotRef.current = {
-    dragSpeed,
-    itemCount,
-    maxTranslation,
-    minTranslation,
-    orientation,
-    safeIndex: clampedIndex,
-    viewportLength,
-    shouldTrackExposure,
-  }
+
+  useLayoutEffect(() => {
+    snapshotRef.current = {
+      dragSpeed,
+      itemCount,
+      maxTranslation,
+      minTranslation,
+      orientation,
+      safeIndex: clampedIndex,
+      viewportLength,
+      shouldTrackExposure,
+    }
+  })
 
   const clickHandler = (event: MouseEvent) => {
     if (!pointerRef.current.didDrag) return
@@ -405,7 +410,7 @@ function useGesture({
     pointerRef.current.didDrag = false
   }
 
-  const updateTransform = () => {
+  const updateTransform = useCallback(() => {
     const content = contentRef.current
 
     if (content) {
@@ -414,63 +419,64 @@ function useGesture({
         ? `translate3d(${translation}px,0,0)`
         : `translate3d(0,${translation}px,0)`
     }
-  }
+  }, [])
 
-  const updateExposures = () => {
+  const updateExposures = useCallback(() => {
     const snapshot = snapshotRef.current
     const next = snapshot.shouldTrackExposure
       ? computeExposures(translationRef.current, snapshot.viewportLength, snapshot.itemCount)
       : undefined
 
     setExposures(prev => areExposuresEqual(prev, next) ? prev : next)
-  }
+  }, [])
 
-  const render = () => {
+  const render = useCallback(() => {
     updateTransform()
     updateExposures()
-  }
+  }, [updateTransform, updateExposures])
 
-  const startTicking = () => {
-    if (frameIdRef.current) return
-
-    frameIdRef.current = requestAnimationFrame(tick)
-  }
-
-  const stopTicking = () => {
+  const stopTicking = useCallback(() => {
     if (!frameIdRef.current) return
 
     cancelAnimationFrame(frameIdRef.current)
     frameIdRef.current = 0
-  }
+  }, [])
 
-  const tick = () => {
-    const snapshot = snapshotRef.current
-    const targetPos = targetTranslationRef.current
-    const force = (targetPos - translationRef.current) * SPRING_STIFFNESS
-    velocityRef.current = velocityRef.current * SPRING_FRICTION + force
-    translationRef.current += velocityRef.current
+  const startTicking = useCallback(() => {
+    if (frameIdRef.current) return
 
-    if (translationRef.current > snapshot.maxTranslation || translationRef.current < snapshot.minTranslation) {
-      velocityRef.current *= SPRING_OVERSHOOT_DAMPING
-    }
+    const tick = () => {
+      const snapshot = snapshotRef.current
+      const targetPos = targetTranslationRef.current
+      const force = (targetPos - translationRef.current) * SPRING_STIFFNESS
+      velocityRef.current = velocityRef.current * SPRING_FRICTION + force
+      translationRef.current += velocityRef.current
 
-    const isSettled = Math.abs(velocityRef.current) < VELOCITY_EPSILON && Math.abs(targetPos - translationRef.current) < TRANSLATION_EPSILON
+      if (translationRef.current > snapshot.maxTranslation || translationRef.current < snapshot.minTranslation) {
+        velocityRef.current *= SPRING_OVERSHOOT_DAMPING
+      }
 
-    if (isSettled) {
-      translationRef.current = targetPos
-      velocityRef.current = 0
-      frameIdRef.current = 0
+      const isSettled = Math.abs(velocityRef.current) < VELOCITY_EPSILON && Math.abs(targetPos - translationRef.current) < TRANSLATION_EPSILON
+
+      if (isSettled) {
+        translationRef.current = targetPos
+        velocityRef.current = 0
+        frameIdRef.current = 0
+        render()
+
+        return
+      }
+
       render()
-
-      return
+      frameIdRef.current = requestAnimationFrame(tick)
     }
 
-    render()
     frameIdRef.current = requestAnimationFrame(tick)
-  }
+  }, [render])
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current
+    const pointerState = pointerRef.current
     if (!viewport) return
 
     const pointerDownHandler = (e: PointerEvent) => {
@@ -617,10 +623,10 @@ function useGesture({
       viewport.removeEventListener('pointercancel', pointerUpHandler)
       viewport.removeEventListener('touchmove', touchMoveHandler)
 
-      pointerRef.current.activeId = undefined
-      pointerRef.current.gesture = 'idle'
+      pointerState.activeId = undefined
+      pointerState.gesture = 'idle'
     }
-  }, [])
+  }, [indexChangeHandlerRef, render, startTicking, stopTicking])
 
   useLayoutEffect(() => {
     if (isDragging) return
@@ -644,18 +650,18 @@ function useGesture({
     } else if (translationChanged || hasVelocity) {
       startTicking()
     }
-  }, [clampedIndex, viewportLength, isDragging, orientation, shouldTrackExposure])
+  }, [clampedIndex, viewportLength, isDragging, orientation, shouldTrackExposure, render, startTicking, stopTicking])
 
   useEffect(() => {
     updateExposures()
-  }, [viewportLength, itemCount, shouldTrackExposure])
+  }, [viewportLength, itemCount, shouldTrackExposure, updateExposures])
 
   return {
     clickHandler,
     contentRef,
     exposures,
     safeIndex: clampedIndex,
-    viewportRef,
+    viewportRef: mergedViewportRef,
     isDragging,
   }
 }
@@ -693,15 +699,19 @@ function useAutoAdvance({
     } else {
       resumeHandlerRef.current?.()
     }
-  }, [isDragging, interval])
+  }, [isDragging, interval, pauseHandlerRef, resumeHandlerRef, wasDragging])
 
-  useInterval(interval, () => {
+  const { start: restartAutoAdvance } = useInterval(interval, () => {
     if (itemCount <= 1) return
 
     indexChangeHandlerRef.current?.((index + 1) % itemCount)
   }, {
     isEnabled: !isDragging,
-  }, [index])
+  })
+
+  useEffect(() => {
+    if (interval > 0) restartAutoAdvance()
+  }, [interval, index, restartAutoAdvance])
 }
 
 // #endregion
