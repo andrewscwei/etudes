@@ -2,11 +2,10 @@ import { type HTMLAttributes, type MouseEvent, type Ref, useCallback, useLayoutE
 import { Rect } from 'spase'
 
 import { useDrag } from '../hooks/useDrag.js'
+import { useMergedRef } from '../hooks/useMergedRef.js'
 import { useRect } from '../hooks/useRect.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
-import { createKey } from '../utils/createKey.js'
-import { mergeRefs } from '../utils/mergeRefs.js'
 import { styles } from '../utils/styles.js'
 import { Styled } from './Styled.js'
 
@@ -37,7 +36,7 @@ export function StepSlider({
   knobPadding = 0,
   knobWidth = 30,
   orientation = 'vertical',
-  steps = StepSlider.generateSteps(10),
+  steps = DEFAULT_STEPS,
   trackPadding = 0,
   isClipped = false,
   isInverted = false,
@@ -50,7 +49,7 @@ export function StepSlider({
   ...props
 }: StepSlider.Props) {
   const rootRef = useRef<HTMLDivElement>(null)
-  const mergedRef = useMemo(() => mergeRefs(ref, rootRef), [ref])
+  const mergedRef = useMergedRef(ref, rootRef)
   const bodyRef = useRef<HTMLDivElement>(null)
   const knobContainerRef = useRef<HTMLButtonElement>(null)
   const startTrackRef = useRef<HTMLDivElement>(null)
@@ -123,7 +122,7 @@ export function StepSlider({
     }
   }, [])
 
-  const trackClickHandler = useCallback((event: MouseEvent) => {
+  const trackClickHandler = (event: MouseEvent) => {
     if (!isTrackInteractive) return
 
     const vrect = Rect.fromViewport()
@@ -167,9 +166,9 @@ export function StepSlider({
       onPositionChange?.(newPosition, false)
       onIndexChange?.(newIndex, false)
     }
-  }, [bodyRect.width, bodyRect.left, bodyRect.top, bodyRect.height, isInverted, isTrackInteractive, orientation, applyPosition, createKey(steps)])
+  }
 
-  useDrag(knobContainerRef, {
+  const knobContainerDragRef = useDrag({
     onDragEnd: () => {
       suppressTransitions(false)
 
@@ -220,6 +219,8 @@ export function StepSlider({
     },
   })
 
+  const mergedKnobContainerRef = useMergedRef(knobContainerRef, knobContainerDragRef)
+
   useLayoutEffect(() => {
     if (isDraggingRef.current) return
 
@@ -228,7 +229,7 @@ export function StepSlider({
     positionRef.current = target
 
     applyPosition(target)
-  }, [index, applyPosition, createKey(steps)])
+  }, [steps, index, applyPosition])
 
   const position = getPositionAt(index, steps)
   const isAtEnd = isInverted ? position === 0 : position === 1
@@ -276,7 +277,7 @@ export function StepSlider({
           <div style={fixedStyles.trackHitBox}/>
         </Styled>
         <Styled
-          ref={knobContainerRef}
+          ref={mergedKnobContainerRef}
           style={styles(fixedStyles.knobContainer)}
           element={components.knobContainer ?? <StepSlider.KnobContainer/>}
         >
@@ -473,6 +474,8 @@ export namespace StepSlider {
     })
   }
 }
+
+const DEFAULT_STEPS = StepSlider.generateSteps(10)
 
 // #region Styles
 

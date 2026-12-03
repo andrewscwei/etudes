@@ -1,9 +1,9 @@
 import { type HTMLAttributes, type MouseEvent, type Ref, useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 
 import { useDrag } from '../hooks/useDrag.js'
+import { useMergedRef } from '../hooks/useMergedRef.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
-import { mergeRefs } from '../utils/mergeRefs.js'
 import { styles } from '../utils/styles.js'
 import { Styled } from './Styled.js'
 
@@ -40,7 +40,7 @@ export function Slider({
   ...props
 }: Readonly<Slider.Props>) {
   const rootRef = useRef<HTMLDivElement>(null)
-  const mergedRef = useMemo(() => mergeRefs(ref, rootRef), [ref])
+  const mergedRef = useMergedRef(ref, rootRef)
   const bodyRef = useRef<HTMLDivElement>(null)
   const knobContainerRef = useRef<HTMLButtonElement>(null)
   const startTrackRef = useRef<HTMLDivElement>(null)
@@ -159,7 +159,7 @@ export function Slider({
     updatePosition(mapVisualPositionToValuePosition(clamped(newVPos), isInverted), false)
   }, [isClipped, isInverted, isTrackInteractive, knobHeight, knobWidth, orientation, updatePosition])
 
-  useDrag(knobContainerRef, {
+  const knobContainerDragRef = useDrag({
     onDragEnd: () => {
       suppressTransitions(false)
 
@@ -187,6 +187,8 @@ export function Slider({
       onDragStart?.()
     },
   })
+
+  const mergedKnobContainerRef = useMergedRef(knobContainerRef, knobContainerDragRef)
 
   useLayoutEffect(() => {
     if (isDraggingRef.current) return
@@ -245,7 +247,7 @@ export function Slider({
           <div style={fixedStyles.trackHitBox}/>
         </Styled>
         <Styled
-          ref={knobContainerRef}
+          ref={mergedKnobContainerRef}
           style={fixedStyles.knobContainer}
           element={components.knobContainer ?? <Slider.KnobContainer/>}
         >

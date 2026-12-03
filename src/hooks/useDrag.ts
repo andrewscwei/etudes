@@ -1,9 +1,7 @@
-import { type RefObject, useLayoutEffect, useState } from 'react'
+import { type RefCallback, useCallback } from 'react'
 import { Point } from 'spase'
 
 import { useLatest } from './useLatest.js'
-
-type Target = HTMLElement | null | RefObject<HTMLElement> | RefObject<HTMLElement | null> | RefObject<HTMLElement | undefined> | undefined
 
 /**
  * Distance (in pixels) the pointer must move before dragging starts.
@@ -65,64 +63,41 @@ export type UseDragOptions = {
  * While touch or pen input is handled, `touch-action` is set to `none` on the
  * element so the browser does not scroll instead.
  *
- * @param target The target element or reference
  * @param options Additional options.
+ *
+ * @returns A callback ref to attach to the draggable element.
  */
-export function useDrag(
-  target: Target,
-  {
-    pointerTypes,
-    isEnabled = true,
-    shouldUpdateCursor = true,
-    onDragEnd,
-    onDragMove,
-    onDragStart,
-  }: UseDragOptions,
-) {
+export function useDrag<T extends HTMLElement = HTMLElement>({
+  pointerTypes,
+  isEnabled = true,
+  shouldUpdateCursor = true,
+  onDragEnd,
+  onDragMove,
+  onDragStart,
+}: UseDragOptions = {}): RefCallback<T> {
   const dragStartHandlerRef = useLatest(onDragStart)
   const dragMoveHandlerRef = useLatest(onDragMove)
   const dragEndHandlerRef = useLatest(onDragEnd)
   const pointerTypesRef = useLatest(pointerTypes)
 
-  const [element, setElement] = useState<HTMLElement | undefined>()
-
   const handlesTouch = !pointerTypes || pointerTypes.includes('touch') || pointerTypes.includes('pen')
 
-  useLayoutEffect(() => {
-    setElement((target && 'current' in target ? target.current : target) ?? undefined)
-  })
-
-  useLayoutEffect(() => {
-    if (!element || !isEnabled || !shouldUpdateCursor) return
-
-    const defaultCursor = element.style.cursor
-    element.style.cursor = 'grab'
-
-    return () => {
-      element.style.cursor = defaultCursor
-    }
-  }, [element, isEnabled, shouldUpdateCursor])
-
-  // Touch and pen gestures pan the page by default, which cancels the pointer
-  // mid-drag. Disable that while those pointer types are handled.
-  useLayoutEffect(() => {
-    if (!element || !isEnabled || !handlesTouch) return
-
-    const defaultTouchAction = element.style.touchAction
-    element.style.touchAction = 'none'
-
-    return () => {
-      element.style.touchAction = defaultTouchAction
-    }
-  }, [element, handlesTouch, isEnabled])
-
-  useLayoutEffect(() => {
+  return useCallback((element: null | T) => {
     if (!element || !isEnabled) return
 
     let pointerId: number | undefined
     let isDragging = false
     let startPosition = Point.zero
     let dragPosition = Point.zero
+
+    const defaultCursor = element.style.cursor
+    const defaultTouchAction = element.style.touchAction
+
+    if (shouldUpdateCursor) element.style.cursor = 'grab'
+
+    // Touch and pen gestures pan the page by default, which cancels the pointer
+    // mid-drag. Disable that while those pointer types are handled.
+    if (handlesTouch) element.style.touchAction = 'none'
 
     const pointerDownListener = (event: PointerEvent) => {
       if (pointerId !== undefined) return
@@ -203,9 +178,12 @@ export function useDrag(
         element.releasePointerCapture(pointerId)
       }
 
+      element.style.cursor = defaultCursor
+      element.style.touchAction = defaultTouchAction
+
       if (isDragging) {
         dragEndHandlerRef.current?.(Point.zero, dragPosition, startPosition)
       }
     }
-  }, [element, isEnabled, shouldUpdateCursor])
+  }, [dragEndHandlerRef, dragMoveHandlerRef, dragStartHandlerRef, handlesTouch, pointerTypesRef, isEnabled, shouldUpdateCursor])
 }

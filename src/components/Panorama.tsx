@@ -1,8 +1,9 @@
-import { type HTMLAttributes, type Ref, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { type HTMLAttributes, type Ref, useCallback, useLayoutEffect, useRef } from 'react'
 import { Size } from 'spase'
 
 import { useDrag } from '../hooks/useDrag.js'
 import { useImageSize } from '../hooks/useImageSize.js'
+import { useMergedRef } from '../hooks/useMergedRef.js'
 import { useSize } from '../hooks/useSize.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 
@@ -29,7 +30,10 @@ export function Panorama({
   const bodySize = useSize(bodyRef)
   const imageSize = useImageSize(src, {
     onError: onLoadImageError,
-    onLoad: onLoadImageComplete,
+    onLoad: element => {
+      onLoadImageComplete?.()
+      onImageSizeChange?.(Size.make(element.width, element.height))
+    },
     onLoadStart: onLoadImageStart,
   })
   const isDraggingRef = useRef(false)
@@ -52,13 +56,9 @@ export function Panorama({
 
     displacementRef.current = newDisplacement
     applyDisplacement(newDisplacement)
-  }, [angle, imageSize, bodySize, zeroAnchor])
+  }, [imageSize, bodySize, angle, zeroAnchor, applyDisplacement])
 
-  useEffect(() => {
-    onImageSizeChange?.(imageSize)
-  }, [imageSize])
-
-  useDrag(bodyRef, {
+  const bodyDragRef = useDrag({
     onDragEnd: () => {
       isDraggingRef.current = false
       onDragEnd?.()
@@ -82,6 +82,8 @@ export function Panorama({
     },
   })
 
+  const mergedBodyRef = useMergedRef(bodyRef, bodyDragRef)
+
   return (
     <div
       {...props}
@@ -90,7 +92,7 @@ export function Panorama({
       role='slider'
     >
       <div
-        ref={bodyRef}
+        ref={mergedBodyRef}
         style={{
           ...FIXED_STYLES.body,
           backgroundImage: `url(${src})`,

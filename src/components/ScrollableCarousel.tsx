@@ -1,10 +1,11 @@
-import { type ComponentType, type HTMLAttributes, type MouseEvent, type PointerEvent, type Ref, type RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { type ComponentType, type HTMLAttributes, type MouseEvent, type PointerEvent, type Ref, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Point, Rect } from 'spase'
 
 import { Each } from '../control/Each.js'
 import { useDrag } from '../hooks/useDrag.js'
 import { useInterval } from '../hooks/useInterval.js'
 import { useLatest } from '../hooks/useLatest.js'
+import { useMergedRef } from '../hooks/useMergedRef.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 import { styles } from '../utils/styles.js'
 
@@ -191,15 +192,23 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
     })
   }, [indexChangeHandlerRef, items.length, index, orientation, shouldTrackExposure, updateExposures])
 
-  useDrag(viewportRef, {
+  const viewportDragRef = useDrag({
     pointerTypes: ['mouse'],
     isEnabled: isDragEnabled && items.length > 1,
     onDragMove: dragHandler,
   })
 
-  useInterval(autoAdvanceInterval, intervalHandler, {
+  const mergedViewportRef = useMergedRef(viewportRef, viewportDragRef)
+
+  const { start: restartAutoAdvance } = useInterval(autoAdvanceInterval, intervalHandler, {
     isEnabled: !isPointerDown,
-  }, [index])
+  })
+
+  useEffect(() => {
+    if (autoAdvanceInterval > 0) {
+      restartAutoAdvance()
+    }
+  }, [autoAdvanceInterval, index, restartAutoAdvance])
 
   useLayoutEffect(() => {
     if (!shouldAutoAdvance) return
@@ -249,7 +258,7 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
       onPointerLeave={pointerUpHandler}
       onPointerUp={pointerUpHandler}
     >
-      <div ref={viewportRef} style={styles(fixedStyles.viewport)}>
+      <div ref={mergedViewportRef} style={styles(fixedStyles.viewport)}>
         <Each in={items}>
           {({ style: itemStyle, ...itemProps }, idx) => (
             <div style={styles(fixedStyles.itemContainer)}>

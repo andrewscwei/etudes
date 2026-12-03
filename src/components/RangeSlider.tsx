@@ -2,10 +2,10 @@ import isDeepEqual from 'fast-deep-equal/react.js'
 import { type HTMLAttributes, type Ref, useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 
 import { useDrag } from '../hooks/useDrag.js'
+import { useMergedRef } from '../hooks/useMergedRef.js'
 import { useSize } from '../hooks/useSize.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
-import { mergeRefs } from '../utils/mergeRefs.js'
 import { styles } from '../utils/styles.js'
 import { Styled } from './Styled.js'
 
@@ -37,7 +37,7 @@ export function RangeSlider({
   ...props
 }: RangeSlider.Props) {
   const rootRef = useRef<HTMLDivElement>(null)
-  const mergedRef = useMemo(() => mergeRefs(ref, rootRef), [ref])
+  const mergedRef = useMergedRef(ref, rootRef)
   const bodyRef = useRef<HTMLDivElement>(null)
   const startKnobContainerRef = useRef<HTMLDivElement>(null)
   const endKnobContainerRef = useRef<HTMLDivElement>(null)
@@ -113,7 +113,7 @@ export function RangeSlider({
     }
   }, [])
 
-  useDrag(startKnobContainerRef, {
+  const startKnobContainerDragRef = useDrag({
     onDragEnd: () => {
       suppressTransitions(startKnobContainerRef.current, false)
 
@@ -156,7 +156,9 @@ export function RangeSlider({
     },
   })
 
-  useDrag(endKnobContainerRef, {
+  const mergedStartKnobContainerRef = useMergedRef(startKnobContainerRef, startKnobContainerDragRef)
+
+  const endKnobContainerDragRef = useDrag({
     onDragEnd: () => {
       suppressTransitions(endKnobContainerRef.current, false)
 
@@ -199,6 +201,8 @@ export function RangeSlider({
     },
   })
 
+  const mergedEndKnobContainerRef = useMergedRef(endKnobContainerRef, endKnobContainerDragRef)
+
   useLayoutEffect(() => {
     if (isDraggingStartKnobRef.current || isDraggingEndKnobRef.current) return
 
@@ -235,7 +239,7 @@ export function RangeSlider({
           element={components.trackHighlight ?? <RangeSlider.TrackHighlight/>}
         />
         <Styled
-          ref={startKnobContainerRef}
+          ref={mergedStartKnobContainerRef}
           style={styles(fixedStyles.knobContainer, {
             pointerEvents: isDeepEqual([startValue, endValue], [minValue, minValue]) ? 'none' : 'auto',
           }, orientation === 'horizontal' ? {
@@ -262,7 +266,7 @@ export function RangeSlider({
           </Styled>
         </Styled>
         <Styled
-          ref={endKnobContainerRef}
+          ref={mergedEndKnobContainerRef}
           style={styles(fixedStyles.knobContainer, {
             pointerEvents: isDeepEqual([startValue, endValue], [maxValue, maxValue]) ? 'none' : 'auto',
           }, orientation === 'horizontal' ? {
