@@ -40,6 +40,12 @@ export function PanoramaSlider({
   onPositionChange,
   ...props
 }: Readonly<PanoramaSlider.Props>) {
+  const components = asComponentDict(children, {
+    indicator: PanoramaSlider.Indicator,
+    reticle: PanoramaSlider.Reticle,
+    track: PanoramaSlider.Track,
+  })
+
   const { ref: panoramaRef, rect: panoramaRect } = useRect<HTMLDivElement>()
 
   const [imageSize, setImageSize] = useState<Size.Size | undefined>()
@@ -66,12 +72,6 @@ export function PanoramaSlider({
     setIsDragging(false)
     onDragEnd?.()
   }, [onDragEnd])
-
-  const components = asComponentDict(children, {
-    indicator: PanoramaSlider.Indicator,
-    reticle: PanoramaSlider.Reticle,
-    track: PanoramaSlider.Track,
-  })
 
   const fixedStyles = getFixedStyles({ aspectRatio, autoDimension, panoramaRect, reticleWidth })
 

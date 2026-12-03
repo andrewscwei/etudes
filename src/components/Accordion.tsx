@@ -45,6 +45,14 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
   onSelectionChange,
   ...props
 }: Accordion.Props<I, S>) {
+  const components = asComponentDict(children, {
+    collapseIcon: Accordion.CollapseIcon,
+    expandIcon: Accordion.ExpandIcon,
+    header: Accordion.Header,
+    item: Accordion.Item,
+    section: Accordion.Section,
+  })
+
   const unnormalizedSelection = sanitizeSelection(externalSelection ?? {}, sections)
   const selection = normalizeSelection(unnormalizedSelection, selectionMode)
   const expandedSectionIndices = sanitizeExpandedSectionIndices(externalExpandedSectionIndices ?? [], sections)
@@ -116,14 +124,6 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
 
     onSelectionChange?.(selection)
   }, [selection, unnormalizedSelection, onSelectionChange])
-
-  const components = asComponentDict(children, {
-    collapseIcon: Accordion.CollapseIcon,
-    expandIcon: Accordion.ExpandIcon,
-    header: Accordion.Header,
-    item: Accordion.Item,
-    section: Accordion.Section,
-  })
 
   return (
     <div

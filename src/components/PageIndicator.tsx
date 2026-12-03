@@ -33,15 +33,15 @@ export function PageIndicator({
 }: PageIndicator.Props) {
   if (maxVisible !== undefined && maxVisible < 5) throw new Error('[etudes::PageIndicator] maxVisible must be at least 5')
 
-  const [prevFirstVisibleIndex, setPrevFirstVisibleIndex] = useState(0)
-
-  if (count <= 0) return undefined
-
   const components = asComponentDict(children, {
     button: PageIndicator.Button,
     content: PageIndicator.Content,
     indicator: PageIndicator.Indicator,
   })
+
+  const [prevFirstVisibleIndex, setPrevFirstVisibleIndex] = useState(0)
+
+  if (count <= 0) return undefined
 
   const numVisible = Math.min(count, maxVisible ?? count)
   const firstVisibleIndex = resolveFirstVisibleIndex(prevFirstVisibleIndex, index, count, numVisible)

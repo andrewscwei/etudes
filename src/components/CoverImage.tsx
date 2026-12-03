@@ -29,6 +29,11 @@ export function CoverImage({
   onLoadStart,
   ...props
 }: Readonly<CoverImage.Props>) {
+  const components = asComponentDict(children, {
+    content: CoverImage.Content,
+    viewport: CoverImage.Viewport,
+  })
+
   const handleSizeChange = (size?: Size.Size) => {
     setLocalAspectRatio(size ? size.width / size.height : NaN)
   }
@@ -47,10 +52,6 @@ export function CoverImage({
       ? Math.max(rootRect.height, Math.max(rootRect.width, rootRect.height * aspectRatio) / aspectRatio)
       : Math.max(rootRect.height, rootRect.width / aspectRatio),
   )
-  const components = asComponentDict(children, {
-    content: CoverImage.Content,
-    viewport: CoverImage.Viewport,
-  })
 
   return (
     <div

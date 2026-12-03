@@ -50,6 +50,14 @@ export function Dropdown<T>({
   onToggleCustomEvent,
   ...props
 }: Dropdown.Props<T>) {
+  const components = asComponentDict(children, {
+    collapseIcon: Dropdown.CollapseIcon,
+    collection: Dropdown.Collection,
+    expandIcon: Dropdown.ExpandIcon,
+    item: Dropdown.Item,
+    toggle: Dropdown.Toggle,
+  })
+
   const bodyRef = useRef<HTMLDivElement>(null)
   const { ref: bodyRectRef, rect: bodyRect } = useRect<HTMLDivElement>()
   const mergedBodyRef = useMergedRef(bodyRef, bodyRectRef)
@@ -62,14 +70,6 @@ export function Dropdown<T>({
   const [isCollapsed, setIsCollapsed] = useState(externalIsCollapsed ?? true)
 
   const fixedStyles = getFixedStyles({ collectionPadding, maxVisibleItems, menuLength, numItems, orientation, isCollapsed, isInverted })
-
-  const components = asComponentDict(children, {
-    collapseIcon: Dropdown.CollapseIcon,
-    collection: Dropdown.Collection,
-    expandIcon: Dropdown.ExpandIcon,
-    item: Dropdown.Item,
-    toggle: Dropdown.Toggle,
-  })
 
   const expand = () => {
     if (!isCollapsed) return

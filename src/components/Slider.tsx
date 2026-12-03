@@ -39,6 +39,13 @@ export function Slider({
   onDragStart,
   ...props
 }: Readonly<Slider.Props>) {
+  const components = asComponentDict(children, {
+    knob: Slider.Knob,
+    knobContainer: Slider.KnobContainer,
+    label: Slider.Label,
+    track: Slider.Track,
+  })
+
   const rootRef = useRef<HTMLDivElement>(null)
   const mergedRef = useMergedRef(ref, rootRef)
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -204,13 +211,6 @@ export function Slider({
   const isAtEnd = isInverted ? position === 0 : position === 1
   const isAtStart = isInverted ? position === 1 : position === 0
   const fixedStyles = useMemo(() => getFixedStyles({ knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive }), [knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive])
-
-  const components = asComponentDict(children, {
-    knob: Slider.Knob,
-    knobContainer: Slider.KnobContainer,
-    label: Slider.Label,
-    track: Slider.Track,
-  })
 
   return (
     <div

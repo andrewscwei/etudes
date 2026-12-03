@@ -23,13 +23,13 @@ export function Dial({
   trackThickness = 2,
   ...props
 }: Dial.Props) {
-  const diameter = radius * 2
-  const clampedKnobAngle = Math.max(0, Math.min(360, knobLength))
-
   const components = asComponentDict(children, {
     knob: Dial.Knob,
     track: Dial.Track,
   })
+
+  const diameter = radius * 2
+  const clampedKnobAngle = Math.max(0, Math.min(360, knobLength))
 
   const fixedStyles = getFixedStyles({ angle, diameter })
 

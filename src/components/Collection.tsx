@@ -35,6 +35,10 @@ export function Collection<T>({
   onSelectionChange,
   ...props
 }: Collection.Props<T>) {
+  const components = asComponentDict(children, {
+    item: Collection.Item,
+  })
+
   const unnormalizedSelection = sanitizeSelection(externalSelection ?? [], items)
   const selection = normalizeSelection(unnormalizedSelection, selectionMode)
   const fixedStyles = getFixedStyles({ itemLength, itemPadding, layout, numSegments, orientation })
@@ -106,10 +110,6 @@ export function Collection<T>({
 
     onSelectionChange?.(selection)
   }, [onSelectionChange, selection, unnormalizedSelection])
-
-  const components = asComponentDict(children, {
-    item: Collection.Item,
-  })
 
   return (
     <div

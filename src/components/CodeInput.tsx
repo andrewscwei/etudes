@@ -28,13 +28,13 @@ export function CodeInput({
   onChange,
   ...props
 }: CodeInput.Props) {
-  const fields = normalizeFields(value, size)
-  const fieldRefs = useRef<HTMLInputElement[]>([])
-  const fixedStyles = getFixedStyles()
-
   const components = asComponentDict(children, {
     field: CodeInput.Field,
   })
+
+  const fields = normalizeFields(value, size)
+  const fieldRefs = useRef<HTMLInputElement[]>([])
+  const fixedStyles = getFixedStyles()
 
   const focusOn = (index: number) => {
     if (index < 0) {

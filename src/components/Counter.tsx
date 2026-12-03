@@ -26,6 +26,12 @@ export function Counter({
   onChange,
   ...props
 }: Counter.Props) {
+  const components = asComponentDict(children, {
+    addButton: Counter.AddButton,
+    subscribeButton: Counter.SubtractButton,
+    textField: Counter.TextField,
+  })
+
   const handleSubtract = () => {
     onChange?.(clamp(quantity - 1))
   }
@@ -67,12 +73,6 @@ export function Counter({
 
     return out
   }
-
-  const components = asComponentDict(children, {
-    addButton: Counter.AddButton,
-    subscribeButton: Counter.SubtractButton,
-    textField: Counter.TextField,
-  })
 
   const [draft, setDraft] = useState<string>()
   const clampedQuantity = clamp(quantity)

@@ -48,6 +48,13 @@ export function StepSlider({
   onPositionChange,
   ...props
 }: StepSlider.Props) {
+  const components = asComponentDict(children, {
+    knob: StepSlider.Knob,
+    knobContainer: StepSlider.KnobContainer,
+    label: StepSlider.Label,
+    track: StepSlider.Track,
+  })
+
   const rootRef = useRef<HTMLDivElement>(null)
   const mergedRef = useMergedRef(ref, rootRef)
   const knobContainerRef = useRef<HTMLButtonElement>(null)
@@ -234,12 +241,6 @@ export function StepSlider({
   const isAtEnd = isInverted ? position === 0 : position === 1
   const isAtStart = isInverted ? position === 1 : position === 0
   const fixedStyles = useMemo(() => getFixedStyles({ knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive }), [knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive])
-  const components = asComponentDict(children, {
-    knob: StepSlider.Knob,
-    knobContainer: StepSlider.KnobContainer,
-    label: StepSlider.Label,
-    track: StepSlider.Track,
-  })
 
   return (
     <div

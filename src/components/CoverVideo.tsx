@@ -40,6 +40,11 @@ export function CoverVideo({
   onSizeChange,
   ...props
 }: Readonly<CoverVideo.Props>) {
+  const components = asComponentDict(children, {
+    content: CoverVideo.Content,
+    viewport: CoverVideo.Viewport,
+  })
+
   const handleSizeChange = (size?: Size.Size) => {
     setLocalAspectRatio(size ? size.width / size.height : NaN)
     onSizeChange?.(size)
@@ -58,11 +63,6 @@ export function CoverVideo({
       ? Math.max(rootRect.height, Math.max(rootRect.width, rootRect.height * aspectRatio) / aspectRatio)
       : Math.max(rootRect.height, rootRect.width / aspectRatio),
   )
-
-  const components = asComponentDict(children, {
-    content: CoverVideo.Content,
-    viewport: CoverVideo.Viewport,
-  })
 
   return (
     <div

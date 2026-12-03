@@ -36,6 +36,14 @@ export function RangeSlider({
   onDragStart,
   ...props
 }: RangeSlider.Props) {
+  const components = asComponentDict(children, {
+    knob: RangeSlider.Knob,
+    knobContainer: RangeSlider.KnobContainer,
+    label: RangeSlider.Label,
+    track: RangeSlider.Track,
+    trackHighlight: RangeSlider.TrackHighlight,
+  })
+
   const rootRef = useRef<HTMLDivElement>(null)
   const mergedRef = useMergedRef(ref, rootRef)
   const startKnobContainerRef = useRef<HTMLDivElement>(null)
@@ -51,13 +59,6 @@ export function RangeSlider({
   const { ref: bodyRef, size: bodySize } = useSize<HTMLDivElement>()
 
   const breakpoints = useMemo(() => createBreakpoints(minValue, maxValue, steps), [minValue, maxValue, steps])
-  const components = asComponentDict(children, {
-    knob: RangeSlider.Knob,
-    knobContainer: RangeSlider.KnobContainer,
-    label: RangeSlider.Label,
-    track: RangeSlider.Track,
-    trackHighlight: RangeSlider.TrackHighlight,
-  })
 
   const withDraggedStartValue = useCallback((value: number, dx: number, dy: number) => {
     const delta = orientation === 'horizontal' ? dx : dy

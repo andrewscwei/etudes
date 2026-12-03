@@ -26,22 +26,47 @@ export function Toggle({
   onChange,
   ...props
 }: Toggle.Props) {
-  const { ref: knobRef, size: knobSize } = useSize<HTMLSpanElement>()
-
   const components = asComponentDict(children, {
     knob: Toggle.Knob,
     track: Toggle.Track,
   })
 
+  const { ref: knobRef, size: knobSize } = useSize<HTMLSpanElement>()
+
   const fixedClassNames = getFixedClassNames({ isOn })
   const fixedStyles = getFixedStyles({ knobSize, orientation, isInverted, isOn })
 
   return (
-    <label {...props} className={clsx(className, fixedClassNames.root)} ref={ref} style={styles(style, fixedStyles.root)}>
-      <input style={fixedStyles.input} checked={isOn} type='checkbox' onChange={event => onChange?.(event.target.checked)}/>
-      <Styled className={fixedClassNames.track} style={fixedStyles.track} element={components.track ?? <Toggle.Track/>}>
-        <div style={{ height: '100%', position: 'relative', width: '100%' }}>
-          <Styled className={fixedClassNames.knob} ref={knobRef} style={fixedStyles.knob} element={components.knob ?? <Toggle.Knob/>}/>
+    <label
+      {...props}
+      className={clsx(className, fixedClassNames.root)}
+      ref={ref}
+      style={styles(style, fixedStyles.root)}
+    >
+      <input
+        style={fixedStyles.input}
+        checked={isOn}
+        type='checkbox'
+        onChange={event => onChange?.(event.target.checked)}
+      />
+      <Styled
+        className={fixedClassNames.track}
+        style={fixedStyles.track}
+        element={components.track ?? <Toggle.Track/>}
+      >
+        <div
+          style={{
+            height: '100%',
+            position: 'relative',
+            width: '100%',
+          }}
+        >
+          <Styled
+            className={fixedClassNames.knob}
+            ref={knobRef}
+            style={fixedStyles.knob}
+            element={components.knob ?? <Toggle.Knob/>}
+          />
         </div>
       </Styled>
     </label>
