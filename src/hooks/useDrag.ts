@@ -99,7 +99,7 @@ export function useDrag<T extends HTMLElement = HTMLElement>({
     // mid-drag. Disable that while those pointer types are handled.
     if (handlesTouch) element.style.touchAction = 'none'
 
-    const pointerDownListener = (event: PointerEvent) => {
+    const pointerDownHandler = (event: PointerEvent) => {
       if (pointerId !== undefined) return
       if (event.pointerType === 'mouse' && event.button !== 0) return
 
@@ -113,7 +113,7 @@ export function useDrag<T extends HTMLElement = HTMLElement>({
       element.setPointerCapture(event.pointerId)
     }
 
-    const pointerMoveListener = (event: PointerEvent) => {
+    const pointerMoveHandler = (event: PointerEvent) => {
       if (event.pointerId !== pointerId) return
 
       const position = Point.make(event.clientX, event.clientY)
@@ -135,7 +135,7 @@ export function useDrag<T extends HTMLElement = HTMLElement>({
       onDragMoveRef.current?.(displacement, position, startPosition)
     }
 
-    const pointerUpListener = (event: PointerEvent) => {
+    const pointerUpHandler = (event: PointerEvent) => {
       if (event.pointerId !== pointerId) return
 
       pointerId = undefined
@@ -155,24 +155,24 @@ export function useDrag<T extends HTMLElement = HTMLElement>({
 
     // Cancel the compatibility `mousedown` (rather than `pointerdown`) of a
     // tracked press to prevent text selection and native dragging.
-    const mouseDownListener = (event: MouseEvent) => {
+    const mouseDownHandler = (event: MouseEvent) => {
       if (pointerId === undefined) return
 
       event.preventDefault()
     }
 
-    element.addEventListener('pointerdown', pointerDownListener)
-    element.addEventListener('pointermove', pointerMoveListener)
-    element.addEventListener('pointerup', pointerUpListener)
-    element.addEventListener('pointercancel', pointerUpListener)
-    element.addEventListener('mousedown', mouseDownListener)
+    element.addEventListener('pointerdown', pointerDownHandler)
+    element.addEventListener('pointermove', pointerMoveHandler)
+    element.addEventListener('pointerup', pointerUpHandler)
+    element.addEventListener('pointercancel', pointerUpHandler)
+    element.addEventListener('mousedown', mouseDownHandler)
 
     return () => {
-      element.removeEventListener('pointerdown', pointerDownListener)
-      element.removeEventListener('pointermove', pointerMoveListener)
-      element.removeEventListener('pointerup', pointerUpListener)
-      element.removeEventListener('pointercancel', pointerUpListener)
-      element.removeEventListener('mousedown', mouseDownListener)
+      element.removeEventListener('pointerdown', pointerDownHandler)
+      element.removeEventListener('pointermove', pointerMoveHandler)
+      element.removeEventListener('pointerup', pointerUpHandler)
+      element.removeEventListener('pointercancel', pointerUpHandler)
+      element.removeEventListener('mousedown', mouseDownHandler)
 
       if (pointerId !== undefined && element.hasPointerCapture(pointerId)) {
         element.releasePointerCapture(pointerId)

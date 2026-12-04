@@ -61,14 +61,14 @@ export function useImageLoader(
   useLayoutEffect(() => {
     let cancelled = false
 
-    const loadListener = (event: Event) => {
+    const loadHandler = (event: Event) => {
       if (cancelled) return
 
       const element = event.currentTarget as HTMLImageElement
       onLoadRef.current?.(element)
     }
 
-    const errorListener = (event: Event) => {
+    const errorHandler = (event: Event) => {
       if (cancelled) return
 
       const element = event.currentTarget as HTMLImageElement
@@ -76,8 +76,8 @@ export function useImageLoader(
     }
 
     const image = new Image()
-    image.addEventListener('load', loadListener)
-    image.addEventListener('error', errorListener)
+    image.addEventListener('load', loadHandler)
+    image.addEventListener('error', errorHandler)
 
     onLoadStartRef.current?.(image)
 
@@ -92,8 +92,8 @@ export function useImageLoader(
     return () => {
       cancelled = true
 
-      image.removeEventListener('load', loadListener)
-      image.removeEventListener('error', errorListener)
+      image.removeEventListener('load', loadHandler)
+      image.removeEventListener('error', errorHandler)
       imageRef.current = undefined
     }
   }, [fallbackSrc, onLoadRef, onErrorRef, onLoadStartRef, resolvedImageSource?.srcSet, resolvedImageSource?.sizes])

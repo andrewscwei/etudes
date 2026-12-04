@@ -108,7 +108,7 @@ export function Dropdown<T>({
   }
 
   useEffect(() => {
-    const clickOutsideListener = (event: MouseEvent) => {
+    const clickOutsideHandler = (event: MouseEvent) => {
       if (isCollapsed) return
       if (!(event.target instanceof Node)) return
 
@@ -131,10 +131,10 @@ export function Dropdown<T>({
       collapseRef.current()
     }
 
-    window.addEventListener('click', clickOutsideListener)
+    window.addEventListener('click', clickOutsideHandler)
 
     return () => {
-      window.removeEventListener('click', clickOutsideListener)
+      window.removeEventListener('click', clickOutsideHandler)
     }
   }, [collapseRef, isCollapsed])
 

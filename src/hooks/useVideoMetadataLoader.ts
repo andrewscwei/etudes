@@ -51,18 +51,18 @@ export function useVideoMetadataLoader(
 
     const video = window.document.createElement('video')
 
-    const loadCompleteListener = () => onLoadRef.current?.(video)
-    const loadErrorListener = () => onErrorRef.current?.(video)
+    const loadCompleteHandler = () => onLoadRef.current?.(video)
+    const loadErrorHandler = () => onErrorRef.current?.(video)
 
-    video.addEventListener('loadedmetadata', loadCompleteListener)
-    video.addEventListener('error', loadErrorListener)
+    video.addEventListener('loadedmetadata', loadCompleteHandler)
+    video.addEventListener('error', loadErrorHandler)
     video.src = src
 
     onLoadStartRef.current?.(video)
 
     return () => {
-      video.removeEventListener('loadedmetadata', loadCompleteListener)
-      video.removeEventListener('error', loadErrorListener)
+      video.removeEventListener('loadedmetadata', loadCompleteHandler)
+      video.removeEventListener('error', loadErrorHandler)
       video.src = ''
     }
   }, [src, onLoadRef, onErrorRef, onLoadStartRef])

@@ -39,18 +39,18 @@ export function useClickOutside<T extends HTMLElement = HTMLElement>(
 
     const isInside = (node: EventTarget | null) => node instanceof Node && element.contains(node)
 
-    const pointerDownListener = (event: PointerEvent) => {
+    const pointerDownHandler = (event: PointerEvent) => {
       isFromOutside = !isInside(event.target)
     }
 
-    const clickListener = (event: MouseEvent) => {
+    const clickHandler = (event: MouseEvent) => {
       if (!isFromOutside || isInside(event.target)) return
 
       isFromOutside = false
       handlerRef.current()
     }
 
-    const rightClickListener = (event: MouseEvent) => {
+    const rightClickHandler = (event: MouseEvent) => {
       if (!isFromOutside || isInside(event.target)) return
 
       event.preventDefault()
@@ -59,14 +59,14 @@ export function useClickOutside<T extends HTMLElement = HTMLElement>(
       handlerRef.current()
     }
 
-    window.addEventListener('pointerdown', pointerDownListener, true)
-    window.addEventListener('click', clickListener, true)
-    window.addEventListener('contextmenu', rightClickListener, true)
+    window.addEventListener('pointerdown', pointerDownHandler, true)
+    window.addEventListener('click', clickHandler, true)
+    window.addEventListener('contextmenu', rightClickHandler, true)
 
     return () => {
-      window.removeEventListener('pointerdown', pointerDownListener, true)
-      window.removeEventListener('click', clickListener, true)
-      window.removeEventListener('contextmenu', rightClickListener, true)
+      window.removeEventListener('pointerdown', pointerDownHandler, true)
+      window.removeEventListener('click', clickHandler, true)
+      window.removeEventListener('contextmenu', rightClickHandler, true)
     }
   }, [handlerRef, isEnabled])
 }

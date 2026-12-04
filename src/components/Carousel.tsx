@@ -65,6 +65,28 @@ const SWIPE_VELOCITY_WINDOW_MS = 100
  */
 const SWIPE_VELOCITY_THRESHOLD_PX_FRAME = 0.4 * MS_PER_FRAME
 
+type GestureState = 'axis' | 'cross' | 'idle' | 'pending'
+
+type PointerState = {
+  activeId: number | undefined
+  didDrag: boolean
+  gesture: GestureState
+  startAxial: number
+  startPosition: Point.Point
+  startTranslation: number
+}
+
+type Snapshot = {
+  dragSpeed: number
+  itemCount: number
+  maxTranslation: number
+  minTranslation: number
+  orientation: Carousel.Orientation
+  safeIndex: number
+  viewportLength: number
+  shouldTrackExposure: boolean
+}
+
 /**
  * A headless carousel component that displays a list of items and lets the user
  * drag (mouse or touch) to switch between them.
@@ -106,272 +128,12 @@ export function Carousel({
     viewport: Carousel.Viewport,
   })
 
-  const items = Children.toArray(components.content?.props.children)
-  const itemCount = items.length
+  const [exposures, setExposures] = useState<number[] | undefined>()
+  const [isDragging, setIsDragging] = useState(false)
 
-  const {
-    clickHandler,
-    contentRef,
-    exposures,
-    safeIndex,
-    viewportRef,
-    isDragging,
-  } = useGesture({
-    dragSpeed,
-    index,
-    itemCount,
-    orientation,
-    shouldTrackExposure,
-    onIndexChange,
-  })
-
-  useAutoAdvance({
-    index: safeIndex,
-    interval: autoAdvanceInterval,
-    itemCount,
-    isDragging,
-    onIndexChange,
-    onPause: onAutoAdvancePause,
-    onResume: onAutoAdvanceResume,
-  })
-
-  return (
-    <div
-      {...props}
-      ref={ref}
-      role='region'
-      onClick={clickHandler}
-    >
-      <Styled
-        ref={viewportRef}
-        style={styles(FIXED_STYLES.viewport, {
-          ...itemCount > 1 ? {
-            cursor: isDragging ? 'grabbing' : 'grab',
-          } : {},
-          touchAction: itemCount > 1 ? (orientation === 'horizontal' ? 'pan-y' : 'pan-x') : 'auto',
-        })}
-        element={components.viewport ?? <Carousel.Viewport/>}
-      >
-        <Styled
-          ref={contentRef}
-          style={{
-            ...FIXED_STYLES.content,
-            flexDirection: orientation === 'horizontal' ? 'row' : 'column',
-          }}
-          element={components.content ?? <Carousel.Content/>}
-        >
-          {items.map((child, idx) => {
-            const key = (child as any).key ?? idx
-            const exposure = exposures?.[idx]
-            const isActive = idx === safeIndex
-
-            return (
-              <Carousel.ItemContext
-                key={key}
-                value={{ exposure, index: idx, isActive }}
-              >
-                <Styled
-                  style={FIXED_STYLES.itemContainer}
-                  aria-hidden={!isActive}
-                  element={components.item ?? <Carousel.Item/>}
-                >
-                  {child}
-                </Styled>
-              </Carousel.ItemContext>
-            )
-          })}
-        </Styled>
-      </Styled>
-    </div>
-  )
-}
-
-export namespace Carousel {
-  /**
-   * Type describing the orientation of {@link Carousel}.
-   */
-  export type Orientation = 'horizontal' | 'vertical'
-
-  /**
-   * Type describing the props of {@link Carousel}.
-   */
-  export type Props = {
-    /**
-     * Reference to the root element.
-     */
-    ref?: Ref<HTMLDivElement>
-
-    /**
-     * The interval in milliseconds to wait before automatically advancing to
-     * the next item (auto loops).
-     */
-    autoAdvanceInterval?: number
-
-    /**
-     * The drag speed multiplier. Higher values result in faster dragging. The
-     * default value is `1`.
-     */
-    dragSpeed?: number
-
-    /**
-     * Current item index.
-     */
-    index?: number
-
-    /**
-     * Orientation of the carousel.
-     */
-    orientation?: Orientation
-
-    /**
-     * Whether to track item exposure (0-1, 0 meaning the item is fully scrolled
-     * out of view, 1 meaning the item is fully scrolled into view).
-     */
-    shouldTrackExposure?: boolean
-
-    /**
-     * Handler invoked when auto advance pauses. This is invoked only when
-     * {@link autoAdvanceInterval} is greater than 0.
-     */
-    onAutoAdvancePause?: () => void
-
-    /**
-     * Handler invoked when auto advance resumes. This is invoked only when
-     * {@link autoAdvanceInterval} is greater than 0.
-     */
-    onAutoAdvanceResume?: () => void
-
-    /**
-     * Handler invoked when the item index changes.
-     *
-     * @param index The item index.
-     */
-    onIndexChange?: (index: number) => void
-  } & Omit<HTMLAttributes<HTMLDivElement>, 'onClick' | 'onPointerCancel' | 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'role'>
-
-  /**
-   * Type describing the value provided by {@link ItemContext} for each item.
-   */
-  export type ItemContextValue = {
-    exposure: number | undefined
-    index: number
-    isActive: boolean
-  }
-
-  /**
-   * Context providing the current item's `index`, `exposure`, and `isActive`
-   * state to each item in the carousel.
-   */
-  export const ItemContext = createContext<ItemContextValue | undefined>(undefined)
-
-  /**
-   * Component for the viewport of a {@link Carousel}.
-   */
-  export const Viewport = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
-    <div {...props}>{children}</div>
-  )
-
-  /**
-   * Component for the list holding all items inside a {@link Carousel}.
-   */
-  export const Content = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
-    <div {...props}>{children}</div>
-  )
-
-  /**
-   * Component containing each item in a {@link Carousel}.
-   */
-  export const Item = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
-    <div {...props}>{children}</div>
-  )
-
-  /**
-   * Hook for reading the current item's `index`, `exposure`, and `isActive`
-   * state from within a {@link Carousel} item's subtree.
-   *
-   * @throws Error if the hook is called outside of a `Carousel.Content`
-   * subtree.
-   */
-  export function useItem(): ItemContextValue {
-    const ctx = use(ItemContext)
-    if (!ctx) throw Error('[etudes::Carousel] useItem is called outside of a Carousel.Content subtree')
-
-    return ctx
-  }
-}
-
-// #region Styles
-
-const FIXED_STYLES = asStyleDict({
-  content: {
-    alignItems: 'center',
-    display: 'flex',
-    height: '100%',
-    justifyContent: 'flex-start',
-    left: '0',
-    position: 'absolute',
-    top: '0',
-    userSelect: 'none',
-    width: '100%',
-  },
-  itemContainer: {
-    flex: '0 0 auto',
-    height: '100%',
-    overflow: 'hidden',
-    width: '100%',
-  },
-  viewport: {
-    height: '100%',
-    overflow: 'hidden',
-    position: 'relative',
-    width: '100%',
-  },
-})
-
-// #endregion
-
-// #region Hooks
-
-type GestureState = 'axis' | 'cross' | 'idle' | 'pending'
-
-type PointerState = {
-  activeId: number | undefined
-  didDrag: boolean
-  gesture: GestureState
-  startAxial: number
-  startPosition: Point.Point
-  startTranslation: number
-}
-
-type StateSnapshot = {
-  dragSpeed: number
-  itemCount: number
-  maxTranslation: number
-  minTranslation: number
-  orientation: Carousel.Orientation
-  safeIndex: number
-  viewportLength: number
-  shouldTrackExposure: boolean
-}
-
-type UseGestureParams = {
-  dragSpeed: number
-  index: number
-  itemCount: number
-  orientation: Carousel.Orientation
-  shouldTrackExposure: boolean
-  onIndexChange?: (index: number) => void
-}
-
-function useGesture({
-  dragSpeed,
-  index,
-  itemCount,
-  orientation,
-  shouldTrackExposure,
-  onIndexChange,
-}: UseGestureParams) {
   const viewportRef = useRef<HTMLDivElement>(null)
+  const { ref: setSizeRef, size: { height: vh, width: vw } } = useSize<HTMLDivElement>()
+  const setViewportRef = useMergedRef(viewportRef, setSizeRef)
   const contentRef = useRef<HTMLDivElement>(null)
   const translationRef = useRef(0)
   const velocityRef = useRef(0)
@@ -382,38 +144,23 @@ function useGesture({
   const prevViewportLengthRef = useRef(0)
   const onIndexChangeRef = useLatest(onIndexChange)
 
-  const [exposures, setExposures] = useState<number[] | undefined>()
-  const [isDragging, setIsDragging] = useState(false)
-
-  const { ref: setSizeRef, size: { height: vh, width: vw } } = useSize<HTMLDivElement>()
-  const setViewportRef = useMergedRef(viewportRef, setSizeRef)
   const viewportLength = tangential(vw, vh, orientation)
-
+  const items = Children.toArray(components.content?.props.children)
+  const itemCount = items.length
   const clampedIndex = clampIndex(index, itemCount)
   const minTranslation = -viewportLength * Math.max(0, itemCount - 1)
   const maxTranslation = 0
 
-  const snapshotRef = useRef<StateSnapshot>(undefined!)
-
-  useLayoutEffect(() => {
-    snapshotRef.current = {
-      dragSpeed,
-      itemCount,
-      maxTranslation,
-      minTranslation,
-      orientation,
-      safeIndex: clampedIndex,
-      viewportLength,
-      shouldTrackExposure,
-    }
+  const snapshotRef = useRef<Snapshot>({
+    dragSpeed,
+    itemCount,
+    maxTranslation,
+    minTranslation,
+    orientation,
+    safeIndex: clampedIndex,
+    viewportLength,
+    shouldTrackExposure,
   })
-
-  const clickHandler = (event: MouseEvent) => {
-    if (!pointerRef.current.didDrag) return
-
-    event.stopPropagation()
-    pointerRef.current.didDrag = false
-  }
 
   const updateTransform = useCallback(() => {
     const content = contentRef.current
@@ -439,13 +186,6 @@ function useGesture({
     updateTransform()
     updateExposures()
   }, [updateTransform, updateExposures])
-
-  const stopTicking = useCallback(() => {
-    if (!frameIdRef.current) return
-
-    cancelAnimationFrame(frameIdRef.current)
-    frameIdRef.current = 0
-  }, [])
 
   const startTicking = useCallback(() => {
     if (frameIdRef.current) return
@@ -478,6 +218,33 @@ function useGesture({
 
     frameIdRef.current = requestAnimationFrame(tick)
   }, [render])
+
+  const stopTicking = useCallback(() => {
+    if (!frameIdRef.current) return
+
+    cancelAnimationFrame(frameIdRef.current)
+    frameIdRef.current = 0
+  }, [])
+
+  const handleClick = (event: MouseEvent) => {
+    if (!pointerRef.current.didDrag) return
+
+    event.stopPropagation()
+    pointerRef.current.didDrag = false
+  }
+
+  useLayoutEffect(() => {
+    snapshotRef.current = {
+      dragSpeed,
+      itemCount,
+      maxTranslation,
+      minTranslation,
+      orientation,
+      safeIndex: clampedIndex,
+      viewportLength,
+      shouldTrackExposure,
+    }
+  })
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current
@@ -661,15 +428,212 @@ function useGesture({
     updateExposures()
   }, [viewportLength, itemCount, shouldTrackExposure, updateExposures])
 
-  return {
-    clickHandler,
-    contentRef,
-    exposures,
-    safeIndex: clampedIndex,
-    viewportRef: setViewportRef,
+  useAutoAdvance({
+    index: clampedIndex,
+    interval: autoAdvanceInterval,
+    itemCount,
     isDragging,
+    onIndexChange,
+    onPause: onAutoAdvancePause,
+    onResume: onAutoAdvanceResume,
+  })
+
+  return (
+    <div
+      {...props}
+      ref={ref}
+      role='region'
+      onClick={handleClick}
+    >
+      <Styled
+        ref={setViewportRef}
+        style={styles(FIXED_STYLES.viewport, {
+          ...itemCount > 1 ? {
+            cursor: isDragging ? 'grabbing' : 'grab',
+          } : {},
+          touchAction: itemCount > 1 ? (orientation === 'horizontal' ? 'pan-y' : 'pan-x') : 'auto',
+        })}
+        element={components.viewport ?? <Carousel.Viewport/>}
+      >
+        <Styled
+          ref={contentRef}
+          style={{
+            ...FIXED_STYLES.content,
+            flexDirection: orientation === 'horizontal' ? 'row' : 'column',
+          }}
+          element={components.content ?? <Carousel.Content/>}
+        >
+          {items.map((child, idx) => {
+            const key = (child as any).key ?? idx
+            const exposure = exposures?.[idx]
+            const isActive = idx === clampedIndex
+
+            return (
+              <Carousel.ItemContext
+                key={key}
+                value={{ exposure, index: idx, isActive }}
+              >
+                <Styled
+                  style={FIXED_STYLES.itemContainer}
+                  aria-hidden={!isActive}
+                  element={components.item ?? <Carousel.Item/>}
+                >
+                  {child}
+                </Styled>
+              </Carousel.ItemContext>
+            )
+          })}
+        </Styled>
+      </Styled>
+    </div>
+  )
+}
+
+export namespace Carousel {
+  /**
+   * Type describing the orientation of {@link Carousel}.
+   */
+  export type Orientation = 'horizontal' | 'vertical'
+
+  /**
+   * Type describing the props of {@link Carousel}.
+   */
+  export type Props = {
+    /**
+     * Reference to the root element.
+     */
+    ref?: Ref<HTMLDivElement>
+
+    /**
+     * The interval in milliseconds to wait before automatically advancing to
+     * the next item (auto loops).
+     */
+    autoAdvanceInterval?: number
+
+    /**
+     * The drag speed multiplier. Higher values result in faster dragging. The
+     * default value is `1`.
+     */
+    dragSpeed?: number
+
+    /**
+     * Current item index.
+     */
+    index?: number
+
+    /**
+     * Orientation of the carousel.
+     */
+    orientation?: Orientation
+
+    /**
+     * Whether to track item exposure (0-1, 0 meaning the item is fully scrolled
+     * out of view, 1 meaning the item is fully scrolled into view).
+     */
+    shouldTrackExposure?: boolean
+
+    /**
+     * Handler invoked when auto advance pauses. This is invoked only when
+     * {@link autoAdvanceInterval} is greater than 0.
+     */
+    onAutoAdvancePause?: () => void
+
+    /**
+     * Handler invoked when auto advance resumes. This is invoked only when
+     * {@link autoAdvanceInterval} is greater than 0.
+     */
+    onAutoAdvanceResume?: () => void
+
+    /**
+     * Handler invoked when the item index changes.
+     *
+     * @param index The item index.
+     */
+    onIndexChange?: (index: number) => void
+  } & Omit<HTMLAttributes<HTMLDivElement>, 'onClick' | 'onPointerCancel' | 'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'role'>
+
+  /**
+   * Type describing the value provided by {@link ItemContext} for each item.
+   */
+  export type ItemContextValue = {
+    exposure: number | undefined
+    index: number
+    isActive: boolean
+  }
+
+  /**
+   * Context providing the current item's `index`, `exposure`, and `isActive`
+   * state to each item in the carousel.
+   */
+  export const ItemContext = createContext<ItemContextValue | undefined>(undefined)
+
+  /**
+   * Component for the viewport of a {@link Carousel}.
+   */
+  export const Viewport = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
+    <div {...props}>{children}</div>
+  )
+
+  /**
+   * Component for the list holding all items inside a {@link Carousel}.
+   */
+  export const Content = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
+    <div {...props}>{children}</div>
+  )
+
+  /**
+   * Component containing each item in a {@link Carousel}.
+   */
+  export const Item = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
+    <div {...props}>{children}</div>
+  )
+
+  /**
+   * Hook for reading the current item's `index`, `exposure`, and `isActive`
+   * state from within a {@link Carousel} item's subtree.
+   *
+   * @throws Error if the hook is called outside of a `Carousel.Content`
+   * subtree.
+   */
+  export function useItem(): ItemContextValue {
+    const ctx = use(ItemContext)
+    if (!ctx) throw Error('[etudes::Carousel] useItem is called outside of a Carousel.Content subtree')
+
+    return ctx
   }
 }
+
+// #region Styles
+
+const FIXED_STYLES = asStyleDict({
+  content: {
+    alignItems: 'center',
+    display: 'flex',
+    height: '100%',
+    justifyContent: 'flex-start',
+    left: '0',
+    position: 'absolute',
+    top: '0',
+    userSelect: 'none',
+    width: '100%',
+  },
+  itemContainer: {
+    flex: '0 0 auto',
+    height: '100%',
+    overflow: 'hidden',
+    width: '100%',
+  },
+  viewport: {
+    height: '100%',
+    overflow: 'hidden',
+    position: 'relative',
+    width: '100%',
+  },
+})
+
+// #endregion
+
+// #region Hooks
 
 type UseAutoAdvanceParams = {
   index: number
