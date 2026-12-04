@@ -31,7 +31,7 @@ export function Toggle({
     track: Toggle.Track,
   })
 
-  const { ref: knobRef, size: knobSize } = useSize<HTMLSpanElement>()
+  const { ref: setSizeRef, size: knobSize } = useSize<HTMLSpanElement>()
 
   const fixedClassNames = getFixedClassNames({ isOn })
   const fixedStyles = getFixedStyles({ knobSize, orientation, isInverted, isOn })
@@ -63,7 +63,7 @@ export function Toggle({
         >
           <Styled
             className={fixedClassNames.knob}
-            ref={knobRef}
+            ref={setSizeRef}
             style={fixedStyles.knob}
             element={components.knob ?? <Toggle.Knob/>}
           />

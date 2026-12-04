@@ -27,7 +27,7 @@ import { Slot } from './Slot.js'
 export function WithTooltip({
   className = '',
   style,
-  alignment: externalAlignment,
+  alignment,
   arrowHeight = 6,
   arrowWidth = 12,
   children,
@@ -69,11 +69,11 @@ export function WithTooltip({
 
     const arrowSize = Size.make(arrowWidth, arrowHeight)
     const dialogSize = Size.divide(measureIntrinsicSize(dialog, maxWidth), Size.make(scale, scale))
-    const alignment = externalAlignment ?? computeAlignment(clientRect, viewportRect)
+    const resolvedAlignment = alignment ?? computeAlignment(clientRect, viewportRect)
 
-    setStyles(styles(style, makeDynamicDialogStyle(alignment, dialogSize, arrowSize, gap, anchorRect)), { target: dialog })
-    setStyles(makeDynamicArrowStyle(alignment, dialogSize, arrowSize, anchorRect), { target: arrow })
-  }, [externalAlignment, maxWidth, style, arrowHeight, arrowWidth, gap])
+    setStyles(styles(style, makeDynamicDialogStyle(resolvedAlignment, dialogSize, arrowSize, gap, anchorRect)), { target: dialog })
+    setStyles(makeDynamicArrowStyle(resolvedAlignment, dialogSize, arrowSize, anchorRect), { target: arrow })
+  }, [alignment, maxWidth, style, arrowHeight, arrowWidth, gap])
 
   const hideTooltip = useCallback(() => {
     const dialog = dialogRef.current
@@ -127,13 +127,13 @@ export function WithTooltip({
     applyStyle()
   }, [applyStyle, hideTooltip])
 
-  const pointerEnterHandler = useCallback((event: PointerEvent) => {
+  const handlePointerEnter = useCallback((event: PointerEvent) => {
     if (event.pointerType === 'touch' && !isTouchEnabled) return
 
     showTooltip()
   }, [isTouchEnabled, showTooltip])
 
-  const pointerLeaveHandler = useCallback((event: PointerEvent) => {
+  const handlePointerLeave = useCallback((event: PointerEvent) => {
     // For touch, `pointerleave` fires as soon as the finger lifts, so a tooltip
     // opened by touch is instead dismissed by pressing outside of the target.
     if (event.pointerType === 'touch') return
@@ -166,8 +166,8 @@ export function WithTooltip({
     return (
       <Slot
         ref={targetRef}
-        onPointerEnter={pointerEnterHandler}
-        onPointerLeave={pointerLeaveHandler}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
       >
         {children}
       </Slot>
@@ -176,8 +176,8 @@ export function WithTooltip({
     return (
       <div
         ref={targetRef as RefObject<HTMLDivElement>}
-        onPointerEnter={pointerEnterHandler}
-        onPointerLeave={pointerLeaveHandler}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
       >
         {children}
       </div>

@@ -5,12 +5,9 @@ import { Fragment, type ReactNode } from 'react'
  */
 export function Each<T>({
   children,
-  in: array,
+  in: array = [],
   render,
 }: Readonly<Each.Props<T>>) {
-  if (array === undefined || array === null) return <></>
-  if (!(array instanceof Array)) throw TypeError(`Provided list <${array}> is not an array`)
-
   return (
     <>
       {array.map((v, i) => (

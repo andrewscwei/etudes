@@ -27,13 +27,13 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
   ref,
   style,
   children,
-  expandedSectionIndices: externalExpandedSectionIndices,
+  expandedSectionIndices,
   HeaderComponent,
   ItemComponent,
   orientation = 'vertical',
   sectionPadding = 0,
   sections,
-  selection: externalSelection,
+  selection,
   selectionMode = 'single',
   shouldAutoCollapse = false,
   onActivateAt,
@@ -53,13 +53,57 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
     section: Accordion.Section,
   })
 
-  const unnormalizedSelection = sanitizeSelection(externalSelection ?? {}, sections)
-  const selection = normalizeSelection(unnormalizedSelection, selectionMode)
-  const expandedSectionIndices = sanitizeExpandedSectionIndices(externalExpandedSectionIndices ?? [], sections)
-  const fixedStyles = getFixedStyles({ orientation })
-  const [headerRefs, setHeaderRefAt] = useRefList<HTMLDivElement>()
   const [headerSizes, setHeaderSizes] = useState<Size.Size[]>([])
+
+  const [headerRefs, setHeaderRefAt] = useRefList<HTMLDivElement>()
+
+  const unnormalizedSelection = sanitizeSelection(selection ?? {}, sections)
+  const normalizedSelection = normalizeSelection(unnormalizedSelection, selectionMode)
   const numSections = sections.length
+
+  const isSectionExpandedAt = (idx: number) => {
+    return sanitizedExpandedSectionIndices.indexOf(idx) >= 0
+  }
+
+  const toggleSectionAt = (idx: number) => {
+    let transform: (val: number[]) => number[]
+
+    if (isSectionExpandedAt(idx)) {
+      transform = val => val.filter(t => t !== idx)
+    } else if (shouldAutoCollapse) {
+      transform = _ => [idx]
+    } else {
+      transform = val => [...val.filter(t => t !== idx), idx]
+    }
+
+    handleExpandedSectionsChange(sanitizedExpandedSectionIndices, transform(sanitizedExpandedSectionIndices))
+  }
+
+  const handleSectionSelectionChange = (idx: number, sel: Collection.Selection) => {
+    const newValue = selectionMode === 'single' && sel.length > 0
+      ? { [idx]: sel }
+      : { ...normalizedSelection, [idx]: sel }
+
+    handleSelectionChange(normalizedSelection, newValue)
+  }
+
+  const handleExpandedSectionsChange = (oldVal: number[] | undefined, newVal: number[]) => {
+    if (isDeepEqual(oldVal, newVal)) return
+
+    const collapsed = oldVal?.filter(t => newVal.indexOf(t) === -1) ?? []
+    const expanded = newVal.filter(t => oldVal?.indexOf(t) === -1)
+
+    collapsed.forEach(t => onCollapseSectionAt?.(t))
+    expanded.forEach(t => onExpandSectionAt?.(t))
+
+    onExpandedSectionsChange?.(newVal)
+  }
+
+  const handleSelectionChange = (oldVal: Accordion.Selection | undefined, newVal: Accordion.Selection) => {
+    if (isDeepEqual(oldVal, newVal)) return
+
+    onSelectionChange?.(newVal)
+  }
 
   useLayoutEffect(() => {
     const elements = headerRefs.current.slice(0, numSections)
@@ -77,53 +121,14 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
     }
   }, [headerRefs, numSections])
 
-  const isSectionExpandedAt = (sectionIndex: number) => expandedSectionIndices.indexOf(sectionIndex) >= 0
-
-  const toggleSectionAt = (sectionIndex: number) => {
-    let transform: (val: number[]) => number[]
-
-    if (isSectionExpandedAt(sectionIndex)) {
-      transform = val => val.filter(t => t !== sectionIndex)
-    } else if (shouldAutoCollapse) {
-      transform = _ => [sectionIndex]
-    } else {
-      transform = val => [...val.filter(t => t !== sectionIndex), sectionIndex]
-    }
-
-    handleExpandedSectionsChange(expandedSectionIndices, transform(expandedSectionIndices))
-  }
-
-  const handleSectionSelectionChange = (sectionIndex: number, sectionSelection: Collection.Selection) => {
-    const newValue = selectionMode === 'single' && sectionSelection.length > 0
-      ? { [sectionIndex]: sectionSelection }
-      : { ...selection, [sectionIndex]: sectionSelection }
-
-    handleSelectionChange(selection, newValue)
-  }
-
-  const handleExpandedSectionsChange = (oldValue: number[] | undefined, newValue: number[]) => {
-    if (isDeepEqual(oldValue, newValue)) return
-
-    const collapsed = oldValue?.filter(t => newValue.indexOf(t) === -1) ?? []
-    const expanded = newValue.filter(t => oldValue?.indexOf(t) === -1)
-
-    collapsed.forEach(t => onCollapseSectionAt?.(t))
-    expanded.forEach(t => onExpandSectionAt?.(t))
-
-    onExpandedSectionsChange?.(newValue)
-  }
-
-  const handleSelectionChange = (oldValue: Accordion.Selection | undefined, newValue: Accordion.Selection) => {
-    if (isDeepEqual(oldValue, newValue)) return
-
-    onSelectionChange?.(newValue)
-  }
-
   useEffect(() => {
-    if (isDeepEqual(unnormalizedSelection, selection)) return
+    if (isDeepEqual(unnormalizedSelection, normalizedSelection)) return
 
-    onSelectionChange?.(selection)
-  }, [selection, unnormalizedSelection, onSelectionChange])
+    onSelectionChange?.(normalizedSelection)
+  }, [normalizedSelection, unnormalizedSelection, onSelectionChange])
+
+  const sanitizedExpandedSectionIndices = sanitizeExpandedSectionIndices(expandedSectionIndices ?? [], sections)
+  const fixedStyles = getFixedStyles({ orientation })
 
   return (
     <div
@@ -223,7 +228,7 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
                   layout={layout}
                   numSegments={numSegments}
                   orientation={orientation}
-                  selection={selection[sectionIndex] ?? []}
+                  selection={normalizedSelection[sectionIndex] ?? []}
                   selectionMode={selectionMode}
                   isSelectionTogglable={isSelectionTogglable}
                   onActivateAt={itemIndex => onActivateAt?.(itemIndex, sectionIndex)}

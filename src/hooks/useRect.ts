@@ -37,10 +37,10 @@ export function useRect<T extends HTMLElement = HTMLElement>(): UseRectOutput<T>
     setRect(prev => Rect.isEqual(prev, newRect) ? prev : newRect)
   }, [])
 
-  const sizeObserverRef = useSizeObserver<T>(measure)
-  const intersectionObserverRef = useIntersectionObserver<T>(measure)
+  const setSizeObserverRef = useSizeObserver<T>(measure)
+  const setIntersectionObserverRef = useIntersectionObserver<T>(measure)
 
-  const viewportRef = useCallback((element: null | T) => {
+  const setViewportResizeRef = useCallback((element: null | T) => {
     if (!element) return
 
     const listener = () => measure(element)
@@ -53,7 +53,7 @@ export function useRect<T extends HTMLElement = HTMLElement>(): UseRectOutput<T>
     }
   }, [measure])
 
-  const ref = useMergedRef(sizeObserverRef, intersectionObserverRef, viewportRef)
+  const ref = useMergedRef(setSizeObserverRef, setIntersectionObserverRef, setViewportResizeRef)
 
   return { ref, rect }
 }

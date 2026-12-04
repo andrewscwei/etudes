@@ -49,14 +49,14 @@ export function useImageLoader(
     onLoadStart,
   }: UseImageLoaderOptions = {},
 ) {
+  const imageRef = useRef<HTMLImageElement>(undefined)
+  const onLoadStartRef = useLatest(onLoadStart)
+  const onLoadRef = useLatest(onLoad)
+  const onErrorRef = useLatest(onError)
+
   const fallbackSrc = typeof source === 'string' ? source : source?.[0]
   const imageSource = typeof source === 'string' ? undefined : source?.[1]
   const resolvedImageSource = imageSource ? ImageSource.asProps(imageSource) : undefined
-
-  const imageRef = useRef<HTMLImageElement>(undefined)
-  const loadStartHandlerRef = useLatest(onLoadStart)
-  const loadCompleteHandlerRef = useLatest(onLoad)
-  const loadErrorHandlerRef = useLatest(onError)
 
   useLayoutEffect(() => {
     let cancelled = false
@@ -65,21 +65,21 @@ export function useImageLoader(
       if (cancelled) return
 
       const element = event.currentTarget as HTMLImageElement
-      loadCompleteHandlerRef.current?.(element)
+      onLoadRef.current?.(element)
     }
 
     const errorListener = (event: Event) => {
       if (cancelled) return
 
       const element = event.currentTarget as HTMLImageElement
-      loadErrorHandlerRef.current?.(element)
+      onErrorRef.current?.(element)
     }
 
     const image = new Image()
     image.addEventListener('load', loadListener)
     image.addEventListener('error', errorListener)
 
-    loadStartHandlerRef.current?.(image)
+    onLoadStartRef.current?.(image)
 
     if (resolvedImageSource?.srcSet) image.srcset = resolvedImageSource.srcSet
     if (resolvedImageSource?.sizes) image.sizes = resolvedImageSource.sizes
@@ -96,5 +96,5 @@ export function useImageLoader(
       image.removeEventListener('error', errorListener)
       imageRef.current = undefined
     }
-  }, [fallbackSrc, loadCompleteHandlerRef, loadErrorHandlerRef, loadStartHandlerRef, resolvedImageSource?.srcSet, resolvedImageSource?.sizes])
+  }, [fallbackSrc, onLoadRef, onErrorRef, onLoadStartRef, resolvedImageSource?.srcSet, resolvedImageSource?.sizes])
 }

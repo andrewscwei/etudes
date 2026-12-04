@@ -41,17 +41,18 @@ export function PageIndicator({
 
   const [prevFirstVisibleIndex, setPrevFirstVisibleIndex] = useState(0)
 
-  if (count <= 0) return undefined
-
   const numVisible = Math.min(count, maxVisible ?? count)
   const firstVisibleIndex = resolveFirstVisibleIndex(prevFirstVisibleIndex, index, count, numVisible)
-  const isHorizontal = orientation === 'horizontal'
-  const buttonWidth = indicatorWidth + gap
-  const buttonHeight = indicatorHeight + gap
 
   if (firstVisibleIndex !== prevFirstVisibleIndex) {
     setPrevFirstVisibleIndex(firstVisibleIndex)
   }
+
+  if (count <= 0) return undefined
+
+  const isHorizontal = orientation === 'horizontal'
+  const buttonWidth = indicatorWidth + gap
+  const buttonHeight = indicatorHeight + gap
 
   return (
     <div

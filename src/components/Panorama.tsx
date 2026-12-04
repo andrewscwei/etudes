@@ -27,40 +27,11 @@ export function Panorama({
   ...props
 }: Panorama.Props) {
   const bodyRef = useRef<HTMLDivElement>(null)
-  const { ref: bodySizeRef, size: bodySize } = useSize<HTMLDivElement>()
-
-  const imageSize = useImageSize(src, {
-    onError: onLoadImageError,
-    onLoad: element => {
-      onLoadImageComplete?.()
-      onImageSizeChange?.(Size.make(element.width, element.height))
-    },
-    onLoadStart: onLoadImageStart,
-  })
-
   const isDraggingRef = useRef(false)
   const displacementRef = useRef(0)
+  const { ref: setSizeRef, size: bodySize } = useSize()
 
-  const withDraggedValue = useCallback((displacement: number, dx: number): number => {
-    return displacement - dx * speed
-  }, [speed])
-
-  const applyDisplacement = useCallback((value: number) => {
-    if (!bodyRef.current) return
-
-    bodyRef.current.style.backgroundPositionX = `${-value}px`
-  }, [])
-
-  useLayoutEffect(() => {
-    if (isDraggingRef.current || !imageSize) return
-
-    const newDisplacement = mapAngleToDisplacement(angle, imageSize, bodySize, zeroAnchor)
-
-    displacementRef.current = newDisplacement
-    applyDisplacement(newDisplacement)
-  }, [imageSize, bodySize, angle, zeroAnchor, applyDisplacement])
-
-  const bodyDragRef = useDrag({
+  const setDragRef = useDrag({
     onDragEnd: () => {
       isDraggingRef.current = false
       onDragEnd?.()
@@ -84,7 +55,35 @@ export function Panorama({
     },
   })
 
-  const mergedBodyRef = useMergedRef(bodyRef, bodySizeRef, bodyDragRef)
+  const setBodyRef = useMergedRef(bodyRef, setSizeRef, setDragRef)
+
+  const imageSize = useImageSize(src, {
+    onError: onLoadImageError,
+    onLoad: element => {
+      onLoadImageComplete?.()
+      onImageSizeChange?.(Size.make(element.width, element.height))
+    },
+    onLoadStart: onLoadImageStart,
+  })
+
+  const withDraggedValue = useCallback((displacement: number, dx: number): number => {
+    return displacement - dx * speed
+  }, [speed])
+
+  const applyDisplacement = useCallback((value: number) => {
+    if (!bodyRef.current) return
+
+    bodyRef.current.style.backgroundPositionX = `${-value}px`
+  }, [])
+
+  useLayoutEffect(() => {
+    if (isDraggingRef.current || !imageSize) return
+
+    const newDisplacement = mapAngleToDisplacement(angle, imageSize, bodySize, zeroAnchor)
+
+    displacementRef.current = newDisplacement
+    applyDisplacement(newDisplacement)
+  }, [imageSize, bodySize, angle, zeroAnchor, applyDisplacement])
 
   return (
     <div
@@ -94,7 +93,7 @@ export function Panorama({
       role='slider'
     >
       <div
-        ref={mergedBodyRef}
+        ref={setBodyRef}
         style={{
           ...FIXED_STYLES.body,
           backgroundImage: `url(${src})`,

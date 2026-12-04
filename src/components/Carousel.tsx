@@ -136,7 +136,12 @@ export function Carousel({
   })
 
   return (
-    <div {...props} ref={ref} role='region' onClick={clickHandler}>
+    <div
+      {...props}
+      ref={ref}
+      role='region'
+      onClick={clickHandler}
+    >
       <Styled
         ref={viewportRef}
         style={styles(FIXED_STYLES.viewport, {
@@ -349,7 +354,7 @@ type StateSnapshot = {
   shouldTrackExposure: boolean
 }
 
-type UseDragParams = {
+type UseGestureParams = {
   dragSpeed: number
   index: number
   itemCount: number
@@ -365,7 +370,7 @@ function useGesture({
   orientation,
   shouldTrackExposure,
   onIndexChange,
-}: UseDragParams) {
+}: UseGestureParams) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const translationRef = useRef(0)
@@ -375,13 +380,13 @@ function useGesture({
   const swipeTrackerRef = useRef(createSwipeTracker(SWIPE_VELOCITY_WINDOW_MS))
   const pointerRef = useRef<PointerState>({ activeId: undefined, didDrag: false, gesture: 'idle', startAxial: 0, startPosition: Point.zero, startTranslation: 0 })
   const prevViewportLengthRef = useRef(0)
-  const indexChangeHandlerRef = useLatest(onIndexChange)
+  const onIndexChangeRef = useLatest(onIndexChange)
 
   const [exposures, setExposures] = useState<number[] | undefined>()
   const [isDragging, setIsDragging] = useState(false)
 
-  const { ref: viewportSizeRef, size: { height: vh, width: vw } } = useSize<HTMLDivElement>()
-  const mergedViewportRef = useMergedRef(viewportRef, viewportSizeRef)
+  const { ref: setSizeRef, size: { height: vh, width: vw } } = useSize<HTMLDivElement>()
+  const setViewportRef = useMergedRef(viewportRef, setSizeRef)
   const viewportLength = tangential(vw, vh, orientation)
 
   const clampedIndex = clampIndex(index, itemCount)
@@ -590,7 +595,7 @@ function useGesture({
       setIsDragging(false)
 
       if (newIndex !== snap.safeIndex) {
-        indexChangeHandlerRef.current?.(newIndex)
+        onIndexChangeRef.current?.(newIndex)
       }
     }
 
@@ -626,7 +631,7 @@ function useGesture({
       pointerState.activeId = undefined
       pointerState.gesture = 'idle'
     }
-  }, [indexChangeHandlerRef, render, startTicking, stopTicking])
+  }, [onIndexChangeRef, render, startTicking, stopTicking])
 
   useLayoutEffect(() => {
     if (isDragging) return
@@ -661,7 +666,7 @@ function useGesture({
     contentRef,
     exposures,
     safeIndex: clampedIndex,
-    viewportRef: mergedViewportRef,
+    viewportRef: setViewportRef,
     isDragging,
   }
 }
@@ -685,29 +690,30 @@ function useAutoAdvance({
   onPause,
   onResume,
 }: UseAutoAdvanceParams) {
-  const indexChangeHandlerRef = useLatest(onIndexChange)
-  const pauseHandlerRef = useLatest(onPause)
-  const resumeHandlerRef = useLatest(onResume)
+  const onIndexChangeRef = useLatest(onIndexChange)
+  const onPauseRef = useLatest(onPause)
+  const onResumeRef = useLatest(onResume)
+
   const wasDragging = usePrevious(isDragging, isDragging)
+
+  const { start: restartAutoAdvance } = useInterval(interval, () => {
+    if (itemCount <= 1) return
+
+    onIndexChangeRef.current?.((index + 1) % itemCount)
+  }, {
+    isEnabled: !isDragging,
+  })
 
   useEffect(() => {
     if (interval <= 0) return
     if (wasDragging === isDragging) return
 
     if (isDragging) {
-      pauseHandlerRef.current?.()
+      onPauseRef.current?.()
     } else {
-      resumeHandlerRef.current?.()
+      onResumeRef.current?.()
     }
-  }, [isDragging, interval, pauseHandlerRef, resumeHandlerRef, wasDragging])
-
-  const { start: restartAutoAdvance } = useInterval(interval, () => {
-    if (itemCount <= 1) return
-
-    indexChangeHandlerRef.current?.((index + 1) % itemCount)
-  }, {
-    isEnabled: !isDragging,
-  })
+  }, [isDragging, interval, onPauseRef, onResumeRef, wasDragging])
 
   useEffect(() => {
     if (interval > 0) restartAutoAdvance()

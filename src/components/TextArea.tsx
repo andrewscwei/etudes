@@ -12,7 +12,7 @@ export function TextArea({
   ...props
 }: TextArea.Props) {
   const rootRef = useRef<HTMLTextAreaElement>(null)
-  const mergedRef = useMergedRef(ref, rootRef)
+  const setRootRef = useMergedRef(ref, rootRef)
 
   useEffect(() => {
     if (!autoFocus) return
@@ -32,7 +32,7 @@ export function TextArea({
   return (
     <textarea
       {...props}
-      ref={mergedRef}
+      ref={setRootRef}
       onChange={event => onChange(event.target.value)}
     />
   )

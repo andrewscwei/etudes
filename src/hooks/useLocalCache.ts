@@ -13,7 +13,5 @@ import { createLocalCache, type LocalCache } from '../utils/createLocalCache.js'
 export function useLocalCache(
   defaultTTL?: number,
 ): LocalCache {
-  const cache = useMemo(() => createLocalCache({ defaultTTL }), [defaultTTL])
-
-  return cache
+  return useMemo(() => createLocalCache({ defaultTTL }), [defaultTTL])
 }

@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { type HTMLAttributes, type Ref, useCallback, useState } from 'react'
+import { type HTMLAttributes, type Ref, useCallback, useMemo, useState } from 'react'
 import { Rect, type Size } from 'spase'
 
 import { useRect } from '../hooks/useRect.js'
@@ -46,29 +46,27 @@ export function PanoramaSlider({
     track: PanoramaSlider.Track,
   })
 
-  const { ref: panoramaRef, rect: panoramaRect } = useRect<HTMLDivElement>()
-
   const [imageSize, setImageSize] = useState<Size.Size | undefined>()
   const [isDragging, setIsDragging] = useState(false)
+
+  const { ref: setRectRef, rect: panoramaRect } = useRect()
 
   const aspectRatio = imageSize && imageSize.height !== 0 ? imageSize.width / imageSize.height : 0
   const reticleDeg = Math.min(360, Math.max(0, fov ?? (viewportSize ? viewportSize.width / (viewportSize.height * aspectRatio) * 360 : 0)))
   const reticleWidth = panoramaRect.width * (reticleDeg / 360)
 
-  const getAdjustedZeroAnchor = useCallback(() => {
+  const adjustedZeroAnchor = useMemo(() => {
     if (panoramaRect.width <= 0) return zeroAnchor
 
     return ((panoramaRect.width - reticleWidth) * 0.5 + zeroAnchor * reticleWidth) / panoramaRect.width
   }, [panoramaRect.width, reticleWidth, zeroAnchor])
 
-  const adjustedZeroAnchor = getAdjustedZeroAnchor()
-
-  const dragStartHandler = useCallback(() => {
+  const handleDragStart = useCallback(() => {
     setIsDragging(true)
     onDragStart?.()
   }, [onDragStart])
 
-  const dragEndHandler = useCallback(() => {
+  const handleDragEnd = useCallback(() => {
     setIsDragging(false)
     onDragEnd?.()
   }, [onDragEnd])
@@ -83,15 +81,15 @@ export function PanoramaSlider({
       style={styles(style, fixedStyles.root)}
     >
       <Panorama
-        ref={panoramaRef}
+        ref={setRectRef}
         style={fixedStyles.panorama}
         angle={angle}
         speed={speed}
         src={src}
         zeroAnchor={adjustedZeroAnchor}
         onAngleChange={onAngleChange}
-        onDragEnd={dragEndHandler}
-        onDragStart={dragStartHandler}
+        onDragEnd={handleDragEnd}
+        onDragStart={handleDragStart}
         onImageSizeChange={setImageSize}
         onLoadImageComplete={onLoadImageComplete}
         onLoadImageError={onLoadImageError}

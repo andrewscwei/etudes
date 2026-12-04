@@ -38,8 +38,36 @@ export function Video({
   ...props
 }: Video.Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const mergedRef = useMergedRef(ref, videoRef)
-  const fullscreenChangeHandlerRef = useLatest(onFullscreenChange)
+  const setVideoRef = useMergedRef(ref, videoRef)
+  const onFullscreenChangeRef = useLatest(onFullscreenChange)
+
+  const handleCanPlay: ReactEventHandler<HTMLVideoElement> = event => {
+    const el = event.currentTarget
+
+    if (autoPlay && el.paused) {
+      el.play()
+    }
+
+    onCanPlay?.()
+  }
+
+  const handlePlay: ReactEventHandler<HTMLVideoElement> = _ => {
+    onPlay?.()
+  }
+
+  const handlePause: ReactEventHandler<HTMLVideoElement> = _ => {
+    onPause?.()
+  }
+
+  const handleEnd: ReactEventHandler<HTMLVideoElement> = _ => {
+    onEnd?.()
+  }
+
+  const handleTimeUpdate: ReactEventHandler<HTMLVideoElement> = event => {
+    const el = event.currentTarget
+
+    onTimeUpdate?.(el.currentTime, el.duration)
+  }
 
   useVideoMetadataLoader(source, {
     onError: onLoadMetadataError,
@@ -71,7 +99,7 @@ export function Video({
       const isFullscreen: boolean | undefined = (window.document as any).fullScreen || (window.document as any).mozFullScreen || (window.document as any).webkitIsFullScreen
       if (isFullscreen === undefined) return
 
-      fullscreenChangeHandlerRef.current?.(isFullscreen)
+      onFullscreenChangeRef.current?.(isFullscreen)
     }
 
     video.addEventListener('webkitfullscreenchange', listener)
@@ -86,56 +114,28 @@ export function Video({
       video.removeEventListener('mozfullscreenchange', listener)
       video.removeEventListener('fullscreenchange', listener)
     }
-  }, [fullscreenChangeHandlerRef, source])
+  }, [onFullscreenChangeRef, source])
 
   useEffect(() => {
     if (!videoRef.current) return
     videoRef.current.muted = isMuted
   }, [isMuted])
 
-  const canPlayHandler: ReactEventHandler<HTMLVideoElement> = event => {
-    const el = event.currentTarget
-
-    if (autoPlay && el.paused) {
-      el.play()
-    }
-
-    onCanPlay?.()
-  }
-
-  const playHandler: ReactEventHandler<HTMLVideoElement> = _ => {
-    onPlay?.()
-  }
-
-  const pauseHandler: ReactEventHandler<HTMLVideoElement> = _ => {
-    onPause?.()
-  }
-
-  const endHandler: ReactEventHandler<HTMLVideoElement> = _ => {
-    onEnd?.()
-  }
-
-  const timeUpdateHandler: ReactEventHandler<HTMLVideoElement> = event => {
-    const el = event.currentTarget
-
-    onTimeUpdate?.(el.currentTime, el.duration)
-  }
-
   return (
     <video
       {...props}
-      ref={mergedRef}
+      ref={setVideoRef}
       autoPlay={autoPlay}
       controls={hasControls}
       loop={autoLoop}
       muted={isMuted}
       playsInline={playsInline}
       poster={poster}
-      onCanPlay={canPlayHandler}
-      onEnded={endHandler}
-      onPause={pauseHandler}
-      onPlay={playHandler}
-      onTimeUpdate={timeUpdateHandler}
+      onCanPlay={handleCanPlay}
+      onEnded={handleEnd}
+      onPause={handlePause}
+      onPlay={handlePlay}
+      onTimeUpdate={handleTimeUpdate}
     >
       <source src={source}/>
     </video>

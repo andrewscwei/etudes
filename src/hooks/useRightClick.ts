@@ -50,21 +50,6 @@ export function useRightClick<T extends HTMLElement = HTMLElement>(
 ): RefCallback<T> | void {
   const actionRef = useLatest(action)
 
-  useEffect(() => {
-    if (!isEnabled || target !== 'window') return
-
-    const listener = (e: MouseEvent) => {
-      e.preventDefault()
-      actionRef.current?.()
-    }
-
-    window.addEventListener('contextmenu', listener)
-
-    return () => {
-      window.removeEventListener('contextmenu', listener)
-    }
-  }, [actionRef, isEnabled, target])
-
   const elementRef = useCallback((element: null | T) => {
     if (!element || !isEnabled || target !== 'element') return
 
@@ -81,5 +66,22 @@ export function useRightClick<T extends HTMLElement = HTMLElement>(
     }
   }, [actionRef, isEnabled, target])
 
-  if (target === 'element') return elementRef
+  useEffect(() => {
+    if (!isEnabled || target !== 'window') return
+
+    const listener = (e: MouseEvent) => {
+      e.preventDefault()
+      actionRef.current?.()
+    }
+
+    window.addEventListener('contextmenu', listener)
+
+    return () => {
+      window.removeEventListener('contextmenu', listener)
+    }
+  }, [actionRef, isEnabled, target])
+
+  if (target === 'element') {
+    return elementRef
+  }
 }

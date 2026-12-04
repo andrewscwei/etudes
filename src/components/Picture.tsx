@@ -18,7 +18,10 @@ export function Picture({
   const sources = typeof source === 'string' ? [] : (source?.slice(1) ?? []) as ImageSource[]
 
   return (
-    <picture {...props} ref={ref}>
+    <picture
+      {...props}
+      ref={ref}
+    >
       {sources.map((s, idx) => (
         <source key={idx} {...ImageSource.asProps(s)}/>
       ))}

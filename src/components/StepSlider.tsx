@@ -56,7 +56,7 @@ export function StepSlider({
   })
 
   const rootRef = useRef<HTMLDivElement>(null)
-  const mergedRef = useMergedRef(ref, rootRef)
+  const setRootRef = useMergedRef(ref, rootRef)
   const knobContainerRef = useRef<HTMLButtonElement>(null)
   const startTrackRef = useRef<HTMLDivElement>(null)
   const endTrackRef = useRef<HTMLDivElement>(null)
@@ -64,7 +64,60 @@ export function StepSlider({
   const indexRef = useRef(index)
   const isDraggingRef = useRef(false)
 
-  const { ref: bodyRef, rect: bodyRect } = useRect<HTMLDivElement>()
+  const { ref: setRectRef, rect: bodyRect } = useRect<HTMLDivElement>()
+
+  const setDragRef = useDrag({
+    onDragEnd: () => {
+      suppressTransitions(false)
+
+      isDraggingRef.current = false
+      rootRef.current?.classList.remove('dragging')
+      knobContainerRef.current?.classList.remove('dragging')
+
+      const nearestIndex = getNearestIndexByPosition(positionRef.current, steps)
+      const nearestPosition = getPositionAt(nearestIndex, steps)
+      positionRef.current = nearestPosition
+      indexRef.current = nearestIndex
+
+      applyPosition(nearestPosition)
+
+      onPositionChange?.(nearestPosition, false)
+      onIndexChange?.(nearestIndex, false)
+      onDragEnd?.()
+    },
+    onDragMove: ({ x, y }) => {
+      const newPosition = withDraggedValue(positionRef.current, x, y)
+      const hasChanged = newPosition !== positionRef.current
+
+      if (hasChanged) {
+        positionRef.current = newPosition
+        applyPosition(newPosition)
+        onPositionChange?.(newPosition, true)
+
+        const nearestIndex = getNearestIndexByPosition(newPosition, steps)
+
+        if (nearestIndex !== indexRef.current) {
+          indexRef.current = nearestIndex
+          onIndexChange?.(nearestIndex, true)
+        }
+      }
+
+      isDraggingRef.current = true
+      rootRef.current?.classList.add('dragging')
+      knobContainerRef.current?.classList.add('dragging')
+    },
+    onDragStart: () => {
+      suppressTransitions(true)
+
+      isDraggingRef.current = true
+      rootRef.current?.classList.add('dragging')
+      knobContainerRef.current?.classList.add('dragging')
+
+      onDragStart?.()
+    },
+  })
+
+  const setKnobContainerRef = useMergedRef(knobContainerRef, setDragRef)
 
   const withDraggedValue = useCallback((pos: number, dx: number, dy: number) => {
     const vPos = mapValuePositionToVisualPosition(pos, isInverted)
@@ -128,7 +181,7 @@ export function StepSlider({
     }
   }, [])
 
-  const trackClickHandler = (event: MouseEvent) => {
+  const handleTrackClick = (event: MouseEvent) => {
     if (!isTrackInteractive) return
 
     const vrect = Rect.fromViewport()
@@ -174,59 +227,6 @@ export function StepSlider({
     }
   }
 
-  const knobContainerDragRef = useDrag({
-    onDragEnd: () => {
-      suppressTransitions(false)
-
-      isDraggingRef.current = false
-      rootRef.current?.classList.remove('dragging')
-      knobContainerRef.current?.classList.remove('dragging')
-
-      const nearestIndex = getNearestIndexByPosition(positionRef.current, steps)
-      const nearestPosition = getPositionAt(nearestIndex, steps)
-      positionRef.current = nearestPosition
-      indexRef.current = nearestIndex
-
-      applyPosition(nearestPosition)
-
-      onPositionChange?.(nearestPosition, false)
-      onIndexChange?.(nearestIndex, false)
-      onDragEnd?.()
-    },
-    onDragMove: ({ x, y }) => {
-      const newPosition = withDraggedValue(positionRef.current, x, y)
-      const hasChanged = newPosition !== positionRef.current
-
-      if (hasChanged) {
-        positionRef.current = newPosition
-        applyPosition(newPosition)
-        onPositionChange?.(newPosition, true)
-
-        const nearestIndex = getNearestIndexByPosition(newPosition, steps)
-
-        if (nearestIndex !== indexRef.current) {
-          indexRef.current = nearestIndex
-          onIndexChange?.(nearestIndex, true)
-        }
-      }
-
-      isDraggingRef.current = true
-      rootRef.current?.classList.add('dragging')
-      knobContainerRef.current?.classList.add('dragging')
-    },
-    onDragStart: () => {
-      suppressTransitions(true)
-
-      isDraggingRef.current = true
-      rootRef.current?.classList.add('dragging')
-      knobContainerRef.current?.classList.add('dragging')
-
-      onDragStart?.()
-    },
-  })
-
-  const mergedKnobContainerRef = useMergedRef(knobContainerRef, knobContainerDragRef)
-
   useLayoutEffect(() => {
     if (isDraggingRef.current) return
 
@@ -245,7 +245,7 @@ export function StepSlider({
   return (
     <div
       {...props}
-      ref={mergedRef}
+      ref={setRootRef}
       aria-orientation={orientation}
       aria-valuenow={index}
       data-at-end={isAtEnd ? '' : undefined}
@@ -255,7 +255,7 @@ export function StepSlider({
     >
       <div
         key={orientation}
-        ref={bodyRef}
+        ref={setRectRef}
         style={fixedStyles.body}
       >
         <Styled
@@ -263,7 +263,7 @@ export function StepSlider({
           style={styles(fixedStyles.track, orientation === 'vertical' ? { top: '0' } : { left: '0' })}
           data-side={isInverted ? 'end' : 'start'}
           element={components.track ?? <StepSlider.Track/>}
-          onClick={trackClickHandler}
+          onClick={handleTrackClick}
         >
           <div style={fixedStyles.trackHitBox}/>
         </Styled>
@@ -272,12 +272,12 @@ export function StepSlider({
           style={styles(fixedStyles.track, orientation === 'vertical' ? { bottom: '0' } : { right: '0' })}
           data-side={isInverted ? 'start' : 'end'}
           element={components.track ?? <StepSlider.Track/>}
-          onClick={trackClickHandler}
+          onClick={handleTrackClick}
         >
           <div style={fixedStyles.trackHitBox}/>
         </Styled>
         <Styled
-          ref={mergedKnobContainerRef}
+          ref={setKnobContainerRef}
           style={styles(fixedStyles.knobContainer)}
           element={components.knobContainer ?? <StepSlider.KnobContainer/>}
         >

@@ -1,5 +1,5 @@
 import isDeepEqual from 'fast-deep-equal/react.js'
-import { type HTMLAttributes, type Ref, useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import { type HTMLAttributes, type Ref, useCallback, useLayoutEffect, useRef } from 'react'
 
 import { useDrag } from '../hooks/useDrag.js'
 import { useMergedRef } from '../hooks/useMergedRef.js'
@@ -27,7 +27,7 @@ export function RangeSlider({
   max: maxValue,
   min: minValue,
   orientation = 'vertical',
-  range = [minValue, maxValue],
+  range: [startValue, endValue] = [minValue, maxValue],
   steps = -1,
   isClipped = false,
   formatLabel,
@@ -45,75 +45,17 @@ export function RangeSlider({
   })
 
   const rootRef = useRef<HTMLDivElement>(null)
-  const mergedRef = useMergedRef(ref, rootRef)
+  const setRootRef = useMergedRef(ref, rootRef)
+  const { ref: setBodyRef, size: bodySize } = useSize<HTMLDivElement>()
   const startKnobContainerRef = useRef<HTMLDivElement>(null)
   const endKnobContainerRef = useRef<HTMLDivElement>(null)
   const trackHighlightRef = useRef<HTMLDivElement>(null)
   const isDraggingStartKnobRef = useRef(false)
   const isDraggingEndKnobRef = useRef(false)
-
-  const [startValue, endValue] = range
   const startValueRef = useRef(startValue)
   const endValueRef = useRef(endValue)
 
-  const { ref: bodyRef, size: bodySize } = useSize<HTMLDivElement>()
-
-  const breakpoints = useMemo(() => createBreakpoints(minValue, maxValue, steps), [minValue, maxValue, steps])
-
-  const withDraggedStartValue = useCallback((value: number, dx: number, dy: number) => {
-    const delta = orientation === 'horizontal' ? dx : dy
-    const dMin = getDisplacementByValue(minValue, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
-    const dMax = getDisplacementByValue(endValueRef.current, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
-    const dCurr = getDisplacementByValue(value, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped) + delta
-
-    return getValueByDisplacement(clamped(dCurr, dMax, dMin), minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
-  }, [knobWidth, knobHeight, isClipped, minValue, maxValue, orientation, bodySize.width, bodySize.height])
-
-  const withDraggedEndValue = useCallback((value: number, dx: number, dy: number) => {
-    const delta = orientation === 'horizontal' ? dx : dy
-    const dMin = getDisplacementByValue(startValueRef.current, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
-    const dMax = getDisplacementByValue(maxValue, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
-    const dCurr = getDisplacementByValue(value, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped) + delta
-
-    return getValueByDisplacement(clamped(dCurr, dMax, dMin), minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
-  }, [knobWidth, knobHeight, isClipped, minValue, maxValue, orientation, bodySize.width, bodySize.height])
-
-  const applyRange = useCallback(([start, end]: [number, number]) => {
-    const startKnob = startKnobContainerRef.current
-    const endKnob = endKnobContainerRef.current
-    const trackHighlight = trackHighlightRef.current
-
-    const startPos = getPositionByValue(start, minValue, maxValue)
-    const startPerc = `${startPos * 100}%`
-    const endPos = getPositionByValue(end, minValue, maxValue)
-    const endPerc = `${endPos * 100}%`
-
-    if (orientation === 'horizontal') {
-      if (startKnob) startKnob.style.left = isClipped ? `calc(${startPerc} + ${knobWidth * 0.5 - startPos * knobWidth}px)` : startPerc
-      if (endKnob) endKnob.style.left = isClipped ? `calc(${endPerc} + ${knobWidth * 0.5 - endPos * knobWidth}px)` : endPerc
-      if (trackHighlight) {
-        trackHighlight.style.left = startPerc
-        trackHighlight.style.width = `${(endPos - startPos) * 100}%`
-      }
-    } else {
-      if (startKnob) startKnob.style.top = isClipped ? `calc(${startPerc} + ${knobHeight * 0.5 - startPos * knobHeight}px)` : startPerc
-      if (endKnob) endKnob.style.top = isClipped ? `calc(${endPerc} + ${knobHeight * 0.5 - endPos * knobHeight}px)` : endPerc
-      if (trackHighlight) {
-        trackHighlight.style.top = startPerc
-        trackHighlight.style.height = `${(endPos - startPos) * 100}%`
-      }
-    }
-  }, [isClipped, knobWidth, knobHeight, minValue, maxValue, orientation])
-
-  const suppressTransitions = useCallback((knob: HTMLElement | null, suppressed: boolean) => {
-    const value = suppressed ? 'none' : ''
-
-    for (const el of [knob, trackHighlightRef.current]) {
-      if (el) el.style.transition = value
-    }
-  }, [])
-
-  const startKnobContainerDragRef = useDrag({
+  const setStartDragRef = useDrag({
     onDragEnd: () => {
       suppressTransitions(startKnobContainerRef.current, false)
 
@@ -156,9 +98,9 @@ export function RangeSlider({
     },
   })
 
-  const mergedStartKnobContainerRef = useMergedRef(startKnobContainerRef, startKnobContainerDragRef)
+  const setStartKnobContainerRef = useMergedRef(startKnobContainerRef, setStartDragRef)
 
-  const endKnobContainerDragRef = useDrag({
+  const setEndDragRef = useDrag({
     onDragEnd: () => {
       suppressTransitions(endKnobContainerRef.current, false)
 
@@ -201,7 +143,60 @@ export function RangeSlider({
     },
   })
 
-  const mergedEndKnobContainerRef = useMergedRef(endKnobContainerRef, endKnobContainerDragRef)
+  const setEndKnobContainerRef = useMergedRef(endKnobContainerRef, setEndDragRef)
+
+  const withDraggedStartValue = useCallback((value: number, dx: number, dy: number) => {
+    const delta = orientation === 'horizontal' ? dx : dy
+    const dMin = getDisplacementByValue(minValue, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
+    const dMax = getDisplacementByValue(endValueRef.current, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
+    const dCurr = getDisplacementByValue(value, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped) + delta
+
+    return getValueByDisplacement(clamped(dCurr, dMax, dMin), minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
+  }, [bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped, minValue, maxValue, orientation])
+
+  const withDraggedEndValue = useCallback((value: number, dx: number, dy: number) => {
+    const delta = orientation === 'horizontal' ? dx : dy
+    const dMin = getDisplacementByValue(startValueRef.current, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
+    const dMax = getDisplacementByValue(maxValue, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
+    const dCurr = getDisplacementByValue(value, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped) + delta
+
+    return getValueByDisplacement(clamped(dCurr, dMax, dMin), minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
+  }, [bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped, minValue, maxValue, orientation])
+
+  const applyRange = useCallback(([start, end]: [number, number]) => {
+    const startKnob = startKnobContainerRef.current
+    const endKnob = endKnobContainerRef.current
+    const trackHighlight = trackHighlightRef.current
+
+    const startPos = getPositionByValue(start, minValue, maxValue)
+    const startPerc = `${startPos * 100}%`
+    const endPos = getPositionByValue(end, minValue, maxValue)
+    const endPerc = `${endPos * 100}%`
+
+    if (orientation === 'horizontal') {
+      if (startKnob) startKnob.style.left = isClipped ? `calc(${startPerc} + ${knobWidth * 0.5 - startPos * knobWidth}px)` : startPerc
+      if (endKnob) endKnob.style.left = isClipped ? `calc(${endPerc} + ${knobWidth * 0.5 - endPos * knobWidth}px)` : endPerc
+      if (trackHighlight) {
+        trackHighlight.style.left = startPerc
+        trackHighlight.style.width = `${(endPos - startPos) * 100}%`
+      }
+    } else {
+      if (startKnob) startKnob.style.top = isClipped ? `calc(${startPerc} + ${knobHeight * 0.5 - startPos * knobHeight}px)` : startPerc
+      if (endKnob) endKnob.style.top = isClipped ? `calc(${endPerc} + ${knobHeight * 0.5 - endPos * knobHeight}px)` : endPerc
+      if (trackHighlight) {
+        trackHighlight.style.top = startPerc
+        trackHighlight.style.height = `${(endPos - startPos) * 100}%`
+      }
+    }
+  }, [isClipped, knobWidth, knobHeight, minValue, maxValue, orientation])
+
+  const suppressTransitions = useCallback((knob: HTMLElement | null, suppressed: boolean) => {
+    const value = suppressed ? 'none' : ''
+
+    for (const el of [knob, trackHighlightRef.current]) {
+      if (el) el.style.transition = value
+    }
+  }, [])
 
   useLayoutEffect(() => {
     if (isDraggingStartKnobRef.current || isDraggingEndKnobRef.current) return
@@ -212,12 +207,13 @@ export function RangeSlider({
     applyRange([startValue, endValue])
   }, [startValue, endValue, applyRange])
 
-  const fixedStyles = useMemo(() => _getFixedStyles({ knobHeight, knobPadding, knobWidth, orientation }), [knobHeight, knobPadding, knobWidth, orientation])
+  const fixedStyles = _getFixedStyles({ knobHeight, knobPadding, knobWidth, orientation })
+  const breakpoints = createBreakpoints(minValue, maxValue, steps)
 
   return (
     <div
       {...props}
-      ref={mergedRef}
+      ref={setRootRef}
       aria-orientation={orientation}
       aria-valuemax={maxValue}
       aria-valuemin={minValue}
@@ -226,7 +222,7 @@ export function RangeSlider({
     >
       <div
         key={orientation}
-        ref={bodyRef}
+        ref={setBodyRef}
         style={fixedStyles.body}
       >
         <Styled
@@ -239,7 +235,7 @@ export function RangeSlider({
           element={components.trackHighlight ?? <RangeSlider.TrackHighlight/>}
         />
         <Styled
-          ref={mergedStartKnobContainerRef}
+          ref={setStartKnobContainerRef}
           style={styles(fixedStyles.knobContainer, {
             pointerEvents: isDeepEqual([startValue, endValue], [minValue, minValue]) ? 'none' : 'auto',
           }, orientation === 'horizontal' ? {
@@ -266,7 +262,7 @@ export function RangeSlider({
           </Styled>
         </Styled>
         <Styled
-          ref={mergedEndKnobContainerRef}
+          ref={setEndKnobContainerRef}
           style={styles(fixedStyles.knobContainer, {
             pointerEvents: isDeepEqual([startValue, endValue], [maxValue, maxValue]) ? 'none' : 'auto',
           }, orientation === 'horizontal' ? {

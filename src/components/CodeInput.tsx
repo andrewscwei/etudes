@@ -32,58 +32,58 @@ export function CodeInput({
     field: CodeInput.Field,
   })
 
-  const fields = normalizeFields(value, size)
   const fieldRefs = useRef<HTMLInputElement[]>([])
-  const fixedStyles = getFixedStyles()
 
-  const focusOn = (index: number) => {
-    if (index < 0) {
+  const fields = normalizeFields(value, size)
+
+  const focusOn = (idx: number) => {
+    if (idx < 0) {
       fieldRefs.current[0]?.focus()
-    } else if (index >= size) {
+    } else if (idx >= size) {
       fieldRefs.current[size - 1]?.focus()
     } else {
-      fieldRefs.current[index]?.focus()
+      fieldRefs.current[idx]?.focus()
     }
   }
 
-  const changeHandler = (index: number) => {
+  const handleChange = (idx: number) => {
     return (e: ChangeEvent<HTMLInputElement>) => {
-      const curr = fields[index]
+      const curr = fields[idx]
       const input = trimEdgeChar(e.target.value, curr)
-      const newValue = insertFields(fields.slice(), input.split('').slice(0, size), index)
+      const newValue = insertFields(fields.slice(), input.split('').slice(0, size), idx)
 
       onChange(newValue)
 
-      const nextIndex = Math.min(index + input.length, size - 1)
+      const nextIndex = Math.min(idx + input.length, size - 1)
 
       focusOn(nextIndex)
     }
   }
 
-  const keyDownHandler = (index: number) => {
+  const handleKeyDown = (idx: number) => {
     return (e: KeyboardEvent<HTMLInputElement>) => {
       switch (e.key) {
         case 'ArrowLeft': {
           e.preventDefault()
-          focusOn(index - 1)
+          focusOn(idx - 1)
           break
         }
         case 'ArrowRight': {
           e.preventDefault()
-          focusOn(index + 1)
+          focusOn(idx + 1)
           break
         }
         case 'Backspace': {
           e.preventDefault()
 
-          if (fields[index]) {
+          if (fields[idx]) {
             const newValue = fields.slice()
-            newValue[index] = ''
+            newValue[idx] = ''
 
             onChange(newValue)
-            focusOn(index - 1)
+            focusOn(idx - 1)
           } else {
-            focusOn(index - 1)
+            focusOn(idx - 1)
           }
 
           break
@@ -94,16 +94,16 @@ export function CodeInput({
     }
   }
 
-  const pasteHandler = (index: number) => {
+  const handlePaste = (idx: number) => {
     return (e: ClipboardEvent<HTMLInputElement>) => {
       e.preventDefault()
 
       const input = e.clipboardData.getData('text').trim()
-      const newValue = insertFields(fields.slice(), input.split('').slice(0, size), index)
+      const newValue = insertFields(fields.slice(), input.split('').slice(0, size), idx)
 
       onChange(newValue)
 
-      const nextIndex = Math.min(index + input.length, size - 1)
+      const nextIndex = Math.min(idx + input.length, size - 1)
 
       focusOn(nextIndex)
     }
@@ -120,8 +120,14 @@ export function CodeInput({
     fieldRefs.current[index]?.focus()
   }, [firstEmptyFieldIndexRef, autoFocus])
 
+  const fixedStyles = getFixedStyles()
+
   return (
-    <div {...props} ref={ref} style={styles(style, fixedStyles.root)}>
+    <div
+      {...props}
+      ref={ref}
+      style={styles(style, fixedStyles.root)}
+    >
       <Repeat count={size}>
         {i => (
           <Styled
@@ -136,9 +142,9 @@ export function CodeInput({
             placeholder={placeholder}
             required={isRequired}
             value={fields[i]}
-            onChange={changeHandler(i)}
-            onKeyDown={keyDownHandler(i)}
-            onPaste={pasteHandler(i)}
+            onChange={handleChange(i)}
+            onKeyDown={handleKeyDown(i)}
+            onPaste={handlePaste(i)}
           />
         )}
       </Repeat>

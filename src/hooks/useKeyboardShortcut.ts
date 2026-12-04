@@ -142,6 +142,7 @@ export function useKeyboardShortcut<T extends HTMLElement = HTMLElement>(
   }: UseKeyboardShortcutOptions = {},
 ): RefCallback<T> | void {
   const actionRef = useLatest(action)
+
   const keyList = Array.isArray(keyOrKeys) ? keyOrKeys : [keyOrKeys]
   const shortcutId = [...new Set(keyList.map(k => k.toLowerCase()))].sort().join(KEY_DELIMITER)
 
@@ -192,20 +193,24 @@ export function useKeyboardShortcut<T extends HTMLElement = HTMLElement>(
     }
   }, [actionRef, shortcutId, isEnabled, ignoresRepeat, shouldYieldToTextInput, preventsDefault, stopsPropagation, capture])
 
-  useEffect(() => {
-    if (target !== 'window') return
-
-    return listen(window)
-  }, [listen, target])
-
   const elementRef = useCallback((element: null | T) => {
     if (!element || target !== 'element') return
 
     return listen(element)
-  }, [listen, target])
+  }, [target, listen])
 
-  if (target === 'element') return elementRef
+  useEffect(() => {
+    if (target !== 'window') return
+
+    return listen(window)
+  }, [target, listen])
+
+  if (target === 'element') {
+    return elementRef
+  }
 }
+
+// #region Utilities
 
 function isTextInputElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
@@ -303,3 +308,5 @@ function getKeyByCode(code: string): string | undefined {
 
   return map[code]
 }
+
+// #endregion

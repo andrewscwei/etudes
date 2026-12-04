@@ -52,7 +52,7 @@ export function useScrollPositionObserver<T extends HTMLElement = HTMLElement>(
   onChange: ChangeHandler,
   { target = 'window' }: UseScrollPositionObserverOptions = {},
 ): RefCallback<T> | void {
-  const changeHandlerRef = useLatest(onChange)
+  const onChangeRef = useLatest(onChange)
 
   const listen = useCallback((scrollTarget: HTMLElement | Window) => {
     let prevInfo: ScrollPositionInfo | undefined
@@ -61,7 +61,7 @@ export function useScrollPositionObserver<T extends HTMLElement = HTMLElement>(
     const handler = () => {
       const newInfo = scrollTarget instanceof HTMLElement ? getElementScrollPositionInfo(scrollTarget) : getViewportScrollPositionInfo()
 
-      changeHandlerRef.current(newInfo, prevInfo)
+      onChangeRef.current(newInfo, prevInfo)
       prevInfo = newInfo
     }
 
@@ -88,21 +88,23 @@ export function useScrollPositionObserver<T extends HTMLElement = HTMLElement>(
       window.removeEventListener('resize', tick)
       window.removeEventListener('orientationchange', tick)
     }
-  }, [changeHandlerRef])
-
-  useEffect(() => {
-    if (target !== 'window') return
-
-    return listen(window)
-  }, [listen, target])
+  }, [onChangeRef])
 
   const elementRef = useCallback((element: null | T) => {
     if (!element || target !== 'element') return
 
     return listen(element)
-  }, [listen, target])
+  }, [target, listen])
 
-  if (target === 'element') return elementRef
+  useEffect(() => {
+    if (target !== 'window') return
+
+    return listen(window)
+  }, [target, listen])
+
+  if (target === 'element') {
+    return elementRef
+  }
 }
 
 // #region Utilities

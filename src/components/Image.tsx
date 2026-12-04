@@ -19,10 +19,6 @@ export function Image({
   onSizeChange,
   ...props
 }: Image.Props) {
-  const fallbackSrc = typeof source === 'string' ? source : source?.[0]
-  const imageSource = typeof source === 'string' ? undefined : source?.[1]
-  const resolvedImageSource = imageSource ? ImageSource.asProps(imageSource) : undefined
-
   useImageLoader(source, {
     onError,
     onLoad: element => {
@@ -31,6 +27,10 @@ export function Image({
     },
     onLoadStart,
   })
+
+  const fallbackSrc = typeof source === 'string' ? source : source?.[0]
+  const imageSource = typeof source === 'string' ? undefined : source?.[1]
+  const resolvedImageSource = imageSource ? ImageSource.asProps(imageSource) : undefined
 
   return (
     <img

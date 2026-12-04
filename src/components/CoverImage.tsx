@@ -20,7 +20,7 @@ export function CoverImage({
   ref,
   style,
   alt,
-  aspectRatio: externalAspectRatio = NaN,
+  aspectRatio = NaN,
   children,
   loadingMode,
   source,
@@ -34,29 +34,31 @@ export function CoverImage({
     viewport: CoverImage.Viewport,
   })
 
-  const handleSizeChange = (size?: Size.Size) => {
-    setLocalAspectRatio(size ? size.width / size.height : NaN)
+  const [intrinsicAspectRatio, setIntrinsicAspectRatio] = useState(NaN)
+
+  const { ref: setRectRef, rect: rootRect } = useRect<HTMLDivElement>()
+  const setRootRef = useMergedRef(ref, setRectRef)
+
+  const handleSizeChange = (sz?: Size.Size) => {
+    setIntrinsicAspectRatio(sz ? sz.width / sz.height : NaN)
   }
 
-  const [localAspectRatio, setLocalAspectRatio] = useState(NaN)
-  const aspectRatio = isNaN(externalAspectRatio) ? localAspectRatio : externalAspectRatio
-  const { ref: rootRef, rect: rootRect } = useRect<HTMLDivElement>()
-  const mergedRef = useMergedRef(ref, rootRef)
+  const resolvedAspectRatio = isNaN(aspectRatio) ? intrinsicAspectRatio : aspectRatio
   const rootAspectRatio = rootRect.width / rootRect.height
 
   const imageSize = Size.make(
     rootAspectRatio > 1
-      ? Math.max(rootRect.width, rootRect.height * aspectRatio)
-      : Math.max(rootRect.width, (Math.max(rootRect.height, rootRect.width / aspectRatio)) * aspectRatio),
+      ? Math.max(rootRect.width, rootRect.height * resolvedAspectRatio)
+      : Math.max(rootRect.width, (Math.max(rootRect.height, rootRect.width / resolvedAspectRatio)) * resolvedAspectRatio),
     rootAspectRatio > 1
-      ? Math.max(rootRect.height, Math.max(rootRect.width, rootRect.height * aspectRatio) / aspectRatio)
-      : Math.max(rootRect.height, rootRect.width / aspectRatio),
+      ? Math.max(rootRect.height, Math.max(rootRect.width, rootRect.height * resolvedAspectRatio) / resolvedAspectRatio)
+      : Math.max(rootRect.height, rootRect.width / resolvedAspectRatio),
   )
 
   return (
     <div
       {...props}
-      ref={mergedRef}
+      ref={setRootRef}
       style={styles(style, FIXED_STYLES.root)}
     >
       <Picture

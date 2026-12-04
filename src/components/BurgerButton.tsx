@@ -1,7 +1,6 @@
 import clsx from 'clsx'
 import { type ButtonHTMLAttributes, type Ref } from 'react'
 
-import { asClassNameDict } from '../utils/asClassNameDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 import { styles } from '../utils/styles.js'
 import { Burger } from './Burger.js'
@@ -26,7 +25,7 @@ export function BurgerButton({
   onToggle,
   ...props
 }: BurgerButton.Props) {
-  const onClick = () => {
+  const handleClick = () => {
     const newIsActive = !isActive
 
     onToggle?.(newIsActive)
@@ -38,22 +37,14 @@ export function BurgerButton({
     }
   }
 
-  const fixedClassNames = asClassNameDict({
-    root: clsx({
-      active: isActive,
-    }),
-  })
-
-  const fixedStyles = _getFixedStyles()
-
   return (
     <button
       {...props}
-      className={clsx(className, fixedClassNames.root)}
+      className={clsx(className, { active: isActive })}
       ref={ref}
-      style={styles(style, fixedStyles.root)}
+      style={styles(style, FIXED_STYLES.root)}
       aria-expanded={isActive}
-      onClick={onClick}
+      onClick={handleClick}
     >
       <Burger
         numberOfBars={numberOfBars}
@@ -103,16 +94,14 @@ export namespace BurgerButton {
 
 // #region Styles
 
-function _getFixedStyles() {
-  return asStyleDict({
-    root: {
-      background: 'transparent',
-      border: 'none',
-      display: 'block',
-      outline: 'none',
-    },
-  })
-}
+const FIXED_STYLES = asStyleDict({
+  root: {
+    background: 'transparent',
+    border: 'none',
+    display: 'block',
+    outline: 'none',
+  },
+})
 
 // #endregion
 

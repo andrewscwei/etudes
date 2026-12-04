@@ -14,8 +14,6 @@ export function OptionButton({
   ...props
 }: OptionButton.Props) {
   const maxIndex = options.length - 1
-  const option = options[index]
-  const label = typeof option === 'string' ? option : option?.label
 
   const action = useCallback(() => {
     if (isDisabled) return
@@ -26,6 +24,9 @@ export function OptionButton({
 
     onChange?.(nextValue, nextIndex)
   }, [maxIndex, isDisabled, index, options, onChange])
+
+  const option = options[index]
+  const label = typeof option === 'string' ? option : option?.label
 
   return (
     <Button

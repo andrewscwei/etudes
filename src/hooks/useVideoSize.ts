@@ -34,41 +34,46 @@ export function useVideoSize(
   }: UseVideoSizeOptions = {},
 ): Size.Size | undefined {
   const [size, setSize] = useState<Size.Size>()
-  const loadStartHandlerRef = useLatest(onLoadStart)
-  const loadCompleteHandlerRef = useLatest(onLoad)
-  const loadErrorHandlerRef = useLatest(onError)
 
-  const loadStartHandler = useCallback((element: HTMLVideoElement) => {
+  const onLoadStartRef = useLatest(onLoadStart)
+  const onLoadRef = useLatest(onLoad)
+  const onErrorRef = useLatest(onError)
+
+  const handleLoadStart = useCallback((element: HTMLVideoElement) => {
     if (!preservesSizeBetweenLoads) setSize(undefined)
 
-    loadStartHandlerRef.current?.(element)
-  }, [loadStartHandlerRef, preservesSizeBetweenLoads])
+    onLoadStartRef.current?.(element)
+  }, [onLoadStartRef, preservesSizeBetweenLoads])
 
-  const loadCompleteHandler = useCallback((element: HTMLVideoElement) => {
-    setSize(_getSize(element))
+  const handleLoadComplete = useCallback((element: HTMLVideoElement) => {
+    setSize(getSize(element))
 
-    loadCompleteHandlerRef.current?.(element)
-  }, [loadCompleteHandlerRef])
+    onLoadRef.current?.(element)
+  }, [onLoadRef])
 
-  const loadErrorHandler = useCallback((element: HTMLVideoElement) => {
+  const handleLoadError = useCallback((element: HTMLVideoElement) => {
     if (!preservesSizeBetweenLoads) setSize(undefined)
 
-    loadErrorHandlerRef.current?.(element)
-  }, [loadErrorHandlerRef, preservesSizeBetweenLoads])
+    onErrorRef.current?.(element)
+  }, [onErrorRef, preservesSizeBetweenLoads])
 
   useVideoMetadataLoader(src, {
-    onError: loadErrorHandler,
-    onLoad: loadCompleteHandler,
-    onLoadStart: loadStartHandler,
+    onError: handleLoadError,
+    onLoad: handleLoadComplete,
+    onLoadStart: handleLoadStart,
   })
 
   return size
 }
 
-function _getSize(element?: HTMLVideoElement): Size.Size | undefined {
+// #region Utilities
+
+function getSize(element?: HTMLVideoElement): Size.Size | undefined {
   if (!element) return undefined
   if (typeof element.videoWidth !== 'number') return undefined
   if (typeof element.videoHeight !== 'number') return undefined
 
   return Size.make(element.videoWidth, element.videoHeight)
 }
+
+// #endregion

@@ -13,7 +13,5 @@ import { createSessionCache, type SessionCache } from '../utils/createSessionCac
 export function useSessionCache(
   defaultTTL?: number,
 ): SessionCache {
-  const cache = useMemo(() => createSessionCache({ defaultTTL }), [defaultTTL])
-
-  return cache
+  return useMemo(() => createSessionCache({ defaultTTL }), [defaultTTL])
 }

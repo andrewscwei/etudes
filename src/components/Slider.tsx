@@ -1,4 +1,4 @@
-import { type HTMLAttributes, type MouseEvent, type Ref, useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import { type HTMLAttributes, type MouseEvent, type Ref, useCallback, useLayoutEffect, useRef } from 'react'
 
 import { useDrag } from '../hooks/useDrag.js'
 import { useMergedRef } from '../hooks/useMergedRef.js'
@@ -47,13 +47,44 @@ export function Slider({
   })
 
   const rootRef = useRef<HTMLDivElement>(null)
-  const mergedRef = useMergedRef(ref, rootRef)
+  const setRootRef = useMergedRef(ref, rootRef)
   const bodyRef = useRef<HTMLDivElement>(null)
   const knobContainerRef = useRef<HTMLButtonElement>(null)
   const startTrackRef = useRef<HTMLDivElement>(null)
   const endTrackRef = useRef<HTMLDivElement>(null)
   const positionRef = useRef(position)
   const isDraggingRef = useRef(false)
+
+  const setDragRef = useDrag({
+    onDragEnd: () => {
+      suppressTransitions(false)
+
+      isDraggingRef.current = false
+      rootRef.current?.classList.remove('dragging')
+      knobContainerRef.current?.classList.remove('dragging')
+
+      onChange?.(positionRef.current, false)
+      onDragEnd?.()
+    },
+    onDragMove: ({ x, y }) => {
+      updatePosition(withDraggedValue(positionRef.current, x, y), true)
+
+      isDraggingRef.current = true
+      rootRef.current?.classList.add('dragging')
+      knobContainerRef.current?.classList.add('dragging')
+    },
+    onDragStart: () => {
+      suppressTransitions(true)
+
+      isDraggingRef.current = true
+      rootRef.current?.classList.add('dragging')
+      knobContainerRef.current?.classList.add('dragging')
+
+      onDragStart?.()
+    },
+  })
+
+  const setKnobContainerRef = useMergedRef(knobContainerRef, setDragRef)
 
   const withDraggedValue = useCallback((pos: number, dx: number, dy: number) => {
     const body = bodyRef.current
@@ -113,12 +144,12 @@ export function Slider({
     }
   }, [isClipped, isInverted, knobHeight, knobWidth, orientation, trackPadding])
 
-  const updatePosition = useCallback((pos: number, isDragging: boolean) => {
+  const updatePosition = useCallback((pos: number, dragging: boolean) => {
     if (pos === positionRef.current) return
 
     positionRef.current = pos
     applyPosition(pos)
-    onChange?.(pos, isDragging)
+    onChange?.(pos, dragging)
   }, [applyPosition, onChange])
 
   const suppressTransitions = useCallback((suppressed: boolean) => {
@@ -129,7 +160,7 @@ export function Slider({
     }
   }, [])
 
-  const trackClickHandler = useCallback((event: MouseEvent) => {
+  const handleTrackClick = useCallback((event: MouseEvent) => {
     if (!isTrackInteractive) return
 
     const body = bodyRef.current
@@ -166,37 +197,6 @@ export function Slider({
     updatePosition(mapVisualPositionToValuePosition(clamped(newVPos), isInverted), false)
   }, [isClipped, isInverted, isTrackInteractive, knobHeight, knobWidth, orientation, updatePosition])
 
-  const knobContainerDragRef = useDrag({
-    onDragEnd: () => {
-      suppressTransitions(false)
-
-      isDraggingRef.current = false
-      rootRef.current?.classList.remove('dragging')
-      knobContainerRef.current?.classList.remove('dragging')
-
-      onChange?.(positionRef.current, false)
-      onDragEnd?.()
-    },
-    onDragMove: ({ x, y }) => {
-      updatePosition(withDraggedValue(positionRef.current, x, y), true)
-
-      isDraggingRef.current = true
-      rootRef.current?.classList.add('dragging')
-      knobContainerRef.current?.classList.add('dragging')
-    },
-    onDragStart: () => {
-      suppressTransitions(true)
-
-      isDraggingRef.current = true
-      rootRef.current?.classList.add('dragging')
-      knobContainerRef.current?.classList.add('dragging')
-
-      onDragStart?.()
-    },
-  })
-
-  const mergedKnobContainerRef = useMergedRef(knobContainerRef, knobContainerDragRef)
-
   useLayoutEffect(() => {
     if (isDraggingRef.current) return
 
@@ -210,12 +210,12 @@ export function Slider({
 
   const isAtEnd = isInverted ? position === 0 : position === 1
   const isAtStart = isInverted ? position === 1 : position === 0
-  const fixedStyles = useMemo(() => getFixedStyles({ knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive }), [knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive])
+  const fixedStyles = getFixedStyles({ knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive })
 
   return (
     <div
       {...props}
-      ref={mergedRef}
+      ref={setRootRef}
       aria-orientation={orientation}
       aria-valuenow={position}
       data-at-end={isAtEnd ? '' : undefined}
@@ -233,7 +233,7 @@ export function Slider({
           style={styles(fixedStyles.track, orientation === 'vertical' ? { top: '0' } : { left: '0' })}
           data-side={isInverted ? 'end' : 'start'}
           element={components.track ?? <Slider.Track/>}
-          onClick={trackClickHandler}
+          onClick={handleTrackClick}
         >
           <div style={fixedStyles.trackHitBox}/>
         </Styled>
@@ -242,12 +242,12 @@ export function Slider({
           style={styles(fixedStyles.track, orientation === 'vertical' ? { bottom: '0' } : { right: '0' })}
           data-side={isInverted ? 'start' : 'end'}
           element={components.track ?? <Slider.Track/>}
-          onClick={trackClickHandler}
+          onClick={handleTrackClick}
         >
           <div style={fixedStyles.trackHitBox}/>
         </Styled>
         <Styled
-          ref={mergedKnobContainerRef}
+          ref={setKnobContainerRef}
           style={fixedStyles.knobContainer}
           element={components.knobContainer ?? <Slider.KnobContainer/>}
         >

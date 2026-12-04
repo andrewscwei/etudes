@@ -27,7 +27,7 @@ export function Collection<T>({
   layout = 'list',
   numSegments = 1,
   orientation = 'vertical',
-  selection: externalSelection,
+  selection,
   selectionMode = 'none',
   isSelectionTogglable = false,
   onActivateAt,
@@ -39,77 +39,80 @@ export function Collection<T>({
     item: Collection.Item,
   })
 
-  const unnormalizedSelection = sanitizeSelection(externalSelection ?? [], items)
-  const selection = normalizeSelection(unnormalizedSelection, selectionMode)
-  const fixedStyles = getFixedStyles({ itemLength, itemPadding, layout, numSegments, orientation })
+  const unnormalizedSelection = sanitizeSelection(selection ?? [], items)
+  const normalizedSelection = normalizeSelection(unnormalizedSelection, selectionMode)
 
-  const isSelectedAt = (index: number) => selection.indexOf(index) >= 0
+  const isSelectedAt = (idx: number) => {
+    return normalizedSelection.indexOf(idx) >= 0
+  }
 
-  const toggleAt = (index: number) => {
-    if (isSelectedAt(index)) {
-      deselectAt(index)
+  const toggleAt = (idx: number) => {
+    if (isSelectedAt(idx)) {
+      deselectAt(idx)
     } else {
-      selectAt(index)
+      selectAt(idx)
     }
   }
 
-  const selectAt = (index: number) => {
-    if (isSelectedAt(index)) return
+  const selectAt = (idx: number) => {
+    if (isSelectedAt(idx)) return
 
     let transform: (val: Collection.Selection) => Collection.Selection
 
     switch (selectionMode) {
       case 'multiple': {
-        transform = val => sortIndices([...val.filter(t => t !== index), index])
+        transform = val => sortIndices([...val.filter(t => t !== idx), idx])
         break
       }
       case 'single': {
-        transform = _ => [index]
+        transform = _ => [idx]
         break
       }
       default:
         return
     }
 
-    const oldValue = selection
-    const newValue = transform(selection)
+    const oldValue = normalizedSelection
+    const newValue = transform(normalizedSelection)
 
     handleSelectionChange(oldValue, newValue)
   }
 
-  const deselectAt = (index: number) => {
-    if (!isSelectedAt(index)) return
+  const deselectAt = (idx: number) => {
+    if (!isSelectedAt(idx)) return
 
-    const transform = (val: Collection.Selection) => val.filter(t => t !== index)
-    const oldValue = selection
-    const newValue = transform(selection)
+    const transform = (val: Collection.Selection) => val.filter(t => t !== idx)
+    const oldValue = normalizedSelection
+    const newValue = transform(normalizedSelection)
 
     handleSelectionChange(oldValue, newValue)
   }
 
-  const activateAt = (index: number) => {
-    onActivateAt?.(index)
+  const activateAt = (idx: number) => {
+    onActivateAt?.(idx)
 
     if (selectionMode === 'none') return
 
     if (isSelectionTogglable) {
-      toggleAt(index)
+      toggleAt(idx)
     } else {
-      selectAt(index)
+      selectAt(idx)
     }
   }
 
-  const handleSelectionChange = (oldValue: Collection.Selection | undefined, newValue: Collection.Selection) => {
-    if (isDeepEqual(oldValue, newValue)) return
+  const handleSelectionChange = (oldVal: Collection.Selection | undefined, newVal: Collection.Selection) => {
+    if (isDeepEqual(oldVal, newVal)) return
 
-    onSelectionChange?.(newValue)
+    onSelectionChange?.(newVal)
   }
 
   useEffect(() => {
-    if (isDeepEqual(unnormalizedSelection, selection)) return
+    if (isDeepEqual(unnormalizedSelection, normalizedSelection)) return
 
-    onSelectionChange?.(selection)
-  }, [onSelectionChange, selection, unnormalizedSelection])
+    onSelectionChange?.(normalizedSelection)
+  }, [normalizedSelection, unnormalizedSelection, onSelectionChange])
+
+  const fixedStyles = getFixedStyles({ itemLength, itemPadding, layout, numSegments, orientation })
 
   return (
     <div

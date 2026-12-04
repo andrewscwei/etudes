@@ -41,41 +41,46 @@ export function useImageSize(
   }: UseImageSizeOptions = {},
 ): Size.Size | undefined {
   const [size, setSize] = useState<Size.Size | undefined>()
-  const loadStartHandlerRef = useLatest(onLoadStart)
-  const loadCompleteHandlerRef = useLatest(onLoad)
-  const loadErrorHandlerRef = useLatest(onError)
 
-  const loadStartHandler = useCallback((element: HTMLImageElement) => {
+  const onLoadStartRef = useLatest(onLoadStart)
+  const onLoadRef = useLatest(onLoad)
+  const onErrorRef = useLatest(onError)
+
+  const handleLoadStart = useCallback((element: HTMLImageElement) => {
     if (!preservesSizeBetweenLoads) setSize(undefined)
 
-    loadStartHandlerRef.current?.(element)
-  }, [loadStartHandlerRef, preservesSizeBetweenLoads])
+    onLoadStartRef.current?.(element)
+  }, [onLoadStartRef, preservesSizeBetweenLoads])
 
-  const loadCompleteHandler = useCallback((element: HTMLImageElement) => {
-    setSize(_getSize(element))
+  const handleLoadComplete = useCallback((element: HTMLImageElement) => {
+    setSize(getSize(element))
 
-    loadCompleteHandlerRef.current?.(element)
-  }, [loadCompleteHandlerRef])
+    onLoadRef.current?.(element)
+  }, [onLoadRef])
 
-  const loadErrorHandler = useCallback((element: HTMLImageElement) => {
+  const handleLoadError = useCallback((element: HTMLImageElement) => {
     if (!preservesSizeBetweenLoads) setSize(undefined)
 
-    loadErrorHandlerRef.current?.(element)
-  }, [loadErrorHandlerRef, preservesSizeBetweenLoads])
+    onErrorRef.current?.(element)
+  }, [onErrorRef, preservesSizeBetweenLoads])
 
   useImageLoader(source, {
-    onError: loadErrorHandler,
-    onLoad: loadCompleteHandler,
-    onLoadStart: loadStartHandler,
+    onError: handleLoadError,
+    onLoad: handleLoadComplete,
+    onLoadStart: handleLoadStart,
   })
 
   return size
 }
 
-function _getSize(element?: HTMLImageElement): Size.Size | undefined {
+// #region Utilities
+
+function getSize(element?: HTMLImageElement): Size.Size | undefined {
   if (!element) return undefined
   if (typeof element.width !== 'number') return undefined
   if (typeof element.height !== 'number') return undefined
 
   return Size.make(element.width, element.height)
 }
+
+// #endregion

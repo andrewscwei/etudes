@@ -75,10 +75,10 @@ export function useDrag<T extends HTMLElement = HTMLElement>({
   onDragMove,
   onDragStart,
 }: UseDragOptions = {}): RefCallback<T> {
-  const dragStartHandlerRef = useLatest(onDragStart)
-  const dragMoveHandlerRef = useLatest(onDragMove)
-  const dragEndHandlerRef = useLatest(onDragEnd)
   const pointerTypesRef = useLatest(pointerTypes)
+  const onDragStartRef = useLatest(onDragStart)
+  const onDragMoveRef = useLatest(onDragMove)
+  const onDragEndRef = useLatest(onDragEnd)
 
   const handlesTouch = !pointerTypes || pointerTypes.includes('touch') || pointerTypes.includes('pen')
 
@@ -125,14 +125,14 @@ export function useDrag<T extends HTMLElement = HTMLElement>({
 
         if (shouldUpdateCursor) element.style.cursor = 'grabbing'
 
-        dragStartHandlerRef.current?.(startPosition)
+        onDragStartRef.current?.(startPosition)
       }
 
       const displacement = Point.subtract(position, dragPosition)
 
       dragPosition = position
 
-      dragMoveHandlerRef.current?.(displacement, position, startPosition)
+      onDragMoveRef.current?.(displacement, position, startPosition)
     }
 
     const pointerUpListener = (event: PointerEvent) => {
@@ -150,7 +150,7 @@ export function useDrag<T extends HTMLElement = HTMLElement>({
       const position = Point.make(event.clientX, event.clientY)
       const displacement = Point.subtract(position, dragPosition)
 
-      dragEndHandlerRef.current?.(displacement, position, startPosition)
+      onDragEndRef.current?.(displacement, position, startPosition)
     }
 
     // Cancel the compatibility `mousedown` (rather than `pointerdown`) of a
@@ -182,8 +182,8 @@ export function useDrag<T extends HTMLElement = HTMLElement>({
       element.style.touchAction = defaultTouchAction
 
       if (isDragging) {
-        dragEndHandlerRef.current?.(Point.zero, dragPosition, startPosition)
+        onDragEndRef.current?.(Point.zero, dragPosition, startPosition)
       }
     }
-  }, [dragEndHandlerRef, dragMoveHandlerRef, dragStartHandlerRef, handlesTouch, pointerTypesRef, isEnabled, shouldUpdateCursor])
+  }, [onDragEndRef, onDragMoveRef, onDragStartRef, handlesTouch, pointerTypesRef, isEnabled, shouldUpdateCursor])
 }

@@ -32,20 +32,22 @@ export function Counter({
     textField: Counter.TextField,
   })
 
+  const [draft, setDraft] = useState<string>()
+
   const handleSubtract = () => {
-    onChange?.(clamp(quantity - 1))
+    onChange?.(clamp(quantity - 1, min, max))
   }
 
   const handleAdd = () => {
-    onChange?.(clamp(quantity + 1))
+    onChange?.(clamp(quantity + 1, min, max))
   }
 
-  const handleInputProgress = (value: string) => {
-    setDraft(value)
+  const handleInputProgress = (val: string) => {
+    setDraft(val)
   }
 
-  const handleInputComplete = (value: string) => {
-    const newQuantity = toQuantity(value)
+  const handleInputComplete = (val: string) => {
+    const newQuantity = parseQuantity(val, min, max, quantity)
 
     setDraft(undefined)
 
@@ -54,36 +56,15 @@ export function Counter({
     }
   }
 
-  const toString = (qty: number) => {
-    return qty.toLocaleString()
-  }
+  useEffect(() => {
+    const clamped = clamp(quantity, min, max)
+    if (clamped === quantity) return
 
-  const toQuantity = (text: string) => {
-    const out = parseInt(text, 10)
-    if (out.toString() !== text.replace(/^0+/, '')) return quantity
+    onChange?.(clamped)
+  }, [min, max, quantity, onChange])
 
-    return clamp(out)
-  }
-
-  const clamp = (qty: number) => {
-    let out = qty
-
-    if (!isNaN(min)) out = Math.max(min, out)
-    if (!isNaN(max)) out = Math.min(max, out)
-
-    return out
-  }
-
-  const [draft, setDraft] = useState<string>()
-  const clampedQuantity = clamp(quantity)
   const isAddingDisabled = !isNaN(max) && quantity + 1 > max
   const isSubtractingDisabled = !isNaN(min) && quantity - 1 < min
-
-  useEffect(() => {
-    if (clampedQuantity === quantity) return
-
-    onChange?.(clampedQuantity)
-  }, [clampedQuantity, quantity, onChange])
 
   return (
     <div {...props} ref={ref} style={styles(style, FIXED_STYLES.root)}>
@@ -96,7 +77,7 @@ export function Counter({
       <Styled
         style={styles(FIXED_STYLES.textField)}
         element={components.textField ?? <Counter.TextField/>}
-        value={draft ?? toString(clampedQuantity)}
+        value={draft ?? formatQuantity(clamp(quantity, min, max))}
         isDisabled={!allowsInput}
         onChange={handleInputProgress}
         onUnfocus={handleInputComplete}
@@ -194,6 +175,30 @@ const FIXED_STYLES = asStyleDict({
     width: '100%',
   },
 })
+
+// #endregion
+
+// #region Utilities
+
+function clamp(quantity: number, min: number, max: number) {
+  let out = quantity
+
+  if (!isNaN(min)) out = Math.max(min, out)
+  if (!isNaN(max)) out = Math.min(max, out)
+
+  return out
+}
+
+function parseQuantity(text: string, min: number, max: number, fallback: number) {
+  const out = parseInt(text, 10)
+  if (out.toString() !== text.replace(/^0+/, '')) return fallback
+
+  return clamp(out, min, max)
+}
+
+function formatQuantity(quantity: number) {
+  return quantity.toLocaleString()
+}
 
 // #endregion
 

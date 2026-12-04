@@ -1,4 +1,6 @@
-import { type PropsWithChildren, type ReactNode, Suspense, useSyncExternalStore } from 'react'
+import { type PropsWithChildren, type ReactNode, Suspense } from 'react'
+
+import { useIsClient } from '../hooks/useIsClient.js'
 
 /**
  * Renders its children only on the client. On the server and during hydration,
@@ -8,7 +10,7 @@ export function NoSSR({
   children,
   fallback,
 }: Readonly<NoSSR.Props>) {
-  const isClient = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot)
+  const isClient = useIsClient()
 
   if (!isClient) return fallback
 
@@ -31,22 +33,6 @@ export namespace NoSSR {
     fallback?: ReactNode
   }>
 }
-
-// #region Utilities
-
-function subscribe() {
-  return () => {}
-}
-
-function getClientSnapshot() {
-  return true
-}
-
-function getServerSnapshot() {
-  return false
-}
-
-// #endregion
 
 // #region Development
 

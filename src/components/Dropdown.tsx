@@ -58,18 +58,12 @@ export function Dropdown<T>({
     toggle: Dropdown.Toggle,
   })
 
-  const bodyRef = useRef<HTMLDivElement>(null)
-  const { ref: bodyRectRef, rect: bodyRect } = useRect<HTMLDivElement>()
-  const mergedBodyRef = useMergedRef(bodyRef, bodyRectRef)
-  const numItems = items.length
-  const numVisibleItems = getNumVisibleItems(items, maxVisibleItems, numSegments, layout)
-  const itemLength = externalItemLength ?? (orientation === 'vertical' ? bodyRect.height : bodyRect.width)
-  const menuLength = itemLength * numVisibleItems + itemPadding * (numVisibleItems - 1)
-
-  const selection = sanitizeSelection(externalSelection, items)
   const [isCollapsed, setIsCollapsed] = useState(externalIsCollapsed ?? true)
+  const [prevExternalIsCollapsed, setPrevExternalIsCollapsed] = useState(externalIsCollapsed)
 
-  const fixedStyles = getFixedStyles({ collectionPadding, maxVisibleItems, menuLength, numItems, orientation, isCollapsed, isInverted })
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const { ref: setRectRef, rect: bodyRect } = useRect<HTMLDivElement>()
+  const setBodyRef = useMergedRef(bodyRef, setRectRef)
 
   const expand = () => {
     if (!isCollapsed) return
@@ -85,7 +79,7 @@ export function Dropdown<T>({
     onCollapse?.()
   }
 
-  const toggleClickHandler = () => {
+  const handleToggle = () => {
     if (isCollapsed) {
       expand()
     } else {
@@ -93,23 +87,24 @@ export function Dropdown<T>({
     }
   }
 
-  const selectionChangeHandler = (newSelection: Dropdown.Selection) => {
-    onSelectionChange?.(newSelection)
+  const handleSelectionChange = (newVal: Dropdown.Selection) => {
+    onSelectionChange?.(newVal)
 
-    const hasNewlySelectedItem = newSelection.some(t => selection.indexOf(t) === -1)
+    const hasNewlySelectedItem = newVal.some(t => selection.indexOf(t) === -1)
 
     if (hasNewlySelectedItem && selectionMode === 'single' && shouldCollapseOnSelect) {
       collapse()
     }
   }
 
-  const [prevExternalIsCollapsed, setPrevExternalIsCollapsed] = useState(externalIsCollapsed)
   const collapseRef = useLatest(collapse)
 
   if (externalIsCollapsed !== prevExternalIsCollapsed) {
     setPrevExternalIsCollapsed(externalIsCollapsed)
 
-    if (externalIsCollapsed !== undefined) setIsCollapsed(externalIsCollapsed)
+    if (externalIsCollapsed !== undefined) {
+      setIsCollapsed(externalIsCollapsed)
+    }
   }
 
   useEffect(() => {
@@ -143,6 +138,13 @@ export function Dropdown<T>({
     }
   }, [collapseRef, isCollapsed])
 
+  const numItems = items.length
+  const numVisibleItems = getNumVisibleItems(items, maxVisibleItems, numSegments, layout)
+  const itemLength = externalItemLength ?? (orientation === 'vertical' ? bodyRect.height : bodyRect.width)
+  const menuLength = itemLength * numVisibleItems + itemPadding * (numVisibleItems - 1)
+  const selection = sanitizeSelection(externalSelection, items)
+  const fixedStyles = getFixedStyles({ collectionPadding, maxVisibleItems, menuLength, numItems, orientation, isCollapsed, isInverted })
+
   return (
     <div
       {...props}
@@ -150,14 +152,14 @@ export function Dropdown<T>({
       ref={ref}
       style={styles(style, fixedStyles.root)}
     >
-      <div ref={mergedBodyRef} style={styles(fixedStyles.body)}>
+      <div ref={setBodyRef} style={styles(fixedStyles.body)}>
         {ToggleComponent ? (
           <ToggleComponent
             className={clsx({ collapsed: isCollapsed, expanded: !isCollapsed })}
             style={styles(fixedStyles.toggle)}
             aria-expanded={!isCollapsed}
             aria-haspopup='listbox'
-            onClick={toggleClickHandler}
+            onClick={handleToggle}
             onCustomEvent={(name, info) => onToggleCustomEvent?.(name, info)}
           />
         ) : (
@@ -167,7 +169,7 @@ export function Dropdown<T>({
             aria-expanded={!isCollapsed}
             aria-haspopup='listbox'
             element={components.toggle ?? <Dropdown.Toggle/>}
-            onClick={toggleClickHandler}
+            onClick={handleToggle}
           >
             <span dangerouslySetInnerHTML={{ __html: label?.(selection) ?? (selection.length > 0 ? selection.map(t => items[t]).join(', ') : '') }}/>
             {components.expandIcon && (
@@ -194,7 +196,7 @@ export function Dropdown<T>({
           selectionMode={selectionMode}
           isSelectionTogglable={isSelectionTogglable}
           onActivateAt={onActivateAt}
-          onSelectionChange={selectionChangeHandler}
+          onSelectionChange={handleSelectionChange}
         >
           {!ItemComponent && (components.item ?? <Dropdown.Item/>)}
         </Styled>

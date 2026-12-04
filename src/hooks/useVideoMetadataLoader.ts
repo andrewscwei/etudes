@@ -42,28 +42,28 @@ export function useVideoMetadataLoader(
     onLoadStart,
   }: UseVideoMetadataLoaderOptions = {},
 ) {
-  const loadStartHandlerRef = useLatest(onLoadStart)
-  const loadCompleteHandlerRef = useLatest(onLoad)
-  const loadErrorHandlerRef = useLatest(onError)
+  const onLoadStartRef = useLatest(onLoadStart)
+  const onLoadRef = useLatest(onLoad)
+  const onErrorRef = useLatest(onError)
 
   useLayoutEffect(() => {
     if (!src) return
 
     const video = window.document.createElement('video')
 
-    const loadCompleteListener = () => loadCompleteHandlerRef.current?.(video)
-    const loadErrorListener = () => loadErrorHandlerRef.current?.(video)
+    const loadCompleteListener = () => onLoadRef.current?.(video)
+    const loadErrorListener = () => onErrorRef.current?.(video)
 
     video.addEventListener('loadedmetadata', loadCompleteListener)
     video.addEventListener('error', loadErrorListener)
     video.src = src
 
-    loadStartHandlerRef.current?.(video)
+    onLoadStartRef.current?.(video)
 
     return () => {
       video.removeEventListener('loadedmetadata', loadCompleteListener)
       video.removeEventListener('error', loadErrorListener)
       video.src = ''
     }
-  }, [loadCompleteHandlerRef, loadErrorHandlerRef, loadStartHandlerRef, src])
+  }, [src, onLoadRef, onErrorRef, onLoadStartRef])
 }

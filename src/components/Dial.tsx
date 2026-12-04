@@ -30,7 +30,6 @@ export function Dial({
 
   const diameter = radius * 2
   const clampedKnobAngle = Math.max(0, Math.min(360, knobLength))
-
   const fixedStyles = getFixedStyles({ angle, diameter })
 
   return (

@@ -46,24 +46,25 @@ export type UseDropzoneOutput<T = HTMLElement> = {
 export function useDropzone<T = HTMLElement>(
   action: (file: File) => void,
 ): UseDropzoneOutput<T> {
-  const actionRef = useLatest(action)
   const [isDropping, setIsDropping] = useState(false)
 
-  const dragOverListener = useCallback((e: DragEvent<T>) => {
+  const actionRef = useLatest(action)
+
+  const handleDragOver = useCallback((e: DragEvent<T>) => {
     e.preventDefault()
     e.stopPropagation()
 
     setIsDropping(true)
   }, [])
 
-  const dragLeaveListener = useCallback((e: DragEvent<T>) => {
+  const handleDragLeave = useCallback((e: DragEvent<T>) => {
     e.preventDefault()
     e.stopPropagation()
 
     setIsDropping(false)
   }, [])
 
-  const dropListener = useCallback((e: DragEvent<T>) => {
+  const handleDrop = useCallback((e: DragEvent<T>) => {
     e.preventDefault()
     e.stopPropagation()
 
@@ -78,8 +79,8 @@ export function useDropzone<T = HTMLElement>(
 
   return {
     isDropping,
-    onDragLeave: dragLeaveListener,
-    onDragOver: dragOverListener,
-    onDrop: dropListener,
+    onDragLeave: handleDragLeave,
+    onDragOver: handleDragOver,
+    onDrop: handleDrop,
   }
 }

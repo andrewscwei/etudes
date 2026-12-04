@@ -23,7 +23,7 @@ export function TextField({
   ...props
 }: TextField.Props) {
   const rootRef = useRef<HTMLInputElement>(null)
-  const mergedRef = useMergedRef(ref, rootRef)
+  const setRootRef = useMergedRef(ref, rootRef)
 
   const handleValueChange = useCallback((newValue: string) => {
     const formatted = (formatValue?.(newValue) ?? newValue) || emptyValue
@@ -54,7 +54,7 @@ export function TextField({
       {...props}
       {...isDisabled ? { 'aria-disabled': true } : {}}
       className={clsx(className, { disabled: isDisabled })}
-      ref={mergedRef}
+      ref={setRootRef}
       aria-placeholder={placeholder}
       aria-required={isRequired}
       disabled={isDisabled}

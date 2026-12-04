@@ -26,11 +26,11 @@ export type UseSizeOutput<T extends HTMLElement = HTMLElement> = {
 export function useSize<T extends HTMLElement = HTMLElement>(): UseSizeOutput<T> {
   const [size, setSize] = useState<Size.Size>(Size.zero)
 
-  const ref = useSizeObserver<T>(el => {
+  const setSizeObserverRef = useSizeObserver<T>(el => {
     const newSize = Rect.size(Rect.from(el))
 
     setSize(prev => Size.isEqual(prev, newSize) ? prev : newSize)
   })
 
-  return { ref, size }
+  return { ref: setSizeObserverRef, size }
 }

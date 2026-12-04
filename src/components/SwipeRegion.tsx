@@ -23,13 +23,13 @@ export function SwipeRegion({
 }: SwipeRegion.Props) {
   const gestureRef = useRef<Gesture>(undefined)
 
-  const onDragStart = (x: number, y: number) => {
-    if (isNaN(x) || isNaN(y)) return onDragCancel()
+  const handleDragStart = (x: number, y: number) => {
+    if (isNaN(x) || isNaN(y)) return handleDragCancel()
 
     gestureRef.current = { startPosition: Point.make(x, y) }
   }
 
-  const onDragMove = (x: number, y: number, timestamp: number) => {
+  const handleDragMove = (x: number, y: number, timestamp: number) => {
     const gesture = gestureRef.current
     if (!gesture) return
 
@@ -40,10 +40,10 @@ export function SwipeRegion({
     gesture.endPosition = Point.make(x, y)
   }
 
-  const onDragEnd = (timeStamp: number) => {
+  const handleDragEnd = (timeStamp: number) => {
     const gesture = gestureRef.current
 
-    onDragCancel()
+    handleDragCancel()
 
     if (!isEnabled || !gesture) return
 
@@ -71,7 +71,7 @@ export function SwipeRegion({
     }
   }
 
-  const onDragCancel = () => {
+  const handleDragCancel = () => {
     gestureRef.current = undefined
   }
 
@@ -79,13 +79,13 @@ export function SwipeRegion({
     <div
       {...props}
       ref={ref}
-      onMouseDown={event => onDragStart(event.clientX, event.clientY)}
-      onMouseLeave={() => onDragCancel()}
-      onMouseMove={event => onDragMove(event.clientX, event.clientY, event.timeStamp)}
-      onMouseUp={event => onDragEnd(event.timeStamp)}
-      onTouchEnd={event => onDragEnd(event.timeStamp)}
-      onTouchMove={event => onDragMove(event.targetTouches[0].clientX, event.targetTouches[0].clientY, event.timeStamp)}
-      onTouchStart={event => onDragStart(event.targetTouches[0].clientX, event.targetTouches[0].clientY)}
+      onMouseDown={event => handleDragStart(event.clientX, event.clientY)}
+      onMouseLeave={() => handleDragCancel()}
+      onMouseMove={event => handleDragMove(event.clientX, event.clientY, event.timeStamp)}
+      onMouseUp={event => handleDragEnd(event.timeStamp)}
+      onTouchEnd={event => handleDragEnd(event.timeStamp)}
+      onTouchMove={event => handleDragMove(event.targetTouches[0].clientX, event.targetTouches[0].clientY, event.timeStamp)}
+      onTouchStart={event => handleDragStart(event.targetTouches[0].clientX, event.targetTouches[0].clientY)}
     >
       {children}
     </div>

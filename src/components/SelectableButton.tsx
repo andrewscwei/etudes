@@ -17,7 +17,7 @@ export function SelectableButton({
   onToggle,
   ...props
 }: SelectableButton.Props) {
-  const onClick = () => {
+  const handleClick = () => {
     if (isDisabled) return
 
     if (isSelected) {
@@ -39,7 +39,7 @@ export function SelectableButton({
       aria-label={label}
       aria-selected={isSelected}
       disabled={isDisabled || (isSelected && !isDeselectable)}
-      onClick={onClick}
+      onClick={handleClick}
     >
       {children ?? label}
     </button>
