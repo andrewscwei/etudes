@@ -27,5 +27,6 @@ npm run lint:fix
 - **`components/`** — UI components and composition helpers
 - **`hooks/`** — Standalone React hooks covering drag/gestures, observers, media, storage, and general utilities
 - **`control/`** — Control-flow components
+- **`providers/`** — Context providers that share state with descendant components, such as viewport scroll position
 - **`utils/`** — Pure utility functions for style manipulation, data transformation, key generation, and device detection
 - **`types/`** — Shared type definitions used across the library
