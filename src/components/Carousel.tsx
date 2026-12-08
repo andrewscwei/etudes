@@ -90,8 +90,8 @@ type Snapshot = {
 /**
  * A headless carousel component that displays a list of items and lets the user
  * drag (mouse or touch) to switch between them.
- *    - Items are the children of {@link Carousel.Content}
- *    - Each item is wrapped in a {@link Carousel.Item}
+ *   - Items are the children of {@link Carousel.Content}
+ *   - Each item is wrapped in a {@link Carousel.Item}
  *
  * ```tsx
  * <Carousel>
@@ -604,7 +604,7 @@ export namespace Carousel {
    * state from within a {@link Carousel} item's subtree.
    *
    * @throws Error if the hook is called outside of a `Carousel.Content`
-   * subtree.
+   *         subtree.
    */
   export function useItem(): ItemContextValue {
     const ctx = use(ItemContext)

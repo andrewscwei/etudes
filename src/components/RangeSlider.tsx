@@ -11,8 +11,8 @@ import { Styled } from './Styled.js'
 
 /**
  * A slider with two knobs that allows the user to select a range of values.
- *    - The label is only rendered if both {@link RangeSlider.Label} and
- *      `formatLabel` are provided
+ *   - The label is only rendered if both {@link RangeSlider.Label} and
+ *     `formatLabel` are provided
  *
  * ```tsx
  * <RangeSlider>

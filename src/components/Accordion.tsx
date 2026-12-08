@@ -13,11 +13,11 @@ import { Styled } from './Styled.js'
 /**
  * A collection of selectable items grouped into collapsible sections, in
  * horizontal or vertical orientation.
- *    - Sections are the {@link Accordion.Section} children of
- *      {@link Accordion.Content}
- *    - Items are the children of each {@link Accordion.Section}
- *    - Each item is wrapped in an {@link Accordion.Item}
- *    - Children of {@link Accordion.Header}, if any, replace the label
+ *   - Sections are the {@link Accordion.Section} children of
+ *     {@link Accordion.Content}
+ *   - Items are the children of each {@link Accordion.Section}
+ *   - Each item is wrapped in an {@link Accordion.Item}
+ *   - Children of {@link Accordion.Header}, if any, replace the label
  *
  * ```tsx
  * <Accordion>

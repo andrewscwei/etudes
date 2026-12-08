@@ -13,8 +13,8 @@ import { Styled } from './Styled.js'
 /**
  * A carousel component that displays a list of items in a natively scrollable
  * view.
- *    - Items are the children of {@link ScrollableCarousel.Content}
- *    - Each item is wrapped in a {@link ScrollableCarousel.Item}
+ *   - Items are the children of {@link ScrollableCarousel.Content}
+ *   - Each item is wrapped in a {@link ScrollableCarousel.Item}
  *
  * ```tsx
  * <ScrollableCarousel>
@@ -426,7 +426,7 @@ export namespace ScrollableCarousel {
    * {@link ScrollableCarousel} item's subtree.
    *
    * @throws Error if the hook is called outside of a
-   * `ScrollableCarousel.Content` subtree.
+   *         `ScrollableCarousel.Content` subtree.
    */
   export function useItem(): ItemContextValue {
     const ctx = use(ItemContext)

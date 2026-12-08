@@ -8,8 +8,8 @@ import { Styled } from './Styled.js'
 /**
  * A native `<select>` component that allows users to select one of the provided
  * `options`.
- *    - The expand icon is only rendered if {@link Select.ExpandIcon} is
- *      provided
+ *   - The expand icon is only rendered if {@link Select.ExpandIcon} is
+ *     provided
  *
  * ```tsx
  * <Select>

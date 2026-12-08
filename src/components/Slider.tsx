@@ -9,9 +9,9 @@ import { Styled } from './Styled.js'
 
 /**
  * A slider with a draggable knob, in horizontal or vertical orientation.
- *    - The size of the slider comes from its CSS, while the size of the knob is
- *      set via `knobWidth` and `knobHeight` and does not affect the slider
- *    - The label is only rendered if `formatLabel` is provided
+ *   - The size of the slider comes from its CSS, while the size of the knob is
+ *     set via `knobWidth` and `knobHeight` and does not affect the slider
+ *   - The label is only rendered if `formatLabel` is provided
  *
  * ```tsx
  * <Slider>

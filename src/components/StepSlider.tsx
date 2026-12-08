@@ -12,13 +12,13 @@ import { Styled } from './Styled.js'
 /**
  * A slider whose knob snaps to one of a set of predefined points ("steps") on
  * drag release, in horizontal or vertical orientation.
- *    - The current step is controlled via `index`; feed the value reported by
- *      `onIndexChange` back into it to persist changes
- *    - While dragging, the slider still reports a position between 0 and 1,
- *      inclusive
- *    - The size of the slider comes from its CSS, while the size of the knob is
- *      set via `knobWidth` and `knobHeight` and does not affect the slider
- *    - The label is only rendered if `labelProvider` is provided
+ *   - The current step is controlled via `index`; feed the value reported by
+ *     `onIndexChange` back into it to persist changes
+ *   - While dragging, the slider still reports a position between 0 and 1,
+ *     inclusive
+ *   - The size of the slider comes from its CSS, while the size of the knob is
+ *     set via `knobWidth` and `knobHeight` and does not affect the slider
+ *   - The label is only rendered if `labelProvider` is provided
  *
  * ```tsx
  * <StepSlider>
@@ -384,7 +384,7 @@ export namespace StepSlider {
      *
      * @param position The current slider position.
      * @param index The nearest step index (if steps are provided), or -1 if no
-     *                steps are provided.
+     *              steps are provided.
      *
      * @returns The label.
      */

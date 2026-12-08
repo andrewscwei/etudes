@@ -10,8 +10,8 @@ import { Styled } from './Styled.js'
 /**
  * A collection of selectable items, laid out as a list or grid in horizontal or
  * vertical orientation.
- *    - Items are the children of {@link Collection.Content}
- *    - Each item is wrapped in a {@link Collection.Item}
+ *   - Items are the children of {@link Collection.Content}
+ *   - Each item is wrapped in a {@link Collection.Item}
  *
  * ```tsx
  * <Collection>
@@ -185,11 +185,11 @@ export namespace Collection {
   export type Layout = 'grid' | 'list'
 
   /**
-   *  Type describing the item selection behavior of {@link Collection}:
-   *    - `none`: No selection permitted at all.
-   *    - `single`: Only one item can be selected at a time (the previously
-   *                selected item will be automatically deselected).
-   *    - `multiple`: Multiple items can be selected simultaneously.
+   * Type describing the item selection behavior of {@link Collection}:
+   *   - `none`: No selection permitted at all.
+   *   - `single`: Only one item can be selected at a time (the previously
+   *               selected item will be automatically deselected).
+   *   - `multiple`: Multiple items can be selected simultaneously.
    */
   export type SelectionMode = 'multiple' | 'none' | 'single'
 
@@ -317,7 +317,7 @@ export namespace Collection {
    * within a {@link Collection} item's subtree.
    *
    * @throws Error if the hook is called outside of a `Collection.Content`
-   * subtree.
+   *         subtree.
    */
   export function useItem(): ItemContextValue {
     const ctx = use(ItemContext)

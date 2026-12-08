@@ -13,9 +13,9 @@ import { Styled } from './Styled.js'
 /**
  * A dropdown of selectable items that is invertible (i.e. can "dropup"
  * instead), in horizontal or vertical orientation.
- *    - Items are the children of {@link Dropdown.Content}
- *    - Each item is wrapped in a {@link Dropdown.Item}
- *    - Children of {@link Dropdown.Toggle}, if any, replace the label
+ *   - Items are the children of {@link Dropdown.Content}
+ *   - Each item is wrapped in a {@link Dropdown.Item}
+ *   - Children of {@link Dropdown.Toggle}, if any, replace the label
  *
  * ```tsx
  * <Dropdown>
