@@ -1,14 +1,34 @@
 import clsx from 'clsx'
-import { type HTMLAttributes, type Ref, useCallback, useLayoutEffect, useRef } from 'react'
+import { Children, createContext, type HTMLAttributes, type Ref, use, useCallback, useLayoutEffect, useRef } from 'react'
 import { Rect } from 'spase'
 
 import { asClassNameDict } from '../utils/asClassNameDict.js'
+import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
+import { Styled } from './Styled.js'
 
 const SPAN_MODIFIER_CLASS_PREFIX = 'span-'
 
 /**
- * A component that lays out its children in a masonry grid.
+ * A component that lays out items in a masonry grid, in horizontal or vertical
+ * orientation.
+ *   - Items are the children of {@link MasonryGrid.Content}
+ *   - Each item is wrapped in a {@link MasonryGrid.Item}, which is sized along
+ *     the lane axis and positioned by the grid
+ *   - An item spans multiple lanes with a `span-<n>` class, on either the item
+ *     or its wrapper
+ *
+ * ```tsx
+ * <MasonryGrid>
+ *   <MasonryGrid.Content>{...items}</MasonryGrid.Content> // Holds the items
+ *   <MasonryGrid.Item/> // Wrapper template, rendered once per item
+ * </MasonryGrid>
+ * ```
+ *
+ * @exports MasonryGrid.Content Component holding all items.
+ * @exports MasonryGrid.Item Component wrapping each item.
+ * @exports MasonryGrid.useItem Hook for reading the current item's index from
+ *                              within an item's subtree.
  */
 export function MasonryGrid({
   className,
@@ -21,6 +41,12 @@ export function MasonryGrid({
   isReversed = false,
   ...props
 }: MasonryGrid.Props) {
+  const components = asComponentDict(children, {
+    content: MasonryGrid.Content,
+    item: MasonryGrid.Item,
+  })
+
+  const items = Children.toArray(components.content?.props.children)
   const bodyRef = useRef<HTMLDivElement>(null)
 
   const layoutChildren = useCallback(() => {
@@ -137,9 +163,22 @@ export function MasonryGrid({
       ref={ref}
       role='grid'
     >
-      <div ref={bodyRef} style={fixedStyles.body}>
-        {children}
-      </div>
+      <Styled
+        ref={bodyRef}
+        style={fixedStyles.body}
+        element={components.content ?? <MasonryGrid.Content/>}
+      >
+        {items.map((child, idx) => (
+          <MasonryGrid.ItemContext
+            key={(child as any).key ?? idx}
+            value={{ index: idx }}
+          >
+            <Styled element={components.item ?? <MasonryGrid.Item/>}>
+              {child}
+            </Styled>
+          </MasonryGrid.ItemContext>
+        ))}
+      </Styled>
     </div>
   )
 }
@@ -188,6 +227,47 @@ export namespace MasonryGrid {
      */
     isReversed?: boolean
   } & Omit<HTMLAttributes<HTMLDivElement>, 'role'>
+
+  /**
+   * Type describing the value provided by {@link ItemContext} for each item.
+   */
+  export type ItemContextValue = {
+    index: number
+  }
+
+  /**
+   * Context providing the current item's `index` to each item in the grid.
+   */
+  export const ItemContext = createContext<ItemContextValue | undefined>(undefined)
+
+  /**
+   * Component holding all items of a {@link MasonryGrid}. Each child becomes
+   * one item.
+   */
+  export const Content = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
+    <div {...props}>{children}</div>
+  )
+
+  /**
+   * Component wrapping each item in a {@link MasonryGrid}.
+   */
+  export const Item = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
+    <div {...props}>{children}</div>
+  )
+
+  /**
+   * Hook for reading the current item's `index` from within a
+   * {@link MasonryGrid} item's subtree.
+   *
+   * @throws Error if the hook is called outside of a `MasonryGrid.Content`
+   *         subtree.
+   */
+  export function useItem(): ItemContextValue {
+    const ctx = use(ItemContext)
+    if (!ctx) throw Error('[etudes::MasonryGrid] useItem is called outside of a MasonryGrid.Content subtree')
+
+    return ctx
+  }
 }
 
 // #region Styles
@@ -278,25 +358,30 @@ function computeMaxLength(lengths: number[], numLanes?: number): number {
 }
 
 /**
- * Computes the span value of an element from its classes.
+ * Computes the span value of an item wrapper from its classes, falling back to
+ * the classes of the item inside it.
  *
- * @param element The HTML element.
+ * @param element The item wrapper element.
  * @param numLanes Total number of lanes.
  *
  * @returns The computed span value that is clamped between 1 and max number of
  *          lanes.
  */
 function computeSpan(element: HTMLElement, numLanes: number): number {
-  const classList = element.classList
+  const span = parseSpan(element) ?? (element.firstElementChild ? parseSpan(element.firstElementChild) : undefined)
 
-  for (const c of Array.from(classList)) {
+  return span === undefined ? 1 : Math.min(Math.max(span, 1), numLanes)
+}
+
+function parseSpan(element: Element): number | undefined {
+  for (const c of Array.from(element.classList)) {
     if (c.startsWith(SPAN_MODIFIER_CLASS_PREFIX)) {
       const span = parseFloat(c.replace(SPAN_MODIFIER_CLASS_PREFIX, ''))
-      if (!isNaN(span)) return Math.min(Math.max(span, 1), numLanes)
+      if (!isNaN(span)) return span
     }
   }
 
-  return 1
+  return undefined
 }
 
 // #endregion
@@ -305,6 +390,8 @@ function computeSpan(element: HTMLElement, numLanes: number): number {
 
 if (process.env.NODE_ENV === 'development') {
   MasonryGrid.displayName = 'MasonryGrid'
+  MasonryGrid.Content.displayName = 'MasonryGrid.Content'
+  MasonryGrid.Item.displayName = 'MasonryGrid.Item'
 }
 
 // #endregion

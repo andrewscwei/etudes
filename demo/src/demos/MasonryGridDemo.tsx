@@ -1,20 +1,20 @@
 import clsx from 'clsx'
-import { Each, MasonryGrid } from 'etudes'
-import { type PropsWithChildren } from 'react'
+import { MasonryGrid } from 'etudes'
 
 import { Frame } from '../components/Frame.js'
 
 const GridItem = ({
   className,
-  children,
   onClick,
-}: PropsWithChildren<{
+}: {
   className?: string
   onClick: () => void
-}>) => {
+}) => {
+  const { index } = MasonryGrid.useItem()
+
   return (
     <button className={clsx(className, 'border-dark flex items-center justify-center border text-base transition-opacity hover:opacity-60')} onClick={onClick}>
-      {children}
+      {index + 1}
     </button>
   )
 }
@@ -48,8 +48,8 @@ export function MasonryGridDemo() {
           verticalSpacing={12}
           isReversed={isReversed === 'true'}
         >
-          <Each in={items}>
-            {(val, idx) => (
+          <MasonryGrid.Content>
+            {items.map((val, idx) => (
               <GridItem
                 className={clsx({
                   'h-12': orientation === 'vertical' ? val.length === 2 : undefined,
@@ -58,6 +58,7 @@ export function MasonryGridDemo() {
                   'h-28': orientation === 'vertical' ? val.length === 5 : undefined,
                   'h-32': orientation === 'vertical' ? val.length === 6 : undefined,
                   'h-8': orientation === 'vertical' ? val.length === 1 : undefined,
+                  'h-full': orientation === 'horizontal',
                   'span-1': val.span === 1,
                   'span-2': val.span === 2,
                   'span-3': val.span === 3,
@@ -70,13 +71,13 @@ export function MasonryGridDemo() {
                   'w-28': orientation === 'horizontal' ? val.length === 5 : undefined,
                   'w-32': orientation === 'horizontal' ? val.length === 6 : undefined,
                   'w-8': orientation === 'horizontal' ? val.length === 1 : undefined,
+                  'w-full': orientation === 'vertical',
                 })}
+                key={idx}
                 onClick={() => toast(`<${Date.now()}>Clicked Item ${idx + 1}`)}
-              >
-                {idx + 1}
-              </GridItem>
-            )}
-          </Each>
+              />
+            ))}
+          </MasonryGrid.Content>
         </MasonryGrid>
       )}
     </Frame>
