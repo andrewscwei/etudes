@@ -207,7 +207,7 @@ export function RangeSlider({
     applyRange([startValue, endValue])
   }, [startValue, endValue, applyRange])
 
-  const fixedStyles = _getFixedStyles({ knobHeight, knobPadding, knobWidth, orientation })
+  const fixedStyles = getFixedStyles({ knobHeight, knobPadding, knobWidth, orientation })
   const breakpoints = createBreakpoints(minValue, maxValue, steps)
 
   return (
@@ -433,7 +433,7 @@ export namespace RangeSlider {
 
 // #region Styles
 
-function _getFixedStyles({ knobHeight = 0, knobPadding = 0, knobWidth = 0, orientation = 'horizontal' }) {
+function getFixedStyles({ knobHeight = 0, knobPadding = 0, knobWidth = 0, orientation = 'horizontal' }) {
   return asStyleDict({
     body: {
       height: '100%',

@@ -70,7 +70,7 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
   }, [autoScrollTimeoutMs, unlockScrollEffect])
 
   const normalizeScrollPosition = useCallback(() => {
-    _scrollToIndex(viewportRef, index, orientation)
+    scrollToIndex(viewportRef, index, orientation)
 
     // Lock scroll effect temporarily to prevent auto-activating intermediate
     // indexes while scrolling.
@@ -78,7 +78,7 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
   }, [index, orientation, lockScrollEffect])
 
   const updateExposures = useCallback(() => {
-    setExposures(_getItemExposures(viewportRef, orientation))
+    setExposures(getItemExposures(viewportRef, orientation))
   }, [orientation])
 
   const handlePointerDown = useCallback((event: PointerEvent) => {
@@ -246,7 +246,7 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
     }
   }, [onIndexChangeRef, index, shouldTrackExposure, normalizeScrollPosition, handleScroll, updateExposures])
 
-  const fixedStyles = _getFixedStyles({ orientation, scrollSnapEnabled: !isPointerDown })
+  const fixedStyles = getFixedStyles({ orientation, scrollSnapEnabled: !isPointerDown })
 
   return (
     <div
@@ -359,7 +359,7 @@ export namespace ScrollableCarousel {
 
 // #region Styles
 
-function _getFixedStyles({ orientation = 'horizontal', scrollSnapEnabled = false }) {
+function getFixedStyles({ orientation = 'horizontal', scrollSnapEnabled = false }) {
   return asStyleDict({
     item: {
       height: '100%',
@@ -400,7 +400,7 @@ function _getFixedStyles({ orientation = 'horizontal', scrollSnapEnabled = false
 
 // #region Utilities
 
-function _scrollToIndex(ref: RefObject<HTMLDivElement | null>, index: number, orientation: ScrollableCarousel.Orientation) {
+function scrollToIndex(ref: RefObject<HTMLDivElement | null>, index: number, orientation: ScrollableCarousel.Orientation) {
   const viewport = ref?.current
   if (!viewport) return
 
@@ -412,20 +412,20 @@ function _scrollToIndex(ref: RefObject<HTMLDivElement | null>, index: number, or
   viewport.scrollTo({ behavior: 'smooth', left, top })
 }
 
-function _getItemExposures(ref: RefObject<HTMLDivElement | null>, orientation: ScrollableCarousel.Orientation) {
+function getItemExposures(ref: RefObject<HTMLDivElement | null>, orientation: ScrollableCarousel.Orientation) {
   const viewport = ref?.current
   if (!viewport) return undefined
 
   const exposures = []
 
   for (let i = 0; i < viewport.children.length; i++) {
-    exposures.push(_getItemExposureAt(i, ref, orientation))
+    exposures.push(getItemExposureAt(i, ref, orientation))
   }
 
   return exposures
 }
 
-function _getItemExposureAt(idx: number, ref: RefObject<HTMLDivElement | null>, orientation: ScrollableCarousel.Orientation) {
+function getItemExposureAt(idx: number, ref: RefObject<HTMLDivElement | null>, orientation: ScrollableCarousel.Orientation) {
   const viewport = ref?.current
   const child = viewport?.children[idx]
   if (!child) return 0

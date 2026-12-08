@@ -73,31 +73,33 @@ const STORAGE = typeof window !== 'undefined' ? window.sessionStorage : undefine
  */
 export function createSessionCache({ defaultTTL = 300 }: SessionCacheOptions = {}): SessionCache {
   return {
-    get: _get,
-    invalidate: _invalidate,
-    set: <T>(val: T, key: string, ttl = defaultTTL) => _set<T>(val, key, ttl),
+    get,
+    invalidate,
+    set: <T>(val: T, key: string, ttl = defaultTTL) => set<T>(val, key, ttl),
   }
 }
 
-function _invalidate(key: string) {
+// #region Utilities
+
+function invalidate(key: string) {
   STORAGE?.removeItem(key)
 }
 
-function _isStale<T>(item: SessionCacheItem<T>): boolean {
+function isStale<T>(item: SessionCacheItem<T>): boolean {
   const { timestamp, ttl } = item
 
   return (Date.now() - timestamp) / 1000 >= ttl
 }
 
-function _get<T>(key: string): T | undefined {
+function get<T>(key: string): T | undefined {
   const res = STORAGE?.getItem(key)
   if (!res) return undefined
 
   const item = JSON.parse(res) as SessionCacheItem<T>
   if (!item) return undefined
 
-  if (_isStale(item)) {
-    _invalidate(key)
+  if (isStale(item)) {
+    invalidate(key)
 
     return undefined
   } else {
@@ -105,7 +107,7 @@ function _get<T>(key: string): T | undefined {
   }
 }
 
-function _set<T>(value: T, key: string, ttl: number): T {
+function set<T>(value: T, key: string, ttl: number): T {
   const item = {
     timestamp: Date.now(),
     ttl,
@@ -116,3 +118,5 @@ function _set<T>(value: T, key: string, ttl: number): T {
 
   return value
 }
+
+// #endregion
