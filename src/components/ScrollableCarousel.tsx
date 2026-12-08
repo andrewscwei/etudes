@@ -5,10 +5,13 @@ import { useDrag } from '../hooks/useDrag.js'
 import { useInterval } from '../hooks/useInterval.js'
 import { useLatest } from '../hooks/useLatest.js'
 import { useMergedRef } from '../hooks/useMergedRef.js'
+import { useSwipeTracker } from '../hooks/useSwipeTracker.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 import { styles } from '../utils/styles.js'
 import { Styled } from './Styled.js'
+
+const AUTO_SCROLL_TIMEOUT_MS = 1000
 
 /**
  * A carousel component that displays a list of items in a natively scrollable
@@ -28,6 +31,7 @@ import { Styled } from './Styled.js'
  *   - Supports horizontal and vertical orientations.
  *   - Supports auto-advancing to the next item after a specified interval.
  *   - Supports auto-snapping to each item when scrolling.
+ *   - Supports swiping (touch or mouse) to advance to the adjacent item.
  *   - Supports tracking item exposure (0-1) to determine how much of the
  *     current item is visible in the viewport.
  *
@@ -69,13 +73,14 @@ export function ScrollableCarousel({
   const pointerDownPositionRef = useRef<Point.Point>(undefined)
   const pointerUpPositionRef = useRef<Point.Point>(undefined)
   const autoScrollTimeoutRef = useRef<NodeJS.Timeout>(undefined)
-  const autoScrollTimeoutMs = 1000
+  const dragAccumulatorRef = useRef(Point.zero)
+  const dragStartIndexRef = useRef(index)
+  const isDragTickingRef = useRef(false)
+  const isScrollTickingRef = useRef(false)
+  const swipeTracker = useSwipeTracker()
   const onAutoAdvanceResumeRef = useLatest(onAutoAdvanceResume)
   const onAutoAdvancePauseRef = useLatest(onAutoAdvancePause)
   const onIndexChangeRef = useLatest(onIndexChange)
-  const dragAccumulatorRef = useRef(Point.zero)
-  const isDragTickingRef = useRef(false)
-  const isScrollTickingRef = useRef(false)
 
   const shouldAutoAdvance = autoAdvanceInterval > 0
 
@@ -93,14 +98,14 @@ export function ScrollableCarousel({
     autoScrollTimeoutRef.current = setTimeout(() => {
       clearTimeout(autoScrollTimeoutRef.current)
       autoScrollTimeoutRef.current = undefined
-    }, autoScrollTimeoutMs)
-  }, [autoScrollTimeoutMs, unlockScrollEffect])
+    }, AUTO_SCROLL_TIMEOUT_MS)
+  }, [unlockScrollEffect])
 
-  const normalizeScrollPosition = useCallback(() => {
-    scrollToIndex(viewportRef, index, orientation)
+  const normalizeScrollPosition = useCallback((targetIndex = index) => {
+    scrollToIndex(viewportRef, targetIndex, orientation)
 
-    // Lock scroll effect temporarily to prevent auto-activating intermediate
-    // indexes while scrolling.
+    // Lock scroll effect temporarily to prevent activating intermediate indexes
+    // while auto-scrolling.
     lockScrollEffect()
   }, [index, orientation, lockScrollEffect])
 
@@ -121,10 +126,19 @@ export function ScrollableCarousel({
 
     pointerUpPositionRef.current = Point.make(event.clientX, event.clientY)
 
-    normalizeScrollPosition()
+    const { velocity, isSwipe } = swipeTracker.release()
+    const targetIndex = isSwipe ? getSwipeTargetIndex(index, dragStartIndexRef.current, velocity, itemCount) : index
+
+    if (targetIndex !== index) {
+      prevIndexRef.current = targetIndex
+
+      onIndexChangeRef.current?.(targetIndex)
+    }
+
+    normalizeScrollPosition(targetIndex)
 
     setIsPointerDown(false)
-  }, [normalizeScrollPosition])
+  }, [itemCount, onIndexChangeRef, swipeTracker, index, normalizeScrollPosition])
 
   const clickHandler = useCallback((event: MouseEvent) => {
     // Prevent click event from propagating if the pointer was moved enough to
@@ -149,11 +163,18 @@ export function ScrollableCarousel({
     const nextIndex = (index + itemCount + 1) % itemCount
 
     onIndexChangeRef.current?.(nextIndex)
-  }, [index, itemCount, onIndexChangeRef])
+  }, [itemCount, onIndexChangeRef, index])
 
-  const handleDrag = useCallback(({ x, y }: Point.Point) => {
+  const handleDragStart = useCallback((startPosition: Point.Point) => {
+    dragStartIndexRef.current = index
+    swipeTracker.reset(orientation === 'horizontal' ? startPosition.x : startPosition.y)
+  }, [swipeTracker, index, orientation])
+
+  const handleDrag = useCallback(({ x, y }: Point.Point, currentPosition: Point.Point) => {
     const viewport = viewportRef.current
     if (!viewport) return
+
+    swipeTracker.add(orientation === 'horizontal' ? currentPosition.x : currentPosition.y)
 
     dragAccumulatorRef.current = Point.make(
       dragAccumulatorRef.current.x + x,
@@ -183,7 +204,7 @@ export function ScrollableCarousel({
 
       isDragTickingRef.current = false
     })
-  }, [orientation, dragSpeed, unlockScrollEffect])
+  }, [swipeTracker, orientation, dragSpeed, unlockScrollEffect])
 
   const handleScroll = useCallback(() => {
     const viewport = viewportRef.current
@@ -222,6 +243,7 @@ export function ScrollableCarousel({
     pointerTypes: ['mouse'],
     isEnabled: isDragEnabled && itemCount > 1,
     onDragMove: handleDrag,
+    onDragStart: handleDragStart,
   })
 
   const setViewportRef = useMergedRef(viewportRef, setDragRef)
@@ -485,6 +507,26 @@ function scrollToIndex(ref: RefObject<HTMLDivElement | null>, index: number, ori
   if (viewport.scrollTop === top && viewport.scrollLeft === left) return
 
   viewport.scrollTo({ behavior: 'smooth', left, top })
+}
+
+/**
+ * Computes the index to settle on after a swipe: one item from where the drag
+ * started, in the swipe direction, unless scrolling has already moved past it.
+ *
+ * @param index The current index.
+ * @param startIndex The index when the drag started.
+ * @param velocity The release velocity along the swipe axis. Negative values
+ *                 advance to the next item.
+ * @param itemCount The total number of items.
+ *
+ * @returns The target index, clamped to the range of items.
+ */
+function getSwipeTargetIndex(index: number, startIndex: number, velocity: number, itemCount: number) {
+  const target = velocity < 0
+    ? Math.max(index, startIndex + 1)
+    : Math.min(index, startIndex - 1)
+
+  return Math.max(0, Math.min(itemCount - 1, target))
 }
 
 function getItemExposures(ref: RefObject<HTMLDivElement | null>, orientation: ScrollableCarousel.Orientation) {

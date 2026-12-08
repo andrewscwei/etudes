@@ -1,11 +1,7 @@
-import { type HTMLAttributes, type Ref, useRef } from 'react'
-import { Point } from 'spase'
+import { type HTMLAttributes, type MouseEvent, type Ref, useEffect, useRef } from 'react'
 
-type Gesture = {
-  endPosition?: Point.Point
-  startPosition: Point.Point
-  startTime?: number
-}
+import { useLatest } from '../hooks/useLatest.js'
+import { useSwipeTracker } from '../hooks/useSwipeTracker.js'
 
 /**
  * An {@link HTMLDivElement} container that detects swipe gestures.
@@ -13,7 +9,7 @@ type Gesture = {
 export function SwipeRegion({
   ref,
   children,
-  threshold = 0.5,
+  threshold = 0.4,
   isEnabled = true,
   onSwipeDown,
   onSwipeLeft,
@@ -21,49 +17,49 @@ export function SwipeRegion({
   onSwipeUp,
   ...props
 }: SwipeRegion.Props) {
-  const gestureRef = useRef<Gesture>(undefined)
+  const isTrackingRef = useRef(false)
+  const xTracker = useSwipeTracker({ velocityThreshold: threshold })
+  const yTracker = useSwipeTracker({ velocityThreshold: threshold })
 
   const handleDragStart = (x: number, y: number) => {
     if (isNaN(x) || isNaN(y)) return handleDragCancel()
 
-    gestureRef.current = { startPosition: Point.make(x, y) }
+    isTrackingRef.current = true
+
+    xTracker.reset(x)
+    yTracker.reset(y)
   }
 
-  const handleDragMove = (x: number, y: number, timestamp: number) => {
-    const gesture = gestureRef.current
-    if (!gesture) return
+  const handleDragMove = (x: number, y: number) => {
+    if (!isTrackingRef.current) return
 
-    const { startPosition } = gesture
-    if (startPosition.x === x && startPosition.y === y) return
-
-    if (gesture.startTime === undefined) gesture.startTime = timestamp
-    gesture.endPosition = Point.make(x, y)
+    xTracker.add(x)
+    yTracker.add(y)
   }
 
-  const handleDragEnd = (timeStamp: number) => {
-    const gesture = gestureRef.current
+  const handleDragEnd = () => {
+    if (!isTrackingRef.current) return
 
-    handleDragCancel()
+    isTrackingRef.current = false
 
-    if (!isEnabled || !gesture) return
+    const horizontal = xTracker.release()
+    const vertical = yTracker.release()
 
-    const { endPosition, startPosition, startTime } = gesture
-    if (startTime === undefined || endPosition === undefined) return
+    if (!isEnabled) return
 
-    const dt = timeStamp - startTime
-    const dx = endPosition.x - startPosition.x
-    const dy = endPosition.y - startPosition.y
-    const vx = dx / dt
-    const vy = dy / dt
+    // The axis with the higher release velocity determines the direction.
+    if (Math.abs(horizontal.velocity) > Math.abs(vertical.velocity)) {
+      if (!horizontal.isSwipe) return
 
-    if (Math.abs(vx) >= threshold && Math.abs(vx) > Math.abs(vy)) {
-      if (vx > 0) {
+      if (horizontal.velocity > 0) {
         onSwipeRight?.()
       } else {
         onSwipeLeft?.()
       }
-    } else if (Math.abs(vy) >= threshold && Math.abs(vy) > Math.abs(vx)) {
-      if (vy > 0) {
+    } else if (Math.abs(vertical.velocity) > Math.abs(horizontal.velocity)) {
+      if (!vertical.isSwipe) return
+
+      if (vertical.velocity > 0) {
         onSwipeDown?.()
       } else {
         onSwipeUp?.()
@@ -72,19 +68,48 @@ export function SwipeRegion({
   }
 
   const handleDragCancel = () => {
-    gestureRef.current = undefined
+    isTrackingRef.current = false
+
+    xTracker.clear()
+    yTracker.clear()
   }
+
+  const handleDragMoveRef = useLatest(handleDragMove)
+  const handleDragEndRef = useLatest(handleDragEnd)
+  const removeWindowListenersRef = useRef<() => void>(undefined)
+
+  // Track the mouse on the window so a swipe that started in the region is
+  // still recognized when the mouse moves or is released outside of it.
+  const handleMouseDown = (event: MouseEvent) => {
+    handleDragStart(event.clientX, event.clientY)
+
+    removeWindowListenersRef.current?.()
+
+    const mouseMoveHandler = (e: globalThis.MouseEvent) => handleDragMoveRef.current(e.clientX, e.clientY)
+    const mouseUpHandler = () => {
+      removeWindowListenersRef.current?.()
+      handleDragEndRef.current()
+    }
+
+    window.addEventListener('mousemove', mouseMoveHandler)
+    window.addEventListener('mouseup', mouseUpHandler)
+
+    removeWindowListenersRef.current = () => {
+      window.removeEventListener('mousemove', mouseMoveHandler)
+      window.removeEventListener('mouseup', mouseUpHandler)
+      removeWindowListenersRef.current = undefined
+    }
+  }
+
+  useEffect(() => () => removeWindowListenersRef.current?.(), [])
 
   return (
     <div
       {...props}
       ref={ref}
-      onMouseDown={event => handleDragStart(event.clientX, event.clientY)}
-      onMouseLeave={() => handleDragCancel()}
-      onMouseMove={event => handleDragMove(event.clientX, event.clientY, event.timeStamp)}
-      onMouseUp={event => handleDragEnd(event.timeStamp)}
-      onTouchEnd={event => handleDragEnd(event.timeStamp)}
-      onTouchMove={event => handleDragMove(event.targetTouches[0].clientX, event.targetTouches[0].clientY, event.timeStamp)}
+      onMouseDown={handleMouseDown}
+      onTouchEnd={() => handleDragEnd()}
+      onTouchMove={event => handleDragMove(event.targetTouches[0].clientX, event.targetTouches[0].clientY)}
       onTouchStart={event => handleDragStart(event.targetTouches[0].clientX, event.targetTouches[0].clientY)}
     >
       {children}
@@ -108,8 +133,8 @@ export namespace SwipeRegion {
     isEnabled?: boolean
 
     /**
-     * The minimum velocity (in pixels per millisecond) required to trigger a
-     * swipe event.
+     * The minimum velocity (in px/ms) required to trigger a swipe event.
+     * Defaults to 0.4.
      */
     threshold?: number
 
@@ -132,7 +157,7 @@ export namespace SwipeRegion {
      * Handler invoked when a swipe up gesture is detected.
      */
     onSwipeUp?: () => void
-  } & Omit<HTMLAttributes<HTMLDivElement>, 'onMouseDown' | 'onMouseLeave' | 'onMouseMove' | 'onMouseUp' | 'onTouchEnd' | 'onTouchMove' | 'onTouchStart'>
+  } & Omit<HTMLAttributes<HTMLDivElement>, 'onMouseDown' | 'onTouchEnd' | 'onTouchMove' | 'onTouchStart'>
 }
 
 // #region Development

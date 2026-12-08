@@ -6,6 +6,7 @@ import { useLatest } from '../hooks/useLatest.js'
 import { useMergedRef } from '../hooks/useMergedRef.js'
 import { usePrevious } from '../hooks/usePrevious.js'
 import { useSize } from '../hooks/useSize.js'
+import { useSwipeTracker } from '../hooks/useSwipeTracker.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 import { styles } from '../utils/styles.js'
@@ -48,22 +49,6 @@ const SPRING_OVERSHOOT_DAMPING = 0.9
 // Spring force pulling translation toward the target index. Higher = snappier,
 // more overshoot.
 const SPRING_STIFFNESS = 0.08
-
-/**
- * Maximum time gap in ms between the last pointer move and the pointer release
- * for the gesture to register as a swipe. If the pointer was held stationary
- * longer than this before release, no swipe is detected and the release falls
- * back to translation-based snapping.
- */
-const SWIPE_VELOCITY_WINDOW_MS = 100
-
-/**
- * Minimum axial pointer velocity (in px/frame) at release for the gesture to
- * register as a swipe. A detected swipe advances the index by one in the swipe
- * direction, regardless of how far the translation has traveled. Authored as
- * 0.4 px/ms and expressed in px/frame to match the tracker's release velocity.
- */
-const SWIPE_VELOCITY_THRESHOLD_PX_FRAME = 0.4 * MS_PER_FRAME
 
 type GestureState = 'axis' | 'cross' | 'idle' | 'pending'
 
@@ -150,9 +135,9 @@ export function Carousel({
   const velocityRef = useRef(0)
   const targetTranslationRef = useRef(0)
   const frameIdRef = useRef(0)
-  const swipeTrackerRef = useRef(createSwipeTracker(SWIPE_VELOCITY_WINDOW_MS))
   const pointerRef = useRef<PointerState>({ activeId: undefined, didDrag: false, gesture: 'idle', startAxial: 0, startPosition: Point.zero, startTranslation: 0 })
   const prevViewportLengthRef = useRef(0)
+  const swipeTracker = useSwipeTracker()
   const onIndexChangeRef = useLatest(onIndexChange)
 
   const viewportLength = tangential(vw, vh, orientation)
@@ -278,7 +263,7 @@ export function Carousel({
       pointerRef.current.startPosition = Point.make(e.clientX, e.clientY)
       pointerRef.current.startTranslation = translationRef.current
 
-      swipeTrackerRef.current.reset(axial)
+      swipeTracker.reset(axial)
     }
 
     const pointerMoveHandler = (e: PointerEvent) => {
@@ -326,7 +311,7 @@ export function Carousel({
         pointer.didDrag = true
       }
 
-      swipeTrackerRef.current.add(axial)
+      swipeTracker.add(axial)
     }
 
     const pointerUpHandler = (e: PointerEvent) => {
@@ -342,22 +327,20 @@ export function Carousel({
       pointerRef.current.gesture = 'idle'
 
       if (!wasAxisLocked) {
-        swipeTrackerRef.current.clear()
+        swipeTracker.clear()
 
         return
       }
 
       const snap = snapshotRef.current
-      const { sinceLast, velocity: swipeVelocity } = swipeTrackerRef.current.release()
-      const isSwipe = sinceLast <= SWIPE_VELOCITY_WINDOW_MS && Math.abs(swipeVelocity) > SWIPE_VELOCITY_THRESHOLD_PX_FRAME
+      const { velocity, isSwipe } = swipeTracker.release()
+      const swipeVelocity = velocity * MS_PER_FRAME
 
       const proposed = isSwipe
         ? snap.safeIndex + (swipeVelocity < 0 ? 1 : -1)
         : snap.viewportLength > 0 ? Math.round(-translationRef.current / snap.viewportLength) : snap.safeIndex
 
       const newIndex = clampIndex(proposed, snap.itemCount)
-
-      swipeTrackerRef.current.clear()
 
       targetTranslationRef.current = -snap.viewportLength * newIndex
 
@@ -409,7 +392,7 @@ export function Carousel({
       pointerState.activeId = undefined
       pointerState.gesture = 'idle'
     }
-  }, [onIndexChangeRef, render, startTicking, stopTicking])
+  }, [onIndexChangeRef, render, startTicking, stopTicking, swipeTracker])
 
   useLayoutEffect(() => {
     if (isDragging) return
@@ -761,53 +744,6 @@ function clampIndex(index: number, count: number): number {
   if (count <= 0) return 0
 
   return Math.max(0, Math.min(count - 1, index))
-}
-
-type SwipeTracker = {
-  add: (position: number) => void
-  clear: () => void
-  release: () => { sinceLast: number; velocity: number }
-  reset: (position: number) => void
-}
-
-function createSwipeTracker(windowMs: number): SwipeTracker {
-  let samples: { p: number; t: number }[] = []
-
-  return {
-    add: position => {
-      const now = performance.now()
-
-      samples.push({ p: position, t: now })
-
-      while (samples.length > 0 && now - samples[0].t > windowMs) {
-        samples.shift()
-      }
-    },
-    clear: () => {
-      samples = []
-    },
-    release: () => {
-      const now = performance.now()
-      let velocity = 0
-
-      if (samples.length >= 2) {
-        const first = samples[0]
-        const last = samples[samples.length - 1]
-        const span = last.t - first.t
-
-        if (span > 0) {
-          velocity = (last.p - first.p) / span * MS_PER_FRAME
-        }
-      }
-
-      const sinceLast = samples.length > 0 ? now - samples[samples.length - 1].t : Infinity
-
-      return { sinceLast, velocity }
-    },
-    reset: position => {
-      samples = [{ p: position, t: performance.now() }]
-    },
-  }
 }
 
 // #endregion
