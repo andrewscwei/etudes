@@ -35,9 +35,8 @@ export function DropdownDemo() {
             'mb-24': orientation === 'vertical' && isInverted === 'false',
             'mt-24': orientation === 'vertical' && isInverted === 'true',
           })}
-          key={orientation}
+          key={`${orientation}-${isInverted}`}
           itemLength={36}
-          items={items}
           label={t => {
             if (t.length > 0) return `${items[t[0]]}`
 
@@ -79,6 +78,11 @@ export function DropdownDemo() {
               'transition-[width]': orientation === 'horizontal',
             })}
           />
+          <Dropdown.Content>
+            {items.map(item => (
+              <span key={item}>{item}</span>
+            ))}
+          </Dropdown.Content>
           <Dropdown.Item className='ia flex items-center justify-start border border-dark px-3 [.active]:bg-dark [.active]:text-light'/>
         </Dropdown>
       )}

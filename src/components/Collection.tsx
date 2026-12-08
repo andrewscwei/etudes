@@ -1,29 +1,37 @@
 import clsx from 'clsx'
 import isDeepEqual from 'fast-deep-equal/react.js'
-import { type ComponentType, type HTMLAttributes, type Ref, useEffect } from 'react'
+import { Children, createContext, type HTMLAttributes, type ReactNode, type Ref, use, useEffect } from 'react'
 
-import { Each } from '../control/Each.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 import { styles } from '../utils/styles.js'
 import { Styled } from './Styled.js'
 
 /**
- * A collection of selectable items with generic data. Items are generated based
- * on the provided `ItemComponent`. This component supports different layouts in
- * both horizontal and vertical orientations.
+ * A collection of selectable items, laid out as a list or grid in horizontal or
+ * vertical orientation.
+ *    - Items are the children of {@link Collection.Content}
+ *    - Each item is wrapped in a {@link Collection.Item}
  *
- * @exports Collection.Item Component for each item in the collection.
+ * ```tsx
+ * <Collection>
+ *   <Collection.Content>{...items}</Collection.Content>
+ *   <Collection.Item/> // Wrapper template, rendered once per item
+ * </Collection>
+ * ```
+ *
+ * @exports Collection.Content Component holding all items.
+ * @exports Collection.Item Component wrapping each item.
+ * @exports Collection.useItem Hook for reading the current item's index and
+ *                             selection state from within an item's subtree.
  */
-export function Collection<T>({
+export function Collection({
   className,
   ref,
   style,
   children,
-  ItemComponent,
   itemLength,
   itemPadding = 0,
-  items = [],
   layout = 'list',
   numSegments = 1,
   orientation = 'vertical',
@@ -31,15 +39,17 @@ export function Collection<T>({
   selectionMode = 'none',
   isSelectionTogglable = false,
   onActivateAt,
-  onCustomEvent,
   onSelectionChange,
   ...props
-}: Collection.Props<T>) {
+}: Collection.Props) {
   const components = asComponentDict(children, {
+    content: Collection.Content,
     item: Collection.Item,
   })
 
-  const unnormalizedSelection = sanitizeSelection(selection ?? [], items)
+  const items = Children.toArray(components.content?.props.children)
+  const itemCount = items.length
+  const unnormalizedSelection = sanitizeSelection(selection ?? [], itemCount)
   const normalizedSelection = normalizeSelection(unnormalizedSelection, selectionMode)
 
   const isSelectedAt = (idx: number) => {
@@ -113,6 +123,7 @@ export function Collection<T>({
   }, [normalizedSelection, unnormalizedSelection, onSelectionChange])
 
   const fixedStyles = getFixedStyles({ itemLength, itemPadding, layout, numSegments, orientation })
+  const role = layout === 'grid' ? 'gridcell' : (selectionMode === 'none' ? 'listitem' : 'option')
 
   return (
     <div
@@ -123,56 +134,39 @@ export function Collection<T>({
       aria-multiselectable={selectionMode === 'multiple'}
       role={layout === 'grid' ? 'grid' : (selectionMode === 'none' ? 'list' : 'listbox')}
     >
-      <Each in={items}>
-        {(val, idx) => {
-          const role = layout === 'grid' ? 'gridcell' : (selectionMode === 'none' ? 'listitem' : 'option')
-          const isSelected = isSelectedAt(idx)
-          const itemStyles = styles(fixedStyles.item, {
-            pointerEvents: isSelectionTogglable !== true && isSelectedAt(idx) ? 'none' : 'auto',
-            ...idx >= items.length - 1 ? {} : {
-              ...layout === 'list' ? {
-                ...orientation === 'vertical' ? {
-                  marginBottom: `${itemPadding}px`,
-                } : {
-                  marginRight: `${itemPadding}px`,
-                },
-              } : {},
-            },
-          })
+      {items.map((child, idx) => {
+        const key = (child as any).key ?? idx
+        const isSelected = isSelectedAt(idx)
+        const itemStyles = styles(fixedStyles.item, {
+          pointerEvents: isSelectionTogglable !== true && isSelected ? 'none' : 'auto',
+          ...idx >= itemCount - 1 ? {} : {
+            ...layout === 'list' ? {
+              ...orientation === 'vertical' ? {
+                marginBottom: `${itemPadding}px`,
+              } : {
+                marginRight: `${itemPadding}px`,
+              },
+            } : {},
+          },
+        })
 
-          if (ItemComponent) {
-            return (
-              <ItemComponent
-                className={clsx({ active: isSelected })}
-                style={itemStyles}
-                aria-selected={isSelected}
-                index={idx}
-                item={val}
-                orientation={orientation}
-                role={role}
-                isSelected={isSelectedAt(idx)}
-                onClick={() => activateAt(idx)}
-                onCustomEvent={(name, info) => onCustomEvent?.(idx, name, info)}
-              />
-            )
-          } else {
-            return (
-              <Styled
-                className={clsx({ active: isSelected })}
-                style={itemStyles}
-                aria-selected={isSelected}
-                element={components.item ?? <Collection.Item/>}
-                role={role}
-                selectionMode={selectionMode}
-                onActivateAt={onActivateAt}
-                onClick={() => activateAt(idx)}
-              >
-                {`${val}`}
-              </Styled>
-            )
-          }
-        }}
-      </Each>
+        return (
+          <Collection.ItemContext key={key} value={{ index: idx, isSelected }}>
+            <Styled
+              className={clsx({ active: isSelected })}
+              style={itemStyles}
+              aria-selected={isSelected}
+              element={components.item ?? <Collection.Item/>}
+              role={role}
+              selectionMode={selectionMode}
+              onActivateAt={onActivateAt}
+              onClick={() => activateAt(idx)}
+            >
+              {child}
+            </Styled>
+          </Collection.ItemContext>
+        )
+      })}
     </div>
   )
 }
@@ -208,43 +202,9 @@ export namespace Collection {
   export type Selection = number[]
 
   /**
-   * Type describing the props of `ItemComponent` provided to
-   * {@link Collection}.
-   */
-  export type ItemProps<T> = {
-    /**
-     * The index of the item.
-     */
-    index: number
-
-    /**
-     * Indicates whether the item is selected.
-     */
-    isSelected: boolean
-
-    /**
-     * Data provided to the item.
-     */
-    item: T
-
-    /**
-     * Orientation of the parent collection.
-     */
-    orientation: Orientation
-
-    /**
-     * Handler invoked to dispatch a custom event.
-     *
-     * @param name User-defined name of the custom event.
-     * @param info Optional user-defined info of the custom event.
-     */
-    onCustomEvent?: (name: string, info?: any) => void
-  } & HTMLAttributes<HTMLElement>
-
-  /**
    * Type describing the props of {@link Collection}.
    */
-  export type Props<T> = {
+  export type Props = {
     /**
      * Ref to the root element.
      */
@@ -268,11 +228,6 @@ export namespace Collection {
     itemPadding?: number
 
     /**
-     * Generically typed data of each item.
-     */
-    items?: T[]
-
-    /**
      * Specifies the layout appearance of this component.
      *
      * @see {@link Layout}
@@ -294,8 +249,9 @@ export namespace Collection {
     orientation?: Orientation
 
     /**
-     * The selected indices. If `selectionMode` is `single`, only only the first
-     * value will be used.
+     * The selected indices. Indices out of range are ignored. If
+     * `selectionMode` is `single`, only the last index is used; if `none`, the
+     * selection is ignored.
      *
      * @see {@link Selection}
      */
@@ -317,40 +273,57 @@ export namespace Collection {
     onActivateAt?: (index: number) => void
 
     /**
-     * Handler invoked when a custom event is dispatched from the item.
-     *
-     * @param index Index of the item.
-     * @param eventName User-defined name of the dispatched custom event.
-     * @param eventInfo Optional user-defined info of the dispatched custom
-     *                  event.
-     */
-    onCustomEvent?: (index: number, eventName: string, eventInfo?: any) => void
-
-    /**
      * Handler invoked when the selected items changed.
      *
      * @param selection Indices of selected items.
      */
     onSelectionChange?: (selection: Selection) => void
-
-    /**
-     * Custom component type for generating items in this collection. If this is
-     * provided, the {@link Collection.Item} provided as part of the children
-     * will be ignored.
-     */
-    ItemComponent?: ComponentType<ItemProps<T>>
   } & HTMLAttributes<HTMLDivElement>
 
   /**
-   * Component for each item in the collection. This is used when
-   * `ItemComponent` is not provided in the props of {@link Collection}.
+   * Type describing the value provided by {@link ItemContext} for each item.
    */
-  export const Item = ({ children, selectionMode, onActivateAt, ...props }: HTMLAttributes<HTMLButtonElement | HTMLDivElement> & Pick<Collection.Props<any>, 'onActivateAt' | 'selectionMode'>) => {
+  export type ItemContextValue = {
+    index: number
+    isSelected: boolean
+  }
+
+  /**
+   * Context providing the current item's `index` and `isSelected` state to
+   * each item in the collection.
+   */
+  export const ItemContext = createContext<ItemContextValue | undefined>(undefined)
+
+  /**
+   * Component holding all items of a {@link Collection}. Each child becomes one
+   * item. This component does not render an element of its own.
+   */
+  export const Content = ({ children }: { children?: ReactNode }) => children
+
+  /**
+   * Component wrapping each item in a {@link Collection}. Renders a `<button>`
+   * if items are activatable or selectable, otherwise a `<div>`.
+   */
+  export const Item = ({ children, selectionMode, onActivateAt, ...props }: HTMLAttributes<HTMLButtonElement | HTMLDivElement> & Pick<Collection.Props, 'onActivateAt' | 'selectionMode'>) => {
     if (onActivateAt || selectionMode === 'single' || selectionMode === 'multiple') {
       return (<button {...props}>{children}</button>)
     } else {
       return (<div {...props}>{children}</div>)
     }
+  }
+
+  /**
+   * Hook for reading the current item's `index` and `isSelected` state from
+   * within a {@link Collection} item's subtree.
+   *
+   * @throws Error if the hook is called outside of a `Collection.Content`
+   * subtree.
+   */
+  export function useItem(): ItemContextValue {
+    const ctx = use(ItemContext)
+    if (!ctx) throw Error('[etudes::Collection] useItem is called outside of a Collection.Content subtree')
+
+    return ctx
   }
 }
 
@@ -401,16 +374,16 @@ function getFixedStyles({ itemLength = NaN, itemPadding = 0, layout = 'collectio
 
 // #region Utilities
 
-function isIndexOutOfRange<T>(index: number, items: T[]) {
+function isIndexOutOfRange(index: number, itemCount: number) {
   if (isNaN(index)) return true
-  if (index >= items.length) return true
+  if (index >= itemCount) return true
   if (index < 0) return true
 
   return false
 }
 
-function sanitizeSelection<T>(indices: Collection.Selection, items: T[]) {
-  return sortIndices(indices).filter(t => !isIndexOutOfRange(t, items))
+function sanitizeSelection(indices: Collection.Selection, itemCount: number) {
+  return sortIndices(indices).filter(t => !isIndexOutOfRange(t, itemCount))
 }
 
 function normalizeSelection(selection: Collection.Selection, selectionMode: Collection.SelectionMode): Collection.Selection {
@@ -434,6 +407,7 @@ function sortIndices(indices: number[]): number[] {
 
 if (process.env.NODE_ENV === 'development') {
   Collection.displayName = 'Collection'
+  Collection.Content.displayName = 'Collection.Content'
   Collection.Item.displayName = 'Collection.Item'
 }
 

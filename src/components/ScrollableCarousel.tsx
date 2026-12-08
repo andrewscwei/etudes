@@ -1,16 +1,28 @@
-import { type ComponentType, type HTMLAttributes, type MouseEvent, type PointerEvent, type Ref, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Children, createContext, type HTMLAttributes, type MouseEvent, type PointerEvent, type ReactNode, type Ref, type RefObject, use, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Point, Rect } from 'spase'
 
-import { Each } from '../control/Each.js'
 import { useDrag } from '../hooks/useDrag.js'
 import { useInterval } from '../hooks/useInterval.js'
 import { useLatest } from '../hooks/useLatest.js'
 import { useMergedRef } from '../hooks/useMergedRef.js'
+import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 import { styles } from '../utils/styles.js'
+import { Styled } from './Styled.js'
 
 /**
- * A carousel component that displays a list of items in a scrollable view.
+ * A carousel component that displays a list of items in a natively scrollable
+ * view.
+ *    - Items are the children of {@link ScrollableCarousel.Content}
+ *    - Each item is wrapped in a {@link ScrollableCarousel.Item}
+ *
+ * ```tsx
+ * <ScrollableCarousel>
+ *   <ScrollableCarousel.Viewport/> // Scroll container
+ *   <ScrollableCarousel.Content>{...items}</ScrollableCarousel.Content>
+ *   <ScrollableCarousel.Item/>     // Wrapper template, rendered once per item
+ * </ScrollableCarousel>
+ * ```
  *
  * Notable features:
  *   - Supports horizontal and vertical orientations.
@@ -18,14 +30,20 @@ import { styles } from '../utils/styles.js'
  *   - Supports auto-snapping to each item when scrolling.
  *   - Supports tracking item exposure (0-1) to determine how much of the
  *     current item is visible in the viewport.
+ *
+ * @exports ScrollableCarousel.Content Component holding all items.
+ * @exports ScrollableCarousel.Item Component wrapping each item.
+ * @exports ScrollableCarousel.Viewport Component for the scroll container.
+ * @exports ScrollableCarousel.useItem Hook for reading the current item's
+ *                                     index, exposure and active state from
+ *                                     within an item's subtree.
  */
-export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
+export function ScrollableCarousel({
   ref,
   autoAdvanceInterval = 0,
+  children,
   dragSpeed = 1.0,
   index = 0,
-  ItemComponent,
-  items = [],
   orientation = 'horizontal',
   isDragEnabled = true,
   shouldTrackExposure = false,
@@ -33,7 +51,16 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
   onAutoAdvanceResume,
   onIndexChange,
   ...props
-}: ScrollableCarousel.Props<I>) {
+}: ScrollableCarousel.Props) {
+  const components = asComponentDict(children, {
+    content: ScrollableCarousel.Content,
+    item: ScrollableCarousel.Item,
+    viewport: ScrollableCarousel.Viewport,
+  })
+
+  const items = Children.toArray(components.content?.props.children)
+  const itemCount = items.length
+
   const [exposures, setExposures] = useState<number[] | undefined>()
   const [isPointerDown, setIsPointerDown] = useState(false)
 
@@ -119,10 +146,10 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
   }, [])
 
   const handleInterval = useCallback(() => {
-    const nextIndex = (index + items.length + 1) % items.length
+    const nextIndex = (index + itemCount + 1) % itemCount
 
     onIndexChangeRef.current?.(nextIndex)
-  }, [index, items.length, onIndexChangeRef])
+  }, [index, itemCount, onIndexChangeRef])
 
   const handleDrag = useCallback(({ x, y }: Point.Point) => {
     const viewport = viewportRef.current
@@ -176,7 +203,7 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
           ? Math.round(viewport.scrollLeft / viewport.clientWidth)
           : Math.round(viewport.scrollTop / viewport.clientHeight)
 
-        const clampedIndex = Math.max(0, Math.min(items.length - 1, newIndex))
+        const clampedIndex = Math.max(0, Math.min(itemCount - 1, newIndex))
 
         if (clampedIndex !== index) {
           // Set previous index before emitting index change event to
@@ -189,11 +216,11 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
 
       isScrollTickingRef.current = false
     })
-  }, [onIndexChangeRef, items.length, index, orientation, shouldTrackExposure, updateExposures])
+  }, [onIndexChangeRef, itemCount, index, orientation, shouldTrackExposure, updateExposures])
 
   const setDragRef = useDrag({
     pointerTypes: ['mouse'],
-    isEnabled: isDragEnabled && items.length > 1,
+    isEnabled: isDragEnabled && itemCount > 1,
     onDragMove: handleDrag,
   })
 
@@ -259,20 +286,32 @@ export function ScrollableCarousel<I extends HTMLAttributes<HTMLElement>>({
       onPointerLeave={handlePointerUp}
       onPointerUp={handlePointerUp}
     >
-      <div ref={setViewportRef} style={styles(fixedStyles.viewport)}>
-        <Each in={items}>
-          {({ style: itemStyle, ...itemProps }, idx) => (
-            <div style={styles(fixedStyles.itemContainer)}>
-              <ItemComponent
-                style={styles(itemStyle, fixedStyles.item)}
-                aria-hidden={idx !== index}
-                exposure={shouldTrackExposure ? exposures?.[idx] : undefined}
-                {...itemProps as any}
-              />
-            </div>
-          )}
-        </Each>
-      </div>
+      <Styled
+        ref={setViewportRef}
+        style={styles(fixedStyles.viewport)}
+        element={components.viewport ?? <ScrollableCarousel.Viewport/>}
+      >
+        {items.map((child, idx) => {
+          const key = (child as any).key ?? idx
+          const exposure = shouldTrackExposure ? exposures?.[idx] : undefined
+          const isActive = idx === index
+
+          return (
+            <ScrollableCarousel.ItemContext
+              key={key}
+              value={{ exposure, index: idx, isActive }}
+            >
+              <Styled
+                style={styles(fixedStyles.itemContainer)}
+                aria-hidden={!isActive}
+                element={components.item ?? <ScrollableCarousel.Item/>}
+              >
+                {child}
+              </Styled>
+            </ScrollableCarousel.ItemContext>
+          )
+        })}
+      </Styled>
     </div>
   )
 }
@@ -286,7 +325,7 @@ export namespace ScrollableCarousel {
   /**
    * Type describing the props of {@link ScrollableCarousel}.
    */
-  export type Props<I> = {
+  export type Props = {
     /**
      * Reference to the root element.
      */
@@ -307,11 +346,6 @@ export namespace ScrollableCarousel {
      * Whether the carousel is draggable.
      */
     isDragEnabled?: boolean
-
-    /**
-     * Props for each item component
-     */
-    items?: Omit<I, 'exposure'>[]
 
     /**
      * Orientation of the carousel.
@@ -349,22 +383,63 @@ export namespace ScrollableCarousel {
      * @param index The item index.
      */
     onIndexChange?: (index: number) => void
-
-    /**
-     * The component to render for each item.
-     */
-    ItemComponent: ComponentType<I>
   } & Omit<HTMLAttributes<HTMLDivElement>, 'onClick' | 'onPointerCancel' | 'onPointerDown' | 'onPointerLeave' | 'onPointerUp' | 'role'>
+
+  /**
+   * Type describing the value provided by {@link ItemContext} for each item.
+   */
+  export type ItemContextValue = {
+    exposure: number | undefined
+    index: number
+    isActive: boolean
+  }
+
+  /**
+   * Context providing the current item's `index`, `exposure`, and `isActive`
+   * state to each item in the carousel.
+   */
+  export const ItemContext = createContext<ItemContextValue | undefined>(undefined)
+
+  /**
+   * Component for the scroll container of a {@link ScrollableCarousel}.
+   */
+  export const Viewport = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
+    <div {...props}>{children}</div>
+  )
+
+  /**
+   * Component holding all items of a {@link ScrollableCarousel}. Each child
+   * becomes one item. This component does not render an element of its own.
+   */
+  export const Content = ({ children }: { children?: ReactNode }) => children
+
+  /**
+   * Component wrapping each item in a {@link ScrollableCarousel}.
+   */
+  export const Item = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
+    <div {...props}>{children}</div>
+  )
+
+  /**
+   * Hook for reading the current item's `index`, `exposure` (`undefined` unless
+   * `shouldTrackExposure` is enabled), and `isActive` state from within a
+   * {@link ScrollableCarousel} item's subtree.
+   *
+   * @throws Error if the hook is called outside of a
+   * `ScrollableCarousel.Content` subtree.
+   */
+  export function useItem(): ItemContextValue {
+    const ctx = use(ItemContext)
+    if (!ctx) throw Error('[etudes::ScrollableCarousel] useItem is called outside of a ScrollableCarousel.Content subtree')
+
+    return ctx
+  }
 }
 
 // #region Styles
 
 function getFixedStyles({ orientation = 'horizontal', scrollSnapEnabled = false }) {
   return asStyleDict({
-    item: {
-      height: '100%',
-      width: '100%',
-    },
     itemContainer: {
       flex: '0 0 auto',
       height: '100%',
@@ -449,6 +524,9 @@ function getItemExposureAt(idx: number, ref: RefObject<HTMLDivElement | null>, o
 
 if (process.env.NODE_ENV === 'development') {
   ScrollableCarousel.displayName = 'ScrollableCarousel'
+  ScrollableCarousel.Viewport.displayName = 'ScrollableCarousel.Viewport'
+  ScrollableCarousel.Content.displayName = 'ScrollableCarousel.Content'
+  ScrollableCarousel.Item.displayName = 'ScrollableCarousel.Item'
 }
 
 // #endregion

@@ -1,38 +1,59 @@
 import clsx from 'clsx'
 import isDeepEqual from 'fast-deep-equal/react.js'
-import { type ComponentType, type HTMLAttributes, type Ref, useEffect, useLayoutEffect, useState } from 'react'
+import { Children, createContext, type HTMLAttributes, isValidElement, type ReactElement, type ReactNode, type Ref, use, useEffect, useLayoutEffect, useState } from 'react'
 import { Rect, Size } from 'spase'
 
-import { Each } from '../control/Each.js'
 import { useRefList } from '../hooks/useRefList.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 import { styles } from '../utils/styles.js'
 import { Collection } from './Collection.js'
-import { type Dropdown } from './Dropdown.js'
 import { Styled } from './Styled.js'
 
 /**
- * A collection of selectable items laid out in sections in an accordion. Items
- * are generated based on the provided `ItemComponent` while each section header
- * is optionally provided by `HeaderComponent` or generated automatically.
+ * A collection of selectable items grouped into collapsible sections, in
+ * horizontal or vertical orientation.
+ *    - Sections are the {@link Accordion.Section} children of
+ *      {@link Accordion.Content}
+ *    - Items are the children of each {@link Accordion.Section}
+ *    - Each item is wrapped in an {@link Accordion.Item}
+ *    - Children of {@link Accordion.Header}, if any, replace the label
  *
- * @exports Accordion.Header Component for each section header.
- * @exports Accordion.ExpandIcon Component for the expand icon of each section.
+ * ```tsx
+ * <Accordion>
+ *   <Accordion.Content>
+ *     <Accordion.Section label='A'>{...items}</Accordion.Section>
+ *     <Accordion.Section label='B'>{...items}</Accordion.Section>
+ *   </Accordion.Content>
+ *   <Accordion.Header/>       // Header template, rendered once per section
+ *   <Accordion.ExpandIcon/>   // Icon inside each header when expanded
+ *   <Accordion.CollapseIcon/> // Icon inside each header when collapsed
+ *   <Accordion.Item/>         // Wrapper template, rendered once per item
+ * </Accordion>
+ * ```
+ *
  * @exports Accordion.CollapseIcon Component for the collapse icon of each
+ *                                 section.
+ * @exports Accordion.Content Component holding all sections.
+ * @exports Accordion.ExpandIcon Component for the expand icon of each section.
+ * @exports Accordion.Header Component for each section header.
+ * @exports Accordion.Item Component wrapping each item in each section.
  * @exports Accordion.Section Component for each section.
- * @exports Accordion.Item Component for each item in each section.
+ * @exports Accordion.useItem Hook for reading the current item's index and
+ *                            selection state from within an item's subtree.
+ * @exports Accordion.useSection Hook for reading the current section's index
+ *                               and collapsed state from within a section's
+ *                               subtree.
+ * @exports Accordion.useSelection Hook for reading the current selection from
+ *                                 anywhere within the accordion.
  */
-export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.SectionProps<I>>({
+export function Accordion({
   ref,
   style,
   children,
   expandedSectionIndices,
-  HeaderComponent,
-  ItemComponent,
   orientation = 'vertical',
   sectionPadding = 0,
-  sections,
   selection,
   selectionMode = 'single',
   shouldAutoCollapse = false,
@@ -40,26 +61,27 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
   onCollapseSectionAt,
   onExpandedSectionsChange,
   onExpandSectionAt,
-  onHeaderCustomEvent,
-  onItemCustomEvent,
   onSelectionChange,
   ...props
-}: Accordion.Props<I, S>) {
+}: Accordion.Props) {
   const components = asComponentDict(children, {
     collapseIcon: Accordion.CollapseIcon,
+    content: Accordion.Content,
     expandIcon: Accordion.ExpandIcon,
     header: Accordion.Header,
     item: Accordion.Item,
-    section: Accordion.Section,
   })
 
   const [headerSizes, setHeaderSizes] = useState<Size.Size[]>([])
-
   const [headerRefs, setHeaderRefAt] = useRefList<HTMLDivElement>()
 
-  const unnormalizedSelection = sanitizeSelection(selection ?? {}, sections)
-  const normalizedSelection = normalizeSelection(unnormalizedSelection, selectionMode)
+  const sections = getSections(components.content?.props.children)
   const numSections = sections.length
+  const itemCounts = sections.map(t => Children.toArray(t.props.children).length)
+  const unnormalizedSelection = sanitizeSelection(selection ?? {}, itemCounts)
+  const normalizedSelection = normalizeSelection(unnormalizedSelection, selectionMode)
+  const sanitizedExpandedSectionIndices = sanitizeExpandedSectionIndices(expandedSectionIndices ?? [], numSections)
+  const headerChildren = components.header?.props.children
 
   const isSectionExpandedAt = (idx: number) => {
     return sanitizedExpandedSectionIndices.indexOf(idx) >= 0
@@ -127,7 +149,6 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
     onSelectionChange?.(normalizedSelection)
   }, [normalizedSelection, unnormalizedSelection, onSelectionChange])
 
-  const sanitizedExpandedSectionIndices = sanitizeExpandedSectionIndices(expandedSectionIndices ?? [], sections)
   const fixedStyles = getFixedStyles({ orientation })
 
   return (
@@ -136,9 +157,21 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
       style={styles(style, fixedStyles.root)}
       {...props}
     >
-      <Each in={sections}>
-        {(section, sectionIndex) => {
-          const { collectionPadding = 0, itemLength = 50, itemPadding = 0, items = [], layout = 'list', maxVisible = -1, numSegments = 1, isSelectionTogglable } = section
+      <Accordion.SelectionContext value={normalizedSelection}>
+        {sections.map((section, sectionIndex) => {
+          const key = section.key ?? sectionIndex
+          const { children: sectionChildren, config, domProps } = splitSectionProps(section.props)
+          const {
+            collectionPadding = 0,
+            itemLength = 50,
+            itemPadding = 0,
+            label,
+            layout = 'list',
+            maxVisible = -1,
+            numSegments = 1,
+            isSelectionTogglable,
+          } = config
+          const items = Children.toArray(sectionChildren)
           const allVisible = layout === 'list' ? items.length : Math.ceil(items.length / numSegments)
           const numVisible = maxVisible < 0 ? allVisible : Math.min(allVisible, maxVisible)
           const maxLength = itemLength * numVisible + itemPadding * (numVisible - 1)
@@ -148,41 +181,33 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
           const sectionHeight = isCollapsed ? headerSize.height : maxLength + headerSize.height + collectionPadding
 
           return (
-            <Styled
-              style={styles(fixedStyles.section, orientation === 'vertical' ? {
-                marginTop: sectionIndex === 0 ? '0px' : `${sectionPadding}px`,
-                ...headerSize.height > 0 ? {
-                  height: `${sectionHeight}px`,
-                } : {
-                  visibility: 'hidden',
-                },
-              } : {
-                marginLeft: sectionIndex === 0 ? '0px' : `${sectionPadding}px`,
-                ...headerSize.width > 0 ? {
-                  width: `${sectionWidth}px`,
-                } : {
-                  visibility: 'hidden',
-                },
-              })}
-              element={components.section ?? <Accordion.Section/>}
+            <Accordion.SectionContext
+              key={key}
+              value={{ index: sectionIndex, isCollapsed }}
             >
               <div
-                ref={setHeaderRefAt(sectionIndex)}
-                style={styles(fixedStyles.headerContainer)}
+                {...domProps}
+                className={clsx(domProps.className, { collapsed: isCollapsed, expanded: !isCollapsed })}
+                style={styles(domProps.style, fixedStyles.section, orientation === 'vertical' ? {
+                  marginTop: sectionIndex === 0 ? '0px' : `${sectionPadding}px`,
+                  ...headerSize.height > 0 ? {
+                    height: `${sectionHeight}px`,
+                  } : {
+                    visibility: 'hidden',
+                  },
+                } : {
+                  marginLeft: sectionIndex === 0 ? '0px' : `${sectionPadding}px`,
+                  ...headerSize.width > 0 ? {
+                    width: `${sectionWidth}px`,
+                  } : {
+                    visibility: 'hidden',
+                  },
+                })}
               >
-                {HeaderComponent ? (
-                  <HeaderComponent
-                    className={clsx({ collapsed: isCollapsed, expanded: !isCollapsed })}
-                    style={styles(fixedStyles.header)}
-                    aria-expanded={!isCollapsed}
-                    index={sectionIndex}
-                    role='button'
-                    section={section}
-                    isCollapsed={isCollapsed}
-                    onClick={() => toggleSectionAt(sectionIndex)}
-                    onCustomEvent={(name, info) => onHeaderCustomEvent?.(sectionIndex, name, info)}
-                  />
-                ) : (
+                <div
+                  ref={setHeaderRefAt(sectionIndex)}
+                  style={styles(fixedStyles.headerContainer)}
+                >
                   <Styled
                     className={clsx({ collapsed: isCollapsed, expanded: !isCollapsed })}
                     style={styles(fixedStyles.header)}
@@ -191,7 +216,7 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
                     role='button'
                     onClick={() => toggleSectionAt(sectionIndex)}
                   >
-                    <span dangerouslySetInnerHTML={{ __html: section.label }}/>
+                    {headerChildren ?? <span>{label}</span>}
                     {components.expandIcon && (
                       <Styled
                         className={clsx({ collapsed: isCollapsed, expanded: !isCollapsed })}
@@ -200,99 +225,64 @@ export function Accordion<I, S extends Accordion.SectionProps<I> = Accordion.Sec
                       />
                     )}
                   </Styled>
-                )}
-              </div>
-              <div
-                style={styles({
-                  pointerEvents: isCollapsed ? 'none' : 'auto',
-                }, orientation === 'vertical' ? {
-                  height: `${maxLength}px`,
-                  marginTop: `${collectionPadding}px`,
-                  overflowY: maxVisible < 0 || maxVisible >= allVisible ? 'hidden' : 'scroll',
-                  width: '100%',
-                } : {
-                  height: '100%',
-                  marginLeft: `${collectionPadding}px`,
-                  overflowX: maxVisible < 0 || maxVisible >= allVisible ? 'hidden' : 'scroll',
-                  width: `${maxLength}px`,
-                })}
-                role='region'
-              >
-                <Collection
-                  className={clsx({ collapsed: isCollapsed, expanded: !isCollapsed })}
-                  style={styles(orientation === 'vertical' ? { width: '100%' } : { height: '100%' })}
-                  ItemComponent={ItemComponent}
-                  itemLength={itemLength}
-                  itemPadding={itemPadding}
-                  items={items}
-                  layout={layout}
-                  numSegments={numSegments}
-                  orientation={orientation}
-                  selection={normalizedSelection[sectionIndex] ?? []}
-                  selectionMode={selectionMode}
-                  isSelectionTogglable={isSelectionTogglable}
-                  onActivateAt={itemIndex => onActivateAt?.(itemIndex, sectionIndex)}
-                  onCustomEvent={(itemIndex, name, info) => onItemCustomEvent?.(itemIndex, sectionIndex, name, info)}
-                  onSelectionChange={sectionSelection => handleSectionSelectionChange(sectionIndex, sectionSelection)}
+                </div>
+                <div
+                  style={styles({
+                    pointerEvents: isCollapsed ? 'none' : 'auto',
+                  }, orientation === 'vertical' ? {
+                    height: `${maxLength}px`,
+                    marginTop: `${collectionPadding}px`,
+                    overflowY: maxVisible < 0 || maxVisible >= allVisible ? 'hidden' : 'scroll',
+                    width: '100%',
+                  } : {
+                    height: '100%',
+                    marginLeft: `${collectionPadding}px`,
+                    overflowX: maxVisible < 0 || maxVisible >= allVisible ? 'hidden' : 'scroll',
+                    width: `${maxLength}px`,
+                  })}
+                  role='region'
                 >
-                  {!ItemComponent && (components.item ?? <Accordion.Item/>)}
-                </Collection>
+                  <Collection
+                    className={clsx({ collapsed: isCollapsed, expanded: !isCollapsed })}
+                    style={styles(orientation === 'vertical' ? { width: '100%' } : { height: '100%' })}
+                    itemLength={itemLength}
+                    itemPadding={itemPadding}
+                    layout={layout}
+                    numSegments={numSegments}
+                    orientation={orientation}
+                    selection={normalizedSelection[sectionIndex] ?? []}
+                    selectionMode={selectionMode}
+                    isSelectionTogglable={isSelectionTogglable}
+                    onActivateAt={itemIndex => onActivateAt?.(itemIndex, sectionIndex)}
+                    onSelectionChange={sectionSelection => handleSectionSelectionChange(sectionIndex, sectionSelection)}
+                  >
+                    <Collection.Content>{items}</Collection.Content>
+                    {components.item ?? <Accordion.Item/>}
+                  </Collection>
+                </div>
               </div>
-            </Styled>
+            </Accordion.SectionContext>
           )
-        }}
-      </Each>
+        })}
+      </Accordion.SelectionContext>
     </div>
   )
 }
 
 export namespace Accordion {
   /**
-   * Component for each section header of an {@link Accordion}.
-   */
-  export const Header = ({ children, ...props }: Dropdown.ToggleProps & HTMLAttributes<HTMLButtonElement>) => (
-    <button {...props}>{children}</button>
-  )
-
-  /**
-   * Component for the expand icon of each section of an {@link Accordion}.
-   */
-  export const ExpandIcon = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
-    <figure {...props}>{children}</figure>
-  )
-
-  /**
-   * Component for the collapse icon of each section of an {@link Accordion}.
-   */
-  export const CollapseIcon = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
-    <figure {...props}>{children}</figure>
-  )
-
-  /**
-   * Component for each section in an {@link Accordion}.
-   */
-  export const Section = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
-    <div {...props}>{children}</div>
-  )
-
-  /**
-   * Component for each item of each section of an {@link Accordion}.
-   */
-  export const Item = Collection.Item
-
-  /**
    * Type describing the current item selection of {@link Accordion}, composed
-   * of a dictionary whose key corresponds the section index and value
-   * corresponds to an array of selected item indices. If the selection mode of
-   * the {@link Accordion} is `single`, only one key will be present and one
-   * index in the array value.
+   * of a dictionary whose key corresponds to the section index and value
+   * corresponds to an array of selected item indices within that section. If
+   * the selection mode of the {@link Accordion} is `single`, at most one
+   * section has a non-empty array, holding exactly one index.
    */
   export type Selection = Record<number, number[]>
 
   /**
-   * Type describing the data of each section in {@link Accordion}.
+   * Type describing the layout props of each section in {@link Accordion}.
    */
-  export type SectionProps<T> = {
+  export type SectionConfig = {
     /**
      * Padding (in pixels) between the section header and the internal
      * collection.
@@ -300,10 +290,10 @@ export namespace Accordion {
     collectionPadding?: number
 
     /**
-     * Label for the section header, rendered as raw HTML via
-     * `dangerouslySetInnerHTML`. IMPORTANT: Sanitizing this value if needed.
+     * Label for the section header. Ignored if {@link Accordion.Header} has
+     * children.
      */
-    label: string
+    label?: ReactNode
 
     /**
      * Maximum number of visible rows (if section orientation is `vertical`) or
@@ -311,47 +301,17 @@ export namespace Accordion {
      * exceeds the number of visible, a scrollbar will be put in place.
      */
     maxVisible?: number
-  } & Pick<Collection.Props<T>, 'isSelectionTogglable' | 'itemLength' | 'itemPadding' | 'items' | 'layout' | 'numSegments'>
+  } & Pick<Collection.Props, 'isSelectionTogglable' | 'itemLength' | 'itemPadding' | 'layout' | 'numSegments'>
 
   /**
-   * Type describing the props of each `ItemComponent` provided to
-   * {@link Accordion}.
+   * Type describing the props of {@link Accordion.Section}.
    */
-  export type ItemProps<T> = Collection.ItemProps<T>
-
-  /**
-   * Type describing the props of each `HeaderComponent` provided to
-   * {@link Accordion}.
-   */
-  export type HeaderProps<I, S extends SectionProps<I> = SectionProps<I>> = {
-    /**
-     * The index of the corresponding section.
-     */
-    index: number
-
-    /**
-     * Indicates whether the corresponding section is collapsed.
-     */
-    isCollapsed: boolean
-
-    /**
-     * Data provided to the corresponding section.
-     */
-    section: S
-
-    /**
-     * Handler invoked to dispatch a custom event.
-     *
-     * @param name User-defined name of the custom event.
-     * @param info Optional user-defined info of the custom event.
-     */
-    onCustomEvent?: (name: string, info?: any) => void
-  } & HTMLAttributes<HTMLElement>
+  export type SectionProps = HTMLAttributes<HTMLDivElement> & SectionConfig
 
   /**
    * Type describing the props of {@link Accordion}.
    */
-  export type Props<I, S extends SectionProps<I> = SectionProps<I>> = {
+  export type Props = {
     /**
      * Ref to the root element.
      */
@@ -364,15 +324,14 @@ export namespace Accordion {
     shouldAutoCollapse?: boolean
 
     /**
-     * Indices of sections that are expanded. If specified, the component will
-     * not manage expansion states.
+     * Indices of sections that are expanded.
      */
     expandedSectionIndices?: number[]
 
     /**
      * Orientation of this component.
      *
-     * @see {@link CollectionOrientation}
+     * @see {@link Collection.Orientation}
      */
     orientation?: Collection.Orientation
 
@@ -382,21 +341,19 @@ export namespace Accordion {
     sectionPadding?: number
 
     /**
-     * Data provided to each section.
-     */
-    sections: S[]
-
-    /**
-     * Indices of selected items per section.
+     * Indices of selected items per section. Indices out of range are ignored.
+     * If `selectionMode` is `single`, only the last index of the last section
+     * with a selection is used; if `none`, the selection is ignored.
      *
-     * @see {@link AccordionSelection}
+     * @see {@link Selection}
      */
     selection?: Selection
 
     /**
-     * Selection mode of each section.
+     * The item selection behavior, applied across all sections: in `single`
+     * mode, selecting an item in one section deselects any item in another.
      *
-     * @see {@link CollectionSelectionMode}
+     * @see {@link Collection.SelectionMode}
      */
     selectionMode?: Collection.SelectionMode
 
@@ -437,43 +394,107 @@ export namespace Accordion {
     onExpandSectionAt?: (sectionIndex: number) => void
 
     /**
-     * Handler invoked when a custom event is dispatched from a section header.
-     *
-     * @param sectionIndex Index of the section which the header belongs.
-     * @param eventName User-defined name of the dispatched event.
-     * @param eventInfo Optional user-defined info of the dispatched event.
-     */
-    onHeaderCustomEvent?: (sectionIndex: number, eventName: string, eventInfo?: any) => void
-
-    /**
-     * Handler invoked when a custom event is dispatched from an item.
-     *
-     * @param itemIndex Item index.
-     * @param sectionIndex Section index.
-     * @param eventName User-defined name of the dispatched event.
-     * @param eventInfo Optional user-defined info of the dispatched event.
-     */
-    onItemCustomEvent?: (itemIndex: number, sectionIndex: number, eventName: string, eventInfo?: any) => void
-
-    /**
      * Handler invoked when selected items have changed.
      *
-     * @param selectedIndices Dictionary of indices of selected items per
-     *                        section.
+     * @param selection Dictionary of indices of selected items per section.
      */
     onSelectionChange?: (selection: Selection) => void
-
-    /**
-     * Component type for generating section headers inside the component. When
-     * absent, one will be generated automatically.
-     */
-    HeaderComponent?: ComponentType<HeaderProps<I, S>>
-
-    /**
-     * Component type for generating items for each section.
-     */
-    ItemComponent?: ComponentType<ItemProps<I>>
   } & HTMLAttributes<HTMLDivElement>
+
+  /**
+   * Type describing the value provided by {@link SectionContext}.
+   */
+  export type SectionContextValue = {
+    index: number
+    isCollapsed: boolean
+  }
+
+  /**
+   * Context providing the current selection to all descendants of an
+   * {@link Accordion}.
+   */
+  export const SelectionContext = createContext<Selection | undefined>(undefined)
+
+  /**
+   * Context providing the current section's `index` and `isCollapsed` state to
+   * each section of an {@link Accordion}.
+   */
+  export const SectionContext = createContext<SectionContextValue | undefined>(undefined)
+
+  /**
+   * Component holding all sections of an {@link Accordion}. Each child must be
+   * an {@link Accordion.Section}. This component does not render an element of
+   * its own.
+   */
+  export const Content = ({ children }: { children?: ReactNode }) => children
+
+  /**
+   * Component for each section in an {@link Accordion}. Its children are the
+   * items of the section.
+   */
+  export const Section = ({ children, collectionPadding, itemLength, itemPadding, label, layout, maxVisible, numSegments, isSelectionTogglable, ...props }: SectionProps) => (
+    <div {...props}>{children}</div>
+  )
+
+  /**
+   * Component for each section header of an {@link Accordion}. If children are
+   * provided, they replace the default label.
+   */
+  export const Header = ({ children, ...props }: HTMLAttributes<HTMLButtonElement>) => (
+    <button {...props}>{children}</button>
+  )
+
+  /**
+   * Component for the expand icon of each section of an {@link Accordion}.
+   */
+  export const ExpandIcon = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
+    <figure {...props}>{children}</figure>
+  )
+
+  /**
+   * Component for the collapse icon of each section of an {@link Accordion}.
+   */
+  export const CollapseIcon = ({ children, ...props }: HTMLAttributes<HTMLDivElement>) => (
+    <figure {...props}>{children}</figure>
+  )
+
+  /**
+   * Component wrapping each item of each section of an {@link Accordion}.
+   */
+  export const Item = Collection.Item
+
+  /**
+   * Hook for reading the current item's `index` (within its section) and
+   * `isSelected` state from within an {@link Accordion} item's subtree.
+   */
+  export const useItem = Collection.useItem
+
+  /**
+   * Hook for reading the current section's `index` and `isCollapsed` state
+   * from within the subtree of a section (header or items) of an
+   * {@link Accordion}.
+   *
+   * @throws Error if the hook is called outside of a section subtree.
+   */
+  export function useSection(): SectionContextValue {
+    const ctx = use(SectionContext)
+    if (!ctx) throw Error('[etudes::Accordion] useSection is called outside of an Accordion.Section subtree')
+
+    return ctx
+  }
+
+  /**
+   * Hook for reading the current selection from anywhere within an
+   * {@link Accordion}.
+   *
+   * @throws Error if the hook is called outside of an `Accordion` subtree.
+   */
+  export function useSelection(): Selection {
+    const ctx = use(SelectionContext)
+    if (!ctx) throw Error('[etudes::Accordion] useSelection is called outside of an Accordion subtree')
+
+    return ctx
+  }
 }
 
 // #region Styles
@@ -543,37 +564,50 @@ function getFixedStyles({ orientation = 'vertical' }) {
 
 // #region Utilities
 
-function isSectionIndexOutOfRange<T>(sectionIndex: number, sections: Accordion.SectionProps<T>[]) {
-  if (sectionIndex >= sections.length) return true
+function getSections(children: ReactNode): ReactElement<Accordion.SectionProps>[] {
+  return Children.toArray(children).filter((child): child is ReactElement<Accordion.SectionProps> => {
+    if (isValidElement(child) && child.type === Accordion.Section) return true
+
+    console.error('[etudes::Accordion] Only Accordion.Section is allowed as a child of Accordion.Content')
+
+    return false
+  })
+}
+
+function splitSectionProps({ children, collectionPadding, itemLength, itemPadding, label, layout, maxVisible, numSegments, isSelectionTogglable, ...domProps }: Accordion.SectionProps) {
+  return {
+    children,
+    config: { collectionPadding, itemLength, itemPadding, label, layout, maxVisible, numSegments, isSelectionTogglable } as Accordion.SectionConfig,
+    domProps,
+  }
+}
+
+function isSectionIndexOutOfRange(sectionIndex: number, numSections: number) {
+  if (sectionIndex >= numSections) return true
   if (sectionIndex < 0) return true
 
   return false
 }
 
-function isItemIndexOutOfRange<T>(itemIndex: number, sectionIndex: number, sections: Accordion.SectionProps<T>[]) {
-  if (isSectionIndexOutOfRange(sectionIndex, sections)) return true
-
-  const items = sections[sectionIndex].items ?? []
-
-  if (itemIndex >= items.length) return true
+function isItemIndexOutOfRange(itemIndex: number, sectionIndex: number, itemCounts: number[]) {
+  if (isSectionIndexOutOfRange(sectionIndex, itemCounts.length)) return true
+  if (itemIndex >= itemCounts[sectionIndex]) return true
   if (itemIndex < 0) return true
 
   return false
 }
 
-function sanitizeExpandedSectionIndices<T>(sectionIndices: number[], sections: Accordion.SectionProps<T>[]) {
-  return sortIndices(sectionIndices).filter(t => !isSectionIndexOutOfRange(t, sections))
+function sanitizeExpandedSectionIndices(sectionIndices: number[], numSections: number) {
+  return sortIndices(sectionIndices).filter(t => !isSectionIndexOutOfRange(t, numSections))
 }
 
-function sanitizeSelection<T>(selection: Accordion.Selection, sections: Accordion.SectionProps<T>[]) {
+function sanitizeSelection(selection: Accordion.Selection, itemCounts: number[]) {
   const newValue: Accordion.Selection = {}
 
-  for (const sectionIndex in sections) {
-    if (!Object.hasOwn(sections, sectionIndex)) continue
-
+  for (let sectionIndex = 0; sectionIndex < itemCounts.length; sectionIndex++) {
     const indices = sortIndices([...selection[sectionIndex] ?? []])
 
-    newValue[Number(sectionIndex)] = sortIndices(indices).filter(t => !isItemIndexOutOfRange(t, Number(sectionIndex), sections))
+    newValue[sectionIndex] = indices.filter(t => !isItemIndexOutOfRange(t, sectionIndex, itemCounts))
   }
 
   return newValue
@@ -610,6 +644,8 @@ function sortIndices(indices: number[]): number[] {
 
 if (process.env.NODE_ENV === 'development') {
   Accordion.displayName = 'Accordion'
+  Accordion.Content.displayName = 'Accordion.Content'
+  Accordion.Section.displayName = 'Accordion.Section'
   Accordion.Header.displayName = 'Accordion.Header'
   Accordion.ExpandIcon.displayName = 'Accordion.ExpandIcon'
   Accordion.CollapseIcon.displayName = 'Accordion.CollapseIcon';

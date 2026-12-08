@@ -5,26 +5,25 @@ import { useState } from 'react'
 import $$ExpandIcon from '../assets/expand-icon.svg?raw'
 import { Frame } from '../components/Frame.js'
 
-type Section = Accordion.SectionProps<string>
+type Section = {
+  items: string[]
+} & Accordion.SectionConfig
 
 export function AccordionDemo() {
   const [expandedSectionIndices, setExpandedSectionIndices] = useState<number[]>([])
   const [selection, setSelection] = useState<Accordion.Selection>([])
 
   const sections: Section[] = [{
-    itemLength: 36,
     items: ['1', '2', '3'],
     label: 'A',
     layout: 'grid',
     numSegments: 3,
     isSelectionTogglable: true,
   }, {
-    itemLength: 36,
     items: ['1', '2', '3'],
     label: 'B',
     maxVisible: 2,
   }, {
-    itemLength: 36,
     items: ['1', '2', '3'],
     label: 'C',
   }]
@@ -53,7 +52,6 @@ export function AccordionDemo() {
           key={orientation}
           expandedSectionIndices={expandedSectionIndices}
           orientation={orientation as any}
-          sections={sections}
           selection={selection}
           selectionMode={selectionMode as any}
           shouldAutoCollapse={shouldAutoCollapse === 'true'}
@@ -73,12 +71,23 @@ export function AccordionDemo() {
             })}
             dangerouslySetInnerHTML={{ __html: $$ExpandIcon }}
           />
-          <Accordion.Section
-            className={clsx({
-              'transition-[height]': orientation === 'vertical',
-              'transition-[width]': orientation === 'horizontal',
-            })}
-          />
+          <Accordion.Content>
+            {sections.map(({ items, ...section }) => (
+              <Accordion.Section
+                className={clsx({
+                  'transition-[height]': orientation === 'vertical',
+                  'transition-[width]': orientation === 'horizontal',
+                })}
+                key={`${section.label}`}
+                itemLength={36}
+                {...section}
+              >
+                {items.map(item => (
+                  <span key={item}>{item}</span>
+                ))}
+              </Accordion.Section>
+            ))}
+          </Accordion.Content>
           <Accordion.Item className='ia flex items-center justify-start border border-dark px-3 text-base [.active]:bg-dark [.active]:text-light'/>
         </Accordion>
       )}

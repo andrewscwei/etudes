@@ -30,7 +30,6 @@ export function CollectionDemo() {
           key={orientation}
           itemLength={orientation === 'vertical' ? 40 : 64}
           itemPadding={12}
-          items={items}
           layout={layout as Collection.Layout}
           numSegments={3}
           orientation={orientation as Collection.Orientation}
@@ -40,6 +39,11 @@ export function CollectionDemo() {
           onActivateAt={index => toast(`<${Date.now()}>Activated Item ${index + 1}`)}
           onSelectionChange={setCollectionSelection}
         >
+          <Collection.Content>
+            {items.map(item => (
+              <span key={item}>{item}</span>
+            ))}
+          </Collection.Content>
           <Collection.Item className='ia flex items-center justify-center border border-dark text-base [.active]:bg-dark [.active]:text-light'/>
         </Collection>
       )}

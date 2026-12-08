@@ -106,8 +106,9 @@ type Snapshot = {
  * @exports Carousel.Content Component for the list holding all items.
  * @exports Carousel.Item Component containing each item.
  * @exports Carousel.Viewport Component for the viewport.
- * @exports useCarouselItem Hook for reading the current item's index, exposure,
- *                          and active state from within an item's subtree.
+ * @exports Carousel.useItem Hook for reading the current item's index,
+ *                           exposure, and active state from within an item's
+ *                           subtree.
  */
 export function Carousel({
   ref,
