@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { Children, createContext, type HTMLAttributes, type Ref, use, useEffect, useRef, useState } from 'react'
+import { Children, createContext, type HTMLAttributes, type Ref, use, useEffect, useRef } from 'react'
 
 import { useLatest } from '../hooks/useLatest.js'
 import { useMergedRef } from '../hooks/useMergedRef.js'
@@ -56,7 +56,7 @@ export function Dropdown({
   orientation = 'vertical',
   selection: externalSelection = [],
   selectionMode = 'single',
-  isCollapsed: externalIsCollapsed,
+  isCollapsed = true,
   isInverted = false,
   isSelectionTogglable = false,
   shouldCollapseOnSelect = true,
@@ -75,9 +75,6 @@ export function Dropdown({
     toggle: Dropdown.Toggle,
   })
 
-  const [isCollapsed, setIsCollapsed] = useState(externalIsCollapsed ?? true)
-  const [prevExternalIsCollapsed, setPrevExternalIsCollapsed] = useState(externalIsCollapsed)
-
   const bodyRef = useRef<HTMLDivElement>(null)
   const { ref: setRectRef, rect: bodyRect } = useRect<HTMLDivElement>()
   const setBodyRef = useMergedRef(bodyRef, setRectRef)
@@ -85,14 +82,12 @@ export function Dropdown({
   const expand = () => {
     if (!isCollapsed) return
 
-    setIsCollapsed(false)
     onExpand?.()
   }
 
   const collapse = () => {
     if (isCollapsed) return
 
-    setIsCollapsed(true)
     onCollapse?.()
   }
 
@@ -115,14 +110,6 @@ export function Dropdown({
   }
 
   const collapseRef = useLatest(collapse)
-
-  if (externalIsCollapsed !== prevExternalIsCollapsed) {
-    setPrevExternalIsCollapsed(externalIsCollapsed)
-
-    if (externalIsCollapsed !== undefined) {
-      setIsCollapsed(externalIsCollapsed)
-    }
-  }
 
   useEffect(() => {
     const clickOutsideHandler = (event: MouseEvent) => {
@@ -483,10 +470,7 @@ function getNumVisibleItems(numItems: number, maxVisible: number, numSegments: n
 if (process.env.NODE_ENV === 'development') {
   Dropdown.displayName = 'Dropdown'
   Dropdown.CollapseIcon.displayName = 'Dropdown.CollapseIcon'
-  Dropdown.Collection.displayName = 'Dropdown.Collection'
-  Dropdown.Content.displayName = 'Dropdown.Content'
   Dropdown.ExpandIcon.displayName = 'Dropdown.ExpandIcon'
-  Dropdown.Item.displayName = 'Dropdown.Item'
   Dropdown.Toggle.displayName = 'Dropdown.Toggle'
 }
 

@@ -648,8 +648,7 @@ if (process.env.NODE_ENV === 'development') {
   Accordion.Section.displayName = 'Accordion.Section'
   Accordion.Header.displayName = 'Accordion.Header'
   Accordion.ExpandIcon.displayName = 'Accordion.ExpandIcon'
-  Accordion.CollapseIcon.displayName = 'Accordion.CollapseIcon';
-  (Accordion.Item as any).displayName = 'Accordion.Item'
+  Accordion.CollapseIcon.displayName = 'Accordion.CollapseIcon'
 }
 
 // #endregion
