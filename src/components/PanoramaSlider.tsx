@@ -10,13 +10,23 @@ import { Panorama } from './Panorama.js'
 import { Styled } from './Styled.js'
 
 /**
- * A slider for a {@link Panorama}.
+ * A slider for a {@link Panorama}, showing the full panorama image with a
+ * reticle marking the current field of view. All parts receive the `.dragging`
+ * class while the slider is dragged.
  *
- * @exports Panorama.SliderIndicator Component for the active indicator that
- *                                   appears when the slider is dragged.
- * @exports Panorama.SliderReticle Component for the reticle that indicates the
+ * ```tsx
+ * <PanoramaSlider>
+ *   <PanoramaSlider.Track/>     // Track template, either side of the reticle
+ *   <PanoramaSlider.Reticle/>   // Marks the FOV of the backing panorama
+ *   <PanoramaSlider.Indicator/> // Active indicator
+ * </PanoramaSlider>
+ * ```
+ *
+ * @exports PanoramaSlider.Indicator Component for the active indicator.
+ * @exports PanoramaSlider.Reticle Component for the reticle that indicates the
  *                                 FOV of the backing {@link Panorama}.
- * @exports Panorama.SliderTrack Component for the slide track.
+ * @exports PanoramaSlider.Track Component for the track on either side of the
+ *                               reticle.
  */
 export function PanoramaSlider({
   className,

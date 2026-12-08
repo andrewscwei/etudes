@@ -11,10 +11,19 @@ import { Video } from './Video.js'
 
 /**
  * A component that displays a video with a fixed aspect ratio. The video is
- * centered and cropped to fit the container (a.k.a. viewport).
+ * centered and cropped to fit the container.
  *
- * @exports CoverVideo.Content Component for optional content inside the video.
- * @exports CoverVideo.Viewport Component for the viewport.
+ * ```tsx
+ * <CoverVideo>
+ *   <CoverVideo.Viewport/> // Optional overlay matching the video's size
+ *   <CoverVideo.Content/>  // Optional content on top of the container
+ * </CoverVideo>
+ * ```
+ *
+ * @exports CoverVideo.Content Component for optional content on top of the
+ *                             container.
+ * @exports CoverVideo.Viewport Component for an optional overlay matching the
+ *                              size and position of the video.
  */
 export function CoverVideo({
   className,

@@ -9,9 +9,15 @@ import { Styled } from './Styled.js'
 
 /**
  * A component for entering codes, such as verification codes or PINs, through
- * multiple input fields.
+ * multiple input fields, one per character.
  *
- * @exports CodeInput.Field Component for the each field in a {@link CodeInput}.
+ * ```tsx
+ * <CodeInput>
+ *   <CodeInput.Field/> // Field template, rendered `size` times
+ * </CodeInput>
+ * ```
+ *
+ * @exports CodeInput.Field Component for each field.
  */
 export function CodeInput({
   ref,

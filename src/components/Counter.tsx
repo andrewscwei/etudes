@@ -11,9 +11,17 @@ import { TextField as _TextField } from './TextField.js'
  * A component that allows the user to increment or decrement a quantity using
  * buttons or by typing in a text field.
  *
- * @exports Counter.TextField Component for the text field.
+ * ```tsx
+ * <Counter>
+ *   <Counter.SubtractButton/> // Rendered before the text field
+ *   <Counter.TextField/>
+ *   <Counter.AddButton/>      // Rendered after the text field
+ * </Counter>
+ * ```
+ *
  * @exports Counter.AddButton Component for the add button.
  * @exports Counter.SubtractButton Component for the subtract button.
+ * @exports Counter.TextField Component for the text field.
  */
 export function Counter({
   ref,

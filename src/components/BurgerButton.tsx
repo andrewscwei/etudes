@@ -6,8 +6,14 @@ import { styles } from '../utils/styles.js'
 import { Burger } from './Burger.js'
 
 /**
- * Three-striped burger button component that transforms into an "X" when
- * active.
+ * A button containing a {@link Burger}, which toggles its active state and
+ * transforms into an "X" when active.
+ *
+ * ```tsx
+ * <BurgerButton>
+ *   <BurgerButton.Bar/> // Bar template, once per bar (twice if `isSplit`)
+ * </BurgerButton>
+ * ```
  *
  * @exports BurgerButton.Bar Component for each bar in the burger button.
  */

@@ -7,14 +7,20 @@ import { asComponentDict } from '../utils/asComponentDict.js'
 import { Styled } from './Styled.js'
 
 /**
- * A component that displays a page indicator with customizable buttons and
- * indicators.
+ * A component that displays a page indicator with one button per page.
  *
- * @exports PageIndicator.Content Component for the list holding all indicators.
- * @exports PageIndicator.Button Component for the individual page indicator
- *                               buttons.
- * @exports PageIndicator.Indicator Component for the visual indicator within
- *                               each button.
+ * ```tsx
+ * <PageIndicator>
+ *   <PageIndicator.Content/>   // List holding all buttons
+ *   <PageIndicator.Button/>    // Button template, rendered once per page
+ *   <PageIndicator.Indicator/> // Indicator template, inside each button
+ * </PageIndicator>
+ * ```
+ *
+ * @exports PageIndicator.Button Component for each page button.
+ * @exports PageIndicator.Content Component for the list holding all buttons.
+ * @exports PageIndicator.Indicator Component for the visual indicator inside
+ *                                  each button.
  */
 export function PageIndicator({
   ref,

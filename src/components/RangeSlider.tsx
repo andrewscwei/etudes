@@ -10,13 +10,26 @@ import { styles } from '../utils/styles.js'
 import { Styled } from './Styled.js'
 
 /**
- * A slider component that allows the user to select a range of values.
+ * A slider with two knobs that allows the user to select a range of values.
+ *    - The label is only rendered if both {@link RangeSlider.Label} and
+ *      `formatLabel` are provided
  *
- * @exports RangeSlider.Knob Component for the knob.
- * @exports RangeSlider.KnobContainer Component for the container of the knob.
- * @exports RangeSlider.Label Component for the label.
+ * ```tsx
+ * <RangeSlider>
+ *   <RangeSlider.Track/>          // Full track
+ *   <RangeSlider.TrackHighlight/> // Highlight between the two knobs
+ *   <RangeSlider.KnobContainer/>  // Container template, once per knob
+ *   <RangeSlider.Knob/>           // Knob template, once per knob
+ *   <RangeSlider.Label/>          // Label template, inside each knob
+ * </RangeSlider>
+ * ```
+ *
+ * @exports RangeSlider.Knob Component for each knob.
+ * @exports RangeSlider.KnobContainer Component for the container of each knob.
+ * @exports RangeSlider.Label Component for the label inside each knob.
  * @exports RangeSlider.Track Component for the track.
- * @exports RangeSlider.TrackHighlight Component for the track highlight.
+ * @exports RangeSlider.TrackHighlight Component for the highlight between the
+ *                                     two knobs.
  */
 export function RangeSlider({
   ref,

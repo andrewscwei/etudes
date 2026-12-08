@@ -90,6 +90,16 @@ type Snapshot = {
 /**
  * A headless carousel component that displays a list of items and lets the user
  * drag (mouse or touch) to switch between them.
+ *    - Items are the children of {@link Carousel.Content}
+ *    - Each item is wrapped in a {@link Carousel.Item}
+ *
+ * ```tsx
+ * <Carousel>
+ *   <Carousel.Viewport/> // Visible area, clipping the content
+ *   <Carousel.Content>{...items}</Carousel.Content> // Translated on drag
+ *   <Carousel.Item/>     // Wrapper template, rendered once per item
+ * </Carousel>
+ * ```
  *
  * Notable features:
  *   - Supports horizontal and vertical orientations.
@@ -103,9 +113,9 @@ type Snapshot = {
  * requirements for landmark regions, pass `aria-label` (or `aria-labelledby`)
  * so the region has an accessible name.
  *
- * @exports Carousel.Content Component for the list holding all items.
- * @exports Carousel.Item Component containing each item.
- * @exports Carousel.Viewport Component for the viewport.
+ * @exports Carousel.Content Component holding all items.
+ * @exports Carousel.Item Component wrapping each item.
+ * @exports Carousel.Viewport Component for the visible area.
  * @exports Carousel.useItem Hook for reading the current item's index,
  *                           exposure, and active state from within an item's
  *                           subtree.

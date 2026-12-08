@@ -12,8 +12,15 @@ import { Styled } from './Styled.js'
 /**
  * A toggle switch component that allows users to switch between on or off.
  *
- * @exports Toggle.Knob The knob of the toggle switch.
- * @exports Toggle.Track The track of the toggle switch.
+ * ```tsx
+ * <Toggle>
+ *   <Toggle.Track/> // Track of the switch
+ *   <Toggle.Knob/>  // Knob, rendered inside the track
+ * </Toggle>
+ * ```
+ *
+ * @exports Toggle.Knob Component for the knob.
+ * @exports Toggle.Track Component for the track.
  */
 export function Toggle({
   className,

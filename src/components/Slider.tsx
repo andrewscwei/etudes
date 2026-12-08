@@ -8,12 +8,19 @@ import { styles } from '../utils/styles.js'
 import { Styled } from './Styled.js'
 
 /**
- * A slider component supporting both horizontal and vertical orientations. The
- * component consists of three customizable elements: a draggable knob, a label
- * on the knob, and a scroll track on either side of the knob. While the width
- * and height of the slider is inferred from its CSS rules, the width and height
- * of the knob are set via props (`knobWidth` and `knobHeight`, respectively).
- * The size of the knob does not impact the size of the slider.
+ * A slider with a draggable knob, in horizontal or vertical orientation.
+ *    - The size of the slider comes from its CSS, while the size of the knob is
+ *      set via `knobWidth` and `knobHeight` and does not affect the slider
+ *    - The label is only rendered if `formatLabel` is provided
+ *
+ * ```tsx
+ * <Slider>
+ *   <Slider.Track/>         // Track template, on either side of the knob
+ *   <Slider.KnobContainer/> // Container of the knob
+ *   <Slider.Knob/>          // Draggable knob
+ *   <Slider.Label/>         // Label inside the knob
+ * </Slider>
+ * ```
  *
  * @exports Slider.Knob Component for the knob.
  * @exports Slider.KnobContainer Component for the container of the knob.

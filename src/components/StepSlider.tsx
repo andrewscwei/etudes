@@ -10,17 +10,24 @@ import { styles } from '../utils/styles.js'
 import { Styled } from './Styled.js'
 
 /**
- * A "step" slider component supporting both horizontal and vertical
- * orientations that automatically whose knob snaps to a set of predefined
- * points on the track upon drag release. These points are referred to as
- * "steps", indexed by an integer referred to as "index". The index is
- * controlled via the `index` prop; feed the value reported by `onIndexChange`
- * back into it to persist changes. While the width and height of the slider is
- * inferred from its CSS rules, the width and height of the knob are set via
- * props (`knobWidth` and `knobHeight`, respectively). The size of the knob does
- * not impact the size of the slider. While dragging, the slider still emits a
- * position change event, where the position is a decimal ranging between 0.0
- * and 1.0, inclusive.
+ * A slider whose knob snaps to one of a set of predefined points ("steps") on
+ * drag release, in horizontal or vertical orientation.
+ *    - The current step is controlled via `index`; feed the value reported by
+ *      `onIndexChange` back into it to persist changes
+ *    - While dragging, the slider still reports a position between 0 and 1,
+ *      inclusive
+ *    - The size of the slider comes from its CSS, while the size of the knob is
+ *      set via `knobWidth` and `knobHeight` and does not affect the slider
+ *    - The label is only rendered if `labelProvider` is provided
+ *
+ * ```tsx
+ * <StepSlider>
+ *   <StepSlider.Track/>         // Track template, on either side of the knob
+ *   <StepSlider.KnobContainer/> // Container of the knob
+ *   <StepSlider.Knob/>          // Draggable knob
+ *   <StepSlider.Label/>         // Label inside the knob
+ * </StepSlider>
+ * ```
  *
  * @exports StepSlider.Knob Component for the knob.
  * @exports StepSlider.KnobContainer Component for the container of the knob.

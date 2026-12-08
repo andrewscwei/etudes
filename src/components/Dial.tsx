@@ -6,7 +6,14 @@ import { styles } from '../utils/styles.js'
 import { Styled } from './Styled.js'
 
 /**
- * A circular dial with a knob and a track.
+ * A circular dial with a knob and a track, both rendered as SVG.
+ *
+ * ```tsx
+ * <Dial>
+ *   <Dial.Track/> // SVG `<circle>` for the full track
+ *   <Dial.Knob/>  // SVG `<path>` for the arc of the knob
+ * </Dial>
+ * ```
  *
  * @exports Dial.Knob Component for the knob.
  * @exports Dial.Track Component for the track.

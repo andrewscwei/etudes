@@ -11,10 +11,19 @@ import { Styled } from './Styled.js'
 
 /**
  * A component that displays an image with a fixed aspect ratio. The image is
- * centered and cropped to fit the container (a.k.a. viewport).
+ * centered and cropped to fit the container.
  *
- * @exports CoverImage.Content Component for optional content inside the image.
- * @exports CoverImage.Viewport Component for the viewport.
+ * ```tsx
+ * <CoverImage>
+ *   <CoverImage.Viewport/> // Optional overlay matching the image's size
+ *   <CoverImage.Content/>  // Optional content on top of the container
+ * </CoverImage>
+ * ```
+ *
+ * @exports CoverImage.Content Component for optional content on top of the
+ *                             container.
+ * @exports CoverImage.Viewport Component for an optional overlay matching the
+ *                              size and position of the image.
  */
 export function CoverImage({
   ref,

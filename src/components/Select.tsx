@@ -6,12 +6,22 @@ import { styles } from '../utils/styles.js'
 import { Styled } from './Styled.js'
 
 /**
- * A select component that allows users to select an option from a dropdown
- * toggle.
+ * A native `<select>` component that allows users to select one of the provided
+ * `options`.
+ *    - The expand icon is only rendered if {@link Select.ExpandIcon} is
+ *      provided
+ *
+ * ```tsx
+ * <Select>
+ *   <Select.Toggle/>     // The `<select>` element
+ *   <Select.Option/>     // Option template, once per option and placeholder
+ *   <Select.ExpandIcon/> // Icon on top of the toggle
+ * </Select>
+ * ```
  *
  * @exports Select.ExpandIcon Component for the expand icon.
  * @exports Select.Option Component for each option.
- * @exports Select.Toggle Component for the toggle.
+ * @exports Select.Toggle Component for the `<select>` element.
  */
 export function Select<T extends string>({
   id,

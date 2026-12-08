@@ -9,7 +9,13 @@ import { styles } from '../utils/styles.js'
 import { Styled } from './Styled.js'
 
 /**
- * Three-striped burger component that transforms into an "X" when active.
+ * A burger icon of two or three bars that transforms into an "X" when active.
+ *
+ * ```tsx
+ * <Burger>
+ *   <Burger.Bar/> // Bar template, rendered once per bar (twice if `isSplit`)
+ * </Burger>
+ * ```
  *
  * @exports Burger.Bar Component for each bar in the burger.
  */
