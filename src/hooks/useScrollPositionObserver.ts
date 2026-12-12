@@ -94,13 +94,13 @@ export function useScrollPositionObserver<T extends HTMLElement = HTMLElement>(
     if (!element || target !== 'element') return
 
     return listen(element)
-  }, [target, listen])
+  }, [listen, target])
 
   useEffect(() => {
     if (target !== 'window') return
 
     return listen(window)
-  }, [target, listen])
+  }, [listen, target])
 
   if (target === 'element') {
     return elementRef

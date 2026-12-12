@@ -124,7 +124,7 @@ export function CodeInput({
     if (index === -1) return
 
     fieldRefs.current[index]?.focus()
-  }, [firstEmptyFieldIndexRef, autoFocus])
+  }, [autoFocus, firstEmptyFieldIndexRef])
 
   const fixedStyles = getFixedStyles()
 

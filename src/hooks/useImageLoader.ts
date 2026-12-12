@@ -96,5 +96,5 @@ export function useImageLoader(
       image.removeEventListener('error', errorHandler)
       imageRef.current = undefined
     }
-  }, [fallbackSrc, onLoadRef, onErrorRef, onLoadStartRef, resolvedImageSource?.srcSet, resolvedImageSource?.sizes])
+  }, [fallbackSrc, onErrorRef, onLoadRef, onLoadStartRef, resolvedImageSource?.sizes, resolvedImageSource?.srcSet])
 }

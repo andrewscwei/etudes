@@ -29,7 +29,7 @@ export function TextField({
     const formatted = (formatValue?.(newValue) ?? newValue) || emptyValue
 
     onChange?.(formatted)
-  }, [emptyValue, onChange, formatValue])
+  }, [emptyValue, formatValue, onChange])
 
   useEffect(() => {
     if (!autoFocus) return

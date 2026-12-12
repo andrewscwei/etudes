@@ -153,7 +153,7 @@ export function StepSlider({
 
         return NaN
     }
-  }, [bodyRect.width, bodyRect.height, isClipped, isInverted, knobWidth, knobHeight, orientation])
+  }, [bodyRect.height, bodyRect.width, isClipped, isInverted, knobHeight, knobWidth, orientation])
 
   const applyPosition = useCallback((pos: number) => {
     const vPos = mapValuePositionToVisualPosition(pos, isInverted)
@@ -242,12 +242,12 @@ export function StepSlider({
     positionRef.current = target
 
     applyPosition(target)
-  }, [steps, index, applyPosition])
+  }, [applyPosition, index, steps])
 
   const position = getPositionAt(index, steps)
   const isAtEnd = isInverted ? position === 0 : position === 1
   const isAtStart = isInverted ? position === 1 : position === 0
-  const fixedStyles = useMemo(() => getFixedStyles({ knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive }), [knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive])
+  const fixedStyles = useMemo(() => getFixedStyles({ knobHeight, knobPadding, knobWidth, orientation, isTrackInteractive }), [isTrackInteractive, knobHeight, knobPadding, knobWidth, orientation])
 
   return (
     <div

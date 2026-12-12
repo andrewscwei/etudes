@@ -120,7 +120,7 @@ export function Collection({
     if (isDeepEqual(unnormalizedSelection, normalizedSelection)) return
 
     onSelectionChange?.(normalizedSelection)
-  }, [normalizedSelection, unnormalizedSelection, onSelectionChange])
+  }, [normalizedSelection, onSelectionChange, unnormalizedSelection])
 
   const fixedStyles = getFixedStyles({ itemLength, itemPadding, layout, numSegments, orientation })
   const role = layout === 'grid' ? 'gridcell' : (selectionMode === 'none' ? 'listitem' : 'option')

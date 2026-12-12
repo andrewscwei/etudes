@@ -84,7 +84,7 @@ export function useInterval(
     }
 
     return stop
-  }, [shouldAutoStart, interval, isEnabled, start, stop])
+  }, [interval, isEnabled, shouldAutoStart, start, stop])
 
   return { start, stop }
 }

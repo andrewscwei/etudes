@@ -191,19 +191,19 @@ export function useKeyboardShortcut<T extends HTMLElement = HTMLElement>(
     return () => {
       eventTarget.removeEventListener('keydown', listener as EventListener, { capture })
     }
-  }, [actionRef, shortcutId, isEnabled, ignoresRepeat, shouldYieldToTextInput, preventsDefault, stopsPropagation, capture])
+  }, [actionRef, capture, ignoresRepeat, isEnabled, preventsDefault, shortcutId, shouldYieldToTextInput, stopsPropagation])
 
   const elementRef = useCallback((element: null | T) => {
     if (!element || target !== 'element') return
 
     return listen(element)
-  }, [target, listen])
+  }, [listen, target])
 
   useEffect(() => {
     if (target !== 'window') return
 
     return listen(window)
-  }, [target, listen])
+  }, [listen, target])
 
   if (target === 'element') {
     return elementRef

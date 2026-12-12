@@ -124,7 +124,7 @@ export function Slider({
 
         return NaN
     }
-  }, [isClipped, isInverted, knobWidth, knobHeight, orientation])
+  }, [isClipped, isInverted, knobHeight, knobWidth, orientation])
 
   const applyPosition = useCallback((pos: number) => {
     const vPos = mapValuePositionToVisualPosition(pos, isInverted)
@@ -209,7 +209,7 @@ export function Slider({
 
     positionRef.current = position
     applyPosition(position)
-  }, [position, applyPosition])
+  }, [applyPosition, position])
 
   useLayoutEffect(() => {
     applyPosition(positionRef.current)

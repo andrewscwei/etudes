@@ -83,7 +83,7 @@ export function Panorama({
 
     displacementRef.current = newDisplacement
     applyDisplacement(newDisplacement)
-  }, [imageSize, bodySize, angle, zeroAnchor, applyDisplacement])
+  }, [angle, applyDisplacement, bodySize, imageSize, zeroAnchor])
 
   return (
     <div

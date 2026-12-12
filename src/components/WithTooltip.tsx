@@ -73,7 +73,7 @@ export function WithTooltip({
 
     setStyles(styles(style, makeDynamicDialogStyle(resolvedAlignment, dialogSize, arrowSize, gap, anchorRect)), { target: dialog })
     setStyles(makeDynamicArrowStyle(resolvedAlignment, dialogSize, arrowSize, anchorRect), { target: arrow })
-  }, [alignment, maxWidth, style, arrowHeight, arrowWidth, gap])
+  }, [alignment, arrowHeight, arrowWidth, gap, maxWidth, style])
 
   const hideTooltip = useCallback(() => {
     const dialog = dialogRef.current

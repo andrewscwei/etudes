@@ -107,7 +107,7 @@ export function ScrollableCarousel({
     // Lock scroll effect temporarily to prevent activating intermediate indexes
     // while auto-scrolling.
     lockScrollEffect()
-  }, [index, orientation, lockScrollEffect])
+  }, [index, lockScrollEffect, orientation])
 
   const updateExposures = useCallback(() => {
     setExposures(getItemExposures(viewportRef, orientation))
@@ -138,7 +138,7 @@ export function ScrollableCarousel({
     normalizeScrollPosition(targetIndex)
 
     setIsPointerDown(false)
-  }, [itemCount, onIndexChangeRef, swipeTracker, index, normalizeScrollPosition])
+  }, [index, itemCount, normalizeScrollPosition, onIndexChangeRef, swipeTracker])
 
   const clickHandler = useCallback((event: MouseEvent) => {
     // Prevent click event from propagating if the pointer was moved enough to
@@ -163,12 +163,12 @@ export function ScrollableCarousel({
     const nextIndex = (index + itemCount + 1) % itemCount
 
     onIndexChangeRef.current?.(nextIndex)
-  }, [itemCount, onIndexChangeRef, index])
+  }, [index, itemCount, onIndexChangeRef])
 
   const handleDragStart = useCallback((startPosition: Point.Point) => {
     dragStartIndexRef.current = index
     swipeTracker.reset(orientation === 'horizontal' ? startPosition.x : startPosition.y)
-  }, [swipeTracker, index, orientation])
+  }, [index, orientation, swipeTracker])
 
   const handleDrag = useCallback(({ x, y }: Point.Point, currentPosition: Point.Point) => {
     const viewport = viewportRef.current
@@ -204,7 +204,7 @@ export function ScrollableCarousel({
 
       isDragTickingRef.current = false
     })
-  }, [swipeTracker, orientation, dragSpeed, unlockScrollEffect])
+  }, [dragSpeed, orientation, swipeTracker, unlockScrollEffect])
 
   const handleScroll = useCallback(() => {
     const viewport = viewportRef.current
@@ -237,7 +237,7 @@ export function ScrollableCarousel({
 
       isScrollTickingRef.current = false
     })
-  }, [onIndexChangeRef, itemCount, index, orientation, shouldTrackExposure, updateExposures])
+  }, [index, itemCount, onIndexChangeRef, orientation, shouldTrackExposure, updateExposures])
 
   const setDragRef = useDrag({
     pointerTypes: ['mouse'],
@@ -266,7 +266,7 @@ export function ScrollableCarousel({
     } else {
       onAutoAdvanceResumeRef.current?.()
     }
-  }, [onAutoAdvancePauseRef, onAutoAdvanceResumeRef, isPointerDown, shouldAutoAdvance])
+  }, [isPointerDown, onAutoAdvancePauseRef, onAutoAdvanceResumeRef, shouldAutoAdvance])
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current
@@ -293,7 +293,7 @@ export function ScrollableCarousel({
     return () => {
       viewport.removeEventListener('scroll', handleScroll)
     }
-  }, [onIndexChangeRef, index, shouldTrackExposure, normalizeScrollPosition, handleScroll, updateExposures])
+  }, [handleScroll, index, normalizeScrollPosition, onIndexChangeRef, shouldTrackExposure, updateExposures])
 
   const fixedStyles = getFixedStyles({ orientation, scrollSnapEnabled: !isPointerDown })
 

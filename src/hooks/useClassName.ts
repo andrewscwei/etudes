@@ -45,5 +45,5 @@ export function useClassName(
         el.classList.remove(className)
       }
     }
-  }, [className, target, isEnabled])
+  }, [className, isEnabled, target])
 }

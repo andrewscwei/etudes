@@ -71,7 +71,7 @@ export function useTimeout(
       stop()
       handlerRef.current()
     }, timeout)
-  }, [handlerRef, timeout, isEnabled, stop])
+  }, [handlerRef, isEnabled, stop, timeout])
 
   useEffect(() => {
     if (shouldAutoStart && timeout >= 0 && isEnabled) {
@@ -79,7 +79,7 @@ export function useTimeout(
     }
 
     return stop
-  }, [shouldAutoStart, isEnabled, timeout, start, stop])
+  }, [isEnabled, shouldAutoStart, start, stop, timeout])
 
   return { start, stop }
 }

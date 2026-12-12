@@ -65,5 +65,5 @@ export function useVideoMetadataLoader(
       video.removeEventListener('error', loadErrorHandler)
       video.src = ''
     }
-  }, [src, onLoadRef, onErrorRef, onLoadStartRef])
+  }, [onErrorRef, onLoadRef, onLoadStartRef, src])
 }

@@ -48,5 +48,5 @@ export function useStyle(
     return () => {
       setStyle(name, oldValue, { target: el })
     }
-  }, [name, value, target, isEnabled])
+  }, [isEnabled, name, target, value])
 }

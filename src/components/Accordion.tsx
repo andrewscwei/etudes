@@ -147,7 +147,7 @@ export function Accordion({
     if (isDeepEqual(unnormalizedSelection, normalizedSelection)) return
 
     onSelectionChange?.(normalizedSelection)
-  }, [normalizedSelection, unnormalizedSelection, onSelectionChange])
+  }, [normalizedSelection, onSelectionChange, unnormalizedSelection])
 
   const fixedStyles = getFixedStyles({ orientation })
 

@@ -23,7 +23,7 @@ export function OptionButton({
     const nextValue = typeof nextOption === 'string' ? nextOption : nextOption?.value
 
     onChange?.(nextValue, nextIndex)
-  }, [maxIndex, isDisabled, index, options, onChange])
+  }, [index, isDisabled, maxIndex, onChange, options])
 
   const option = options[index]
   const label = typeof option === 'string' ? option : option?.label

@@ -181,7 +181,7 @@ export function Carousel({
   const render = useCallback(() => {
     updateTransform()
     updateExposures()
-  }, [updateTransform, updateExposures])
+  }, [updateExposures, updateTransform])
 
   const startTicking = useCallback(() => {
     if (frameIdRef.current) return
@@ -416,11 +416,11 @@ export function Carousel({
     } else if (translationChanged || hasVelocity) {
       startTicking()
     }
-  }, [clampedIndex, viewportLength, isDragging, orientation, shouldTrackExposure, render, startTicking, stopTicking])
+  }, [clampedIndex, isDragging, orientation, render, shouldTrackExposure, startTicking, stopTicking, viewportLength])
 
   useEffect(() => {
     updateExposures()
-  }, [viewportLength, itemCount, shouldTrackExposure, updateExposures])
+  }, [itemCount, shouldTrackExposure, updateExposures, viewportLength])
 
   useAutoAdvance({
     index: clampedIndex,
@@ -671,11 +671,11 @@ function useAutoAdvance({
     } else {
       onResumeRef.current?.()
     }
-  }, [isDragging, interval, onPauseRef, onResumeRef, wasDragging])
+  }, [interval, isDragging, onPauseRef, onResumeRef, wasDragging])
 
   useEffect(() => {
     if (interval > 0) restartAutoAdvance()
-  }, [interval, index, restartAutoAdvance])
+  }, [index, interval, restartAutoAdvance])
 }
 
 // #endregion

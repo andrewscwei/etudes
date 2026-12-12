@@ -118,7 +118,7 @@ export function useSwipeTracker({
     samplesRef.current = []
 
     return { velocity, isSwipe }
-  }, [velocityThresholdRef, sampleWindowRef])
+  }, [sampleWindowRef, velocityThresholdRef])
 
   const reset = useCallback((position: number) => {
     samplesRef.current = [{ p: position, t: performance.now() }]

@@ -165,7 +165,7 @@ export function RangeSlider({
     const dCurr = getDisplacementByValue(value, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped) + delta
 
     return getValueByDisplacement(clamped(dCurr, dMax, dMin), minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
-  }, [bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped, minValue, maxValue, orientation])
+  }, [bodySize.height, bodySize.width, isClipped, knobHeight, knobWidth, maxValue, minValue, orientation])
 
   const withDraggedEndValue = useCallback((value: number, dx: number, dy: number) => {
     const delta = orientation === 'horizontal' ? dx : dy
@@ -174,7 +174,7 @@ export function RangeSlider({
     const dCurr = getDisplacementByValue(value, minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped) + delta
 
     return getValueByDisplacement(clamped(dCurr, dMax, dMin), minValue, maxValue, orientation, bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped)
-  }, [bodySize.width, bodySize.height, knobWidth, knobHeight, isClipped, minValue, maxValue, orientation])
+  }, [bodySize.height, bodySize.width, isClipped, knobHeight, knobWidth, maxValue, minValue, orientation])
 
   const applyRange = useCallback(([start, end]: [number, number]) => {
     const startKnob = startKnobContainerRef.current
@@ -201,7 +201,7 @@ export function RangeSlider({
         trackHighlight.style.height = `${(endPos - startPos) * 100}%`
       }
     }
-  }, [isClipped, knobWidth, knobHeight, minValue, maxValue, orientation])
+  }, [isClipped, knobHeight, knobWidth, maxValue, minValue, orientation])
 
   const suppressTransitions = useCallback((knob: HTMLElement | null, suppressed: boolean) => {
     const value = suppressed ? 'none' : ''
@@ -218,7 +218,7 @@ export function RangeSlider({
     endValueRef.current = endValue
 
     applyRange([startValue, endValue])
-  }, [startValue, endValue, applyRange])
+  }, [applyRange, endValue, startValue])
 
   const fixedStyles = getFixedStyles({ knobHeight, knobPadding, knobWidth, orientation })
   const breakpoints = createBreakpoints(minValue, maxValue, steps)

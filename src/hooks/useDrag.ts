@@ -194,5 +194,5 @@ export function useDrag<T extends HTMLElement = HTMLElement>({
         onDragEndRef.current?.(Point.zero, dragPosition, startPosition)
       }
     }
-  }, [onDragEndRef, onDragMoveRef, onDragStartRef, handlesTouch, pointerTypesRef, isEnabled, shouldUpdateCursor])
+  }, [handlesTouch, isEnabled, onDragEndRef, onDragMoveRef, onDragStartRef, pointerTypesRef, shouldUpdateCursor])
 }

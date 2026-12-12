@@ -69,7 +69,7 @@ export function Counter({
     if (clamped === quantity) return
 
     onChange?.(clamped)
-  }, [min, max, quantity, onChange])
+  }, [max, min, onChange, quantity])
 
   const isAddingDisabled = !isNaN(max) && quantity + 1 > max
   const isSubtractingDisabled = !isNaN(min) && quantity - 1 < min
