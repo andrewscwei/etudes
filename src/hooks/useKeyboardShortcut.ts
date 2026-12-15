@@ -43,6 +43,12 @@ export type KeyboardKey =
   | UIKey
 
 /**
+ * Type representing a keyboard shortcut, which can be a single key or a
+ * sequence of keys.
+ */
+export type KeyboardShortcut = KeyboardKey | KeyboardKey[]
+
+/**
  * Type describing the options of {@link useKeyboardShortcut}.
  */
 export type UseKeyboardShortcutOptions = {
@@ -102,12 +108,12 @@ const KEY_DELIMITER = '\u0000'
  * A hook that listens for a keyboard shortcut on the window and triggers an
  * action.
  *
- * @param keyOrKeys The key or keys that make up the keyboard shortcut.
+ * @param shortcut The key or keys that make up the keyboard shortcut.
  * @param action The action to trigger when the key is pressed.
  * @param options See {@link UseKeyboardShortcutOptions}.
  */
 export function useKeyboardShortcut(
-  keyOrKeys: KeyboardKey | KeyboardKey[],
+  shortcut: KeyboardShortcut,
   action: () => void,
   options?: { target?: 'window' } & UseKeyboardShortcutOptions,
 ): void
@@ -116,20 +122,20 @@ export function useKeyboardShortcut(
  * A hook that listens for a keyboard shortcut on an element and triggers an
  * action.
  *
- * @param keyOrKeys The key or keys that make up the keyboard shortcut.
+ * @param shortcut The key or keys that make up the keyboard shortcut.
  * @param action The action to trigger when the key is pressed.
  * @param options See {@link UseKeyboardShortcutOptions}.
  *
  * @returns A callback ref to attach to the element.
  */
 export function useKeyboardShortcut<T extends HTMLElement = HTMLElement>(
-  keyOrKeys: KeyboardKey | KeyboardKey[],
+  shortcut: KeyboardShortcut,
   action: () => void,
   options: { target: 'element' } & UseKeyboardShortcutOptions,
 ): RefCallback<T>
 
 export function useKeyboardShortcut<T extends HTMLElement = HTMLElement>(
-  keyOrKeys: KeyboardKey | KeyboardKey[],
+  shortcut: KeyboardShortcut,
   action: () => void,
   {
     capture = false,
@@ -143,7 +149,7 @@ export function useKeyboardShortcut<T extends HTMLElement = HTMLElement>(
 ): RefCallback<T> | void {
   const actionRef = useLatest(action)
 
-  const keyList = Array.isArray(keyOrKeys) ? keyOrKeys : [keyOrKeys]
+  const keyList = Array.isArray(shortcut) ? shortcut : [shortcut]
   const shortcutId = [...new Set(keyList.map(k => k.toLowerCase()))].sort().join(KEY_DELIMITER)
 
   const listen = useCallback((eventTarget: HTMLElement | Window) => {
