@@ -1,5 +1,6 @@
 import { type RefCallback, useCallback, useEffect } from 'react'
 
+import { isInteractiveEvent } from '../utils/isInteractiveEvent.js'
 import { useLatest } from './useLatest.js'
 
 /**
@@ -22,8 +23,32 @@ export type UseClickOptions = {
   capture?: boolean
 
   /**
+   * Specifies which type of click to handle.
+   *
+   * @default 'left'
+   */
+  mode?: 'left' | 'right'
+
+  /**
+   * Specifies whether to leave out clicks on or inside interactive elements,
+   * e.g. links, buttons, form controls and elements with an interactive ARIA
+   * role. The action is not invoked for these clicks and their native behavior
+   * and propagation are left untouched.
+   *
+   * Elements that only have a click listener, e.g. a `<div>` with `onClick`,
+   * are not considered interactive, but clicks that are already default
+   * prevented when they reach the hook are also left out. Note that when
+   * `target` is `'element'`, React handlers on descendants run after the hook,
+   * so calling `event.preventDefault()` in them has no effect on it.
+   *
+   * @default false
+   */
+  shouldExcludeInteractiveElements?: boolean
+
+  /**
    * Specifies whether to prevent the native click behavior, e.g. links
-   * navigating and forms submitting.
+   * navigating and forms submitting, or the browser context menu opening when
+   * `mode` is `'right'`.
    *
    * @default true
    */
@@ -48,7 +73,8 @@ export type UseClickOptions = {
 }
 
 /**
- * Hook for overriding the browser-default click action on the window.
+ * Hook for overriding the browser-default left or right click action on the
+ * window.
  *
  * @param action The function to invoke instead.
  * @param options See {@link UseClickOptions}.
@@ -59,7 +85,8 @@ export function useClick(
 ): void
 
 /**
- * Hook for overriding the browser-default click action on an element.
+ * Hook for overriding the browser-default left or right click action on an
+ * element.
  *
  * @param action The function to invoke instead.
  * @param options See {@link UseClickOptions}.
@@ -75,57 +102,51 @@ export function useClick<T extends HTMLElement = HTMLElement>(
   action: () => void,
   {
     capture = false,
+    mode = 'left',
     target = 'window',
     isEnabled = true,
+    shouldExcludeInteractiveElements = false,
     shouldPreventDefault = true,
     shouldStopPropagation = true,
   }: UseClickOptions = {},
 ): RefCallback<T> | void {
   const actionRef = useLatest(action)
 
-  const elementRef = useCallback((element: null | T) => {
-    if (!element || !isEnabled || target !== 'element') return
+  const attach = useCallback((eventTarget: EventTarget) => {
+    const eventType = mode === 'right' ? 'contextmenu' : 'click'
 
-    const listener = (e: MouseEvent) => {
+    const listener = (event: Event) => {
+      if (shouldExcludeInteractiveElements && (event.defaultPrevented || isInteractiveEvent(event))) return
+
       if (shouldPreventDefault) {
-        e.preventDefault()
+        event.preventDefault()
       }
 
       if (shouldStopPropagation) {
-        e.stopPropagation()
+        event.stopPropagation()
       }
 
       actionRef.current?.()
     }
 
-    element.addEventListener('click', listener, { capture })
+    eventTarget.addEventListener(eventType, listener, { capture })
 
     return () => {
-      element.removeEventListener('click', listener, { capture })
+      eventTarget.removeEventListener(eventType, listener, { capture })
     }
-  }, [actionRef, capture, isEnabled, shouldPreventDefault, shouldStopPropagation, target])
+  }, [actionRef, capture, mode, shouldExcludeInteractiveElements, shouldPreventDefault, shouldStopPropagation])
+
+  const elementRef = useCallback((element: null | T) => {
+    if (!element || !isEnabled || target !== 'element') return
+
+    return attach(element)
+  }, [attach, isEnabled, target])
 
   useEffect(() => {
     if (!isEnabled || target !== 'window') return
 
-    const listener = (e: MouseEvent) => {
-      if (shouldPreventDefault) {
-        e.preventDefault()
-      }
-
-      if (shouldStopPropagation) {
-        e.stopPropagation()
-      }
-
-      actionRef.current?.()
-    }
-
-    window.addEventListener('click', listener, { capture })
-
-    return () => {
-      window.removeEventListener('click', listener, { capture })
-    }
-  }, [actionRef, capture, isEnabled, shouldPreventDefault, shouldStopPropagation, target])
+    return attach(window)
+  }, [attach, isEnabled, target])
 
   if (target === 'element') {
     return elementRef
