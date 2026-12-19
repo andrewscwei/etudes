@@ -40,6 +40,7 @@ export * from './control/Repeat.js'
 export * from './control/Switch.js'
 
 export * from './hooks/useClassName.js'
+export * from './hooks/useClick.js'
 export * from './hooks/useClickOutside.js'
 export * from './hooks/useCopyBlobToClipboard.js'
 export * from './hooks/useDownloadBlob.js'
