@@ -76,11 +76,12 @@ export type UseClickOptions = {
  * Hook for overriding the browser-default left or right click action on the
  * window.
  *
- * @param action The function to invoke instead.
+ * @param action The function to invoke instead. If not provided, clicks are
+ *               absorbed without doing anything.
  * @param options See {@link UseClickOptions}.
  */
 export function useClick(
-  action: () => void,
+  action?: () => void,
   options?: { target?: 'window' } & UseClickOptions,
 ): void
 
@@ -88,19 +89,44 @@ export function useClick(
  * Hook for overriding the browser-default left or right click action on an
  * element.
  *
- * @param action The function to invoke instead.
+ * @param action The function to invoke instead. If not provided, clicks are
+ *               absorbed without doing anything.
  * @param options See {@link UseClickOptions}.
  *
  * @returns A callback ref to attach to the element.
  */
 export function useClick<T extends HTMLElement = HTMLElement>(
-  action: () => void,
+  action: (() => void) | undefined,
+  options: { target: 'element' } & UseClickOptions,
+): RefCallback<T>
+
+/**
+ * Hook for absorbing left or right clicks on the window without doing anything.
+ *
+ * @param options See {@link UseClickOptions}.
+ */
+export function useClick(
+  options: { target?: 'window' } & UseClickOptions,
+): void
+
+/**
+ * Hook for absorbing left or right clicks on an element without doing anything.
+ *
+ * @param options See {@link UseClickOptions}.
+ *
+ * @returns A callback ref to attach to the element.
+ */
+export function useClick<T extends HTMLElement = HTMLElement>(
   options: { target: 'element' } & UseClickOptions,
 ): RefCallback<T>
 
 export function useClick<T extends HTMLElement = HTMLElement>(
-  action: () => void,
-  {
+  actionOrOptions?: (() => void) | UseClickOptions,
+  options?: UseClickOptions,
+): RefCallback<T> | void {
+  const action = typeof actionOrOptions === 'function' ? actionOrOptions : undefined
+
+  const {
     capture = false,
     mode = 'left',
     target = 'window',
@@ -108,8 +134,8 @@ export function useClick<T extends HTMLElement = HTMLElement>(
     shouldExcludeInteractiveElements = false,
     shouldPreventDefault = true,
     shouldStopPropagation = true,
-  }: UseClickOptions = {},
-): RefCallback<T> | void {
+  } = (typeof actionOrOptions === 'object' ? actionOrOptions : options) ?? {}
+
   const actionRef = useLatest(action)
 
   const attach = useCallback((eventTarget: EventTarget) => {
