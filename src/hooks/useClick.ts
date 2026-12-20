@@ -23,11 +23,12 @@ export type UseClickOptions = {
   capture?: boolean
 
   /**
-   * Specifies which type of click to handle.
+   * Specifies which type of click to handle, with `'both'` handling left and
+   * right clicks.
    *
    * @default 'left'
    */
-  mode?: 'left' | 'right'
+  mode?: 'both' | 'left' | 'right'
 
   /**
    * Specifies whether to leave out clicks on or inside interactive elements,
@@ -48,7 +49,7 @@ export type UseClickOptions = {
   /**
    * Specifies whether to prevent the native click behavior, e.g. links
    * navigating and forms submitting, or the browser context menu opening when
-   * `mode` is `'right'`.
+   * `mode` is `'right'` or `'both'`.
    *
    * @default true
    */
@@ -139,7 +140,11 @@ export function useClick<T extends HTMLElement = HTMLElement>(
   const actionRef = useLatest(action)
 
   const attach = useCallback((eventTarget: EventTarget) => {
-    const eventType = mode === 'right' ? 'contextmenu' : 'click'
+    const eventTypes = {
+      both: ['click', 'contextmenu'],
+      left: ['click'],
+      right: ['contextmenu'],
+    }[mode]
 
     const listener = (event: Event) => {
       if (shouldExcludeInteractiveElements && (event.defaultPrevented || isInteractiveEvent(event))) return
@@ -155,10 +160,10 @@ export function useClick<T extends HTMLElement = HTMLElement>(
       actionRef.current?.()
     }
 
-    eventTarget.addEventListener(eventType, listener, { capture })
+    eventTypes.forEach(eventType => eventTarget.addEventListener(eventType, listener, { capture }))
 
     return () => {
-      eventTarget.removeEventListener(eventType, listener, { capture })
+      eventTypes.forEach(eventType => eventTarget.removeEventListener(eventType, listener, { capture }))
     }
   }, [actionRef, capture, mode, shouldExcludeInteractiveElements, shouldPreventDefault, shouldStopPropagation])
 
