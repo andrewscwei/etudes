@@ -98,7 +98,7 @@ describe('useClickOutside', () => {
 
   it('triggers when right clicking outside the target', () => {
     const handler = vi.fn()
-    const { outside } = setup(handler)
+    const { outside } = setup(handler, { mode: 'right' })
 
     pointerDownContextMenu(outside)
 
@@ -107,7 +107,7 @@ describe('useClickOutside', () => {
 
   it('does not trigger when right clicking the target itself', () => {
     const handler = vi.fn()
-    const { target } = setup(handler)
+    const { target } = setup(handler, { mode: 'right' })
 
     pointerDownContextMenu(target)
 
@@ -116,7 +116,7 @@ describe('useClickOutside', () => {
 
   it('prevents the default context menu when right clicking outside the target', () => {
     const handler = vi.fn()
-    const { outside } = setup(handler)
+    const { outside } = setup(handler, { mode: 'right' })
 
     outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
@@ -127,12 +127,44 @@ describe('useClickOutside', () => {
 
   it('does not trigger when pointer down is inside and right click is outside', () => {
     const handler = vi.fn()
-    const { outside, target } = setup(handler)
+    const { outside, target } = setup(handler, { mode: 'right' })
 
     target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))
     outside.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
 
     expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('ignores right clicks by default', () => {
+    const handler = vi.fn()
+    const { outside } = setup(handler)
+
+    outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }))
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    outside.dispatchEvent(event)
+
+    expect(handler).not.toHaveBeenCalled()
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('ignores left clicks when mode is right', () => {
+    const handler = vi.fn()
+    const { outside } = setup(handler, { mode: 'right' })
+
+    pointerDownClick(outside)
+
+    expect(handler).not.toHaveBeenCalled()
+  })
+
+  it('triggers for left and right clicks when mode is both', () => {
+    const handler = vi.fn()
+    const { outside } = setup(handler, { mode: 'both' })
+
+    pointerDownClick(outside)
+    expect(handler).toHaveBeenCalledTimes(1)
+
+    pointerDownContextMenu(outside)
+    expect(handler).toHaveBeenCalledTimes(2)
   })
 })
 

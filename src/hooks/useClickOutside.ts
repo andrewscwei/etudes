@@ -8,8 +8,19 @@ import { useLatest } from './useLatest.js'
 export type UseClickOutsideOptions = {
   /**
    * Specifies whether the hook is enabled.
+   *
+   * @default true
    */
   isEnabled?: boolean
+
+  /**
+   * Specifies which type of click to handle, with `'both'` handling left and
+   * right clicks. The browser context menu is prevented from opening for right
+   * clicks that are handled.
+   *
+   * @default 'left'
+   */
+  mode?: 'both' | 'left' | 'right'
 }
 
 /**
@@ -27,6 +38,7 @@ export type UseClickOutsideOptions = {
 export function useClickOutside<T extends HTMLElement = HTMLElement>(
   handler: () => void,
   {
+    mode = 'left',
     isEnabled = true,
   }: UseClickOutsideOptions = {},
 ): RefCallback<T> {
@@ -34,6 +46,12 @@ export function useClickOutside<T extends HTMLElement = HTMLElement>(
 
   return useCallback((element: null | T) => {
     if (!element || !isEnabled) return
+
+    const eventTypes = {
+      both: ['click', 'contextmenu'] as const,
+      left: ['click'] as const,
+      right: ['contextmenu'] as const,
+    }[mode]
 
     let isFromOutside = false
 
@@ -46,27 +64,20 @@ export function useClickOutside<T extends HTMLElement = HTMLElement>(
     const clickHandler = (event: MouseEvent) => {
       if (!isFromOutside || isInside(event.target)) return
 
-      isFromOutside = false
-      handlerRef.current()
-    }
-
-    const rightClickHandler = (event: MouseEvent) => {
-      if (!isFromOutside || isInside(event.target)) return
-
-      event.preventDefault()
+      if (event.type === 'contextmenu') {
+        event.preventDefault()
+      }
 
       isFromOutside = false
       handlerRef.current()
     }
 
     window.addEventListener('pointerdown', pointerDownHandler, true)
-    window.addEventListener('click', clickHandler, true)
-    window.addEventListener('contextmenu', rightClickHandler, true)
+    eventTypes.forEach(eventType => window.addEventListener(eventType, clickHandler, true))
 
     return () => {
       window.removeEventListener('pointerdown', pointerDownHandler, true)
-      window.removeEventListener('click', clickHandler, true)
-      window.removeEventListener('contextmenu', rightClickHandler, true)
+      eventTypes.forEach(eventType => window.removeEventListener(eventType, clickHandler, true))
     }
-  }, [handlerRef, isEnabled])
+  }, [handlerRef, isEnabled, mode])
 }
