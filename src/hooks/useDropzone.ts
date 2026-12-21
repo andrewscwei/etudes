@@ -1,39 +1,20 @@
-import { type DragEvent, useCallback, useState } from 'react'
+import { type RefCallback, useCallback, useState } from 'react'
 
 import { useLatest } from './useLatest.js'
 
 /**
  * Type describing the output of {@link useDropzone}.
  */
-export type UseDropzoneOutput<T = HTMLElement> = {
+export type UseDropzoneOutput<T extends HTMLElement = HTMLElement> = {
+  /**
+   * Stable callback ref to attach to the element.
+   */
+  ref: RefCallback<T>
+
   /**
    * Specifies whether the element is currently being dragged over.
    */
   isDropping: boolean
-
-  /**
-   * Handler invoked when a file is dragged over the element. This handler
-   * should be added to the `onDragOver` event of the element.
-   *
-   * @param event The drag event.
-   */
-  onDragOver: (event: DragEvent<T>) => void
-
-  /**
-   * Handler invoked when a file is dragged out of the element. This handler
-   * should be added to the `onDragLeave` event of the element.
-   *
-   * @param event The drag event.
-   */
-  onDragLeave: (event: DragEvent<T>) => void
-
-  /**
-   * Handler invoked when a file is dropped on the element. This handler should
-   * be added to the `onDrop` event of the element.
-   *
-   * @param event The drag event.
-   */
-  onDrop: (event: DragEvent<T>) => void
 }
 
 /**
@@ -43,44 +24,55 @@ export type UseDropzoneOutput<T = HTMLElement> = {
  *
  * @returns See {@link UseDropzoneOutput}.
  */
-export function useDropzone<T = HTMLElement>(
+export function useDropzone<T extends HTMLElement = HTMLElement>(
   action: (file: File) => void,
 ): UseDropzoneOutput<T> {
   const [isDropping, setIsDropping] = useState(false)
 
   const actionRef = useLatest(action)
 
-  const handleDragOver = useCallback((e: DragEvent<T>) => {
-    e.preventDefault()
-    e.stopPropagation()
+  const ref = useCallback((element: null | T) => {
+    if (!element) return
 
-    setIsDropping(true)
-  }, [])
+    const dragOverHandler = (event: DragEvent) => {
+      event.preventDefault()
+      event.stopPropagation()
 
-  const handleDragLeave = useCallback((e: DragEvent<T>) => {
-    e.preventDefault()
-    e.stopPropagation()
+      setIsDropping(true)
+    }
 
-    setIsDropping(false)
-  }, [])
+    const dragLeaveHandler = (event: DragEvent) => {
+      event.preventDefault()
+      event.stopPropagation()
 
-  const handleDrop = useCallback((e: DragEvent<T>) => {
-    e.preventDefault()
-    e.stopPropagation()
+      setIsDropping(false)
+    }
 
-    setIsDropping(false)
+    const dropHandler = (event: DragEvent) => {
+      event.preventDefault()
+      event.stopPropagation()
 
-    const files = e.dataTransfer.files
+      setIsDropping(false)
 
-    if (files && files.length > 0) {
-      actionRef.current(files[0])
+      const file = event.dataTransfer?.files[0]
+
+      if (file) {
+        actionRef.current(file)
+      }
+    }
+
+    element.addEventListener('dragover', dragOverHandler)
+    element.addEventListener('dragleave', dragLeaveHandler)
+    element.addEventListener('drop', dropHandler)
+
+    return () => {
+      element.removeEventListener('dragover', dragOverHandler)
+      element.removeEventListener('dragleave', dragLeaveHandler)
+      element.removeEventListener('drop', dropHandler)
+
+      setIsDropping(false)
     }
   }, [actionRef])
 
-  return {
-    isDropping,
-    onDragLeave: handleDragLeave,
-    onDragOver: handleDragOver,
-    onDrop: handleDrop,
-  }
+  return { ref, isDropping }
 }
