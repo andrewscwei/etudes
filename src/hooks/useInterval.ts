@@ -25,17 +25,23 @@ export type UseIntervalOptions = {
    * Specifies whether the interval is enabled. If false, the interval will not
    * be started, and any existing interval will be stopped. If true, the
    * interval will be started if it is not already running.
+   *
+   * @default true
    */
   isEnabled?: boolean
 
   /**
    * Specifies whether the interval should start automatically.
+   *
+   * @default true
    */
   shouldAutoStart?: boolean
 
   /**
    * Specifies if the handler should be invoked initially (as opposed to waiting
    * for the specified interval for the initial invocation).
+   *
+   * @default false
    */
   shouldInvokeInitially?: boolean
 }

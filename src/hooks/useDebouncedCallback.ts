@@ -5,6 +5,8 @@ type Options = {
   /**
    * Specifies whether a call still waiting on the delay is run on unmount, or
    * when the delay changes, instead of being dropped.
+   *
+   * @default false
    */
   shouldFlushOnUnmount?: boolean
 }

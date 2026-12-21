@@ -25,11 +25,15 @@ export type UseTimeoutOptions = {
    * Specifies whether the timeout is enabled. If false, the timeout will not be
    * started, and any existing timeout will be stopped. If true, the timeout
    * will be started if it is not already running.
+   *
+   * @default true
    */
   isEnabled?: boolean
 
   /**
    * Specifies whether the timeout should start automatically.
+   *
+   * @default true
    */
   shouldAutoStart?: boolean
 }

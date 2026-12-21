@@ -18,8 +18,9 @@ type ChangeHandler = (newInfo: ScrollPositionInfo, oldInfo: ScrollPositionInfo |
 export type UseScrollPositionObserverOptions = {
   /**
    * What to track the scroll position of: `'window'` tracks the viewport,
-   * `'element'` the element the returned ref is attached to. Defaults to
-   * `'window'`.
+   * `'element'` the element the returned ref is attached to.
+   *
+   * @default 'window'
    */
   target?: 'element' | 'window'
 }

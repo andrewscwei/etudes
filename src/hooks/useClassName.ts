@@ -5,13 +5,16 @@ import { useLayoutEffect } from 'react'
  */
 type Options = {
   /**
-   * The target element to which the class name will be added, defaults to the
-   * document's root element.
+   * The target element to which the class name will be added.
+   *
+   * @default document.documentElement
    */
   target?: HTMLElement
 
   /**
-   * Specifies whether the hook is enabled, defaults to `true`.
+   * Specifies whether the hook is enabled.
+   *
+   * @default true
    */
   isEnabled?: boolean
 }

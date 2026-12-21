@@ -11,7 +11,9 @@ import { useLatest } from './useLatest.js'
 export type UseImageSizeOptions = {
   /**
    * If `false`, the size will be reset to `undefined` when the image begins
-   * loading or when an error occurs. Defaults to `true`.
+   * loading or when an error occurs.
+   *
+   * @default true
    */
   preservesSizeBetweenLoads?: boolean
 } & UseImageLoaderOptions

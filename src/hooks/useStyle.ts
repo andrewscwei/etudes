@@ -8,13 +8,16 @@ import { setStyle } from '../utils/setStyle.js'
  */
 type Options = {
   /**
-   * The target element to which the style will be applied, defaults to the
-   * document's root element.
+   * The target element to which the style will be applied.
+   *
+   * @default document.documentElement
    */
   target?: HTMLElement
 
   /**
-   * Specifies whether the hook is enabled, defaults to `true`.
+   * Specifies whether the hook is enabled.
+   *
+   * @default true
    */
   isEnabled?: boolean
 }

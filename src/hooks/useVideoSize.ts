@@ -10,7 +10,9 @@ import { useVideoMetadataLoader, type UseVideoMetadataLoaderOptions } from './us
 type UseVideoSizeOptions = {
   /**
    * If `false`, the size will be reset to `undefined` when the video begins
-   * loading or when an error occurs. Defaults to `true`.
+   * loading or when an error occurs.
+   *
+   * @default true
    */
   preservesSizeBetweenLoads?: boolean
 } & UseVideoMetadataLoaderOptions

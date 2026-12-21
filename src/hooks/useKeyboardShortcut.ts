@@ -54,22 +54,30 @@ export type KeyboardShortcut = KeyboardKey | KeyboardKey[]
 export type UseKeyboardShortcutOptions = {
   /**
    * Specifies whether to use event capturing.
+   *
+   * @default false
    */
   capture?: boolean
 
   /**
    * Specifies whether the shortcut ignores the auto-repeated key events fired
-   * while the key is held down. Defaults to `true`.
+   * while the key is held down.
+   *
+   * @default true
    */
   ignoresRepeat?: boolean
 
   /**
    * Specifies whether the keyboard shortcut is enabled.
+   *
+   * @default true
    */
   isEnabled?: boolean
 
   /**
    * Specifies whether to prevent the default action for the keyboard event.
+   *
+   * @default true
    */
   preventsDefault?: boolean
 
@@ -87,13 +95,16 @@ export type UseKeyboardShortcutOptions = {
    * Specifies whether to stop propagation of the keyboard event. Only takes
    * effect when `target` is `'element'` or `capture` is `true`, as the window
    * is the last stop of the bubbling phase.
+   *
+   * @default true
    */
   stopsPropagation?: boolean
 
   /**
    * Where to listen for the shortcut: `'window'` listens everywhere,
-   * `'element'` only on the element the returned ref is attached to. Defaults
-   * to `'window'`.
+   * `'element'` only on the element the returned ref is attached to.
+   *
+   * @default 'window'
    */
   target?: 'element' | 'window'
 }

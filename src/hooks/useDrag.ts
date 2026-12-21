@@ -14,17 +14,23 @@ const MOVE_TOLERANCE_PX = 1
 export type UseDragOptions = {
   /**
    * Specifies whether this effect is enabled.
+   *
+   * @default true
    */
   isEnabled?: boolean
 
   /**
    * Supported pointer types. Exclude `touch` (and `pen`) to leave those to
-   * native scrolling. Defaults to all pointer types.
+   * native scrolling.
+   *
+   * @default ['mouse', 'pen', 'touch']
    */
   pointerTypes?: ('mouse' | 'pen' | 'touch')[]
 
   /**
    * Specifies whether the cursor icon should update.
+   *
+   * @default true
    */
   shouldUpdateCursor?: boolean
 

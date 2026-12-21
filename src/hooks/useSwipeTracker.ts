@@ -19,7 +19,9 @@ const DEFAULT_SAMPLE_WINDOW = 100
 export type UseSwipeTrackerOptions = {
   /**
    * Minimum release velocity (in px/ms) along the swipe axis for the gesture to
-   * register as a swipe. Defaults to `0.4`.
+   * register as a swipe.
+   *
+   * @default 0.4
    */
   velocityThreshold?: number
 
@@ -27,7 +29,9 @@ export type UseSwipeTrackerOptions = {
    * Time window (in ms) of samples used to compute the release velocity. Also
    * the maximum time between the last sample and the release for the gesture to
    * register as a swipe, so a pointer held stationary before release does not
-   * swipe. Defaults to `100`.
+   * swipe.
+   *
+   * @default 100
    */
   sampleWindow?: number
 }

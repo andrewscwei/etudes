@@ -11,7 +11,8 @@ const MEDIA_QUERY = '(prefers-color-scheme: dark)'
  * automatically when the system color scheme changes.
  *
  * @param defaultValue The color scheme to use during server rendering and
- *                     hydration, where the system color scheme is unknown.
+ *                     hydration, where the system color scheme is unknown,
+ *                     defaults to `'light'`.
  *
  * @returns The current system color scheme.
  */
