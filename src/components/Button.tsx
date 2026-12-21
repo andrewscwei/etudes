@@ -54,16 +54,42 @@ export function Button(props: Button.Props) {
 }
 
 export namespace Button {
+  /**
+   * Type describing the props of {@link Button} when rendered as a `<button>`.
+   * The inherited `type` defaults to `'button'`.
+   */
   export type ButtonVariantProps = {
     label?: string
+
+    /**
+     * Specifies if the button is disabled.
+     *
+     * @default false
+     */
     isDisabled?: boolean
+
     action?: () => void
   } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-disabled' | 'aria-label' | 'disabled' | 'onClick' | 'rel'>
 
+  /**
+   * Type describing the props of {@link Button} when rendered as an `<a>`.
+   */
   export type AnchorVariantProps = {
     action: string
     label?: string
+
+    /**
+     * Specifies if the link opens in a new tab.
+     *
+     * @default false
+     */
     opensInNewTab?: boolean
+
+    /**
+     * Specifies if the button is disabled.
+     *
+     * @default false
+     */
     isDisabled?: boolean
   } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'aria-disabled' | 'aria-label' | 'href' | 'onClick' | 'rel' | 'target' | 'type'>
 

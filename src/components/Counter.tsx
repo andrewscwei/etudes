@@ -112,21 +112,29 @@ export namespace Counter {
 
     /**
      * The minimum quantity that can be set.
+     *
+     * @default NaN
      */
     min?: number
 
     /**
      * The maximum quantity that can be set.
+     *
+     * @default NaN
      */
     max?: number
 
     /**
      * The quantity.
+     *
+     * @default 0
      */
     quantity?: number
 
     /**
      * Specifies if the quantity can be modified via user text input.
+     *
+     * @default true
      */
     allowsInput?: boolean
 

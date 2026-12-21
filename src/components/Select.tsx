@@ -84,6 +84,8 @@ export namespace Select {
 
     /**
      * Specifies if a selection is required.
+     *
+     * @default false
      */
     isRequired?: boolean
 
@@ -114,6 +116,8 @@ export namespace Select {
      * @param value The current value of the `select` element.
      *
      * @returns The formatted value to display in the toggle.
+     *
+     * @default value => value
      */
     formatValue?: (value: NoInfer<T>) => string
 

@@ -90,22 +90,30 @@ export namespace Burger {
 
     /**
      * Specifies if the burger is in its activated state.
+     *
+     * @default false
      */
     isActive?: boolean
 
     /**
      * Specifies if the bars are horizontally split to allow for an alternate
      * transition.
+     *
+     * @default false
      */
     isSplit?: boolean
 
     /**
      * Specifies if the tail of the bottom bar is hidden.
+     *
+     * @default false
      */
     isTailHidden?: boolean
 
     /**
      * Specifies the number of bars to display.
+     *
+     * @default 3
      */
     numberOfBars?: 2 | 3
   } & HTMLAttributes<HTMLDivElement>

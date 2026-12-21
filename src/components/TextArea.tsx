@@ -50,6 +50,8 @@ export namespace TextArea {
 
     /**
      * Specifies if the text area should be focused when it is mounted.
+     *
+     * @default false
      */
     autoFocus?: boolean
 

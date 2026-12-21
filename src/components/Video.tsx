@@ -149,26 +149,36 @@ export namespace Video {
   export type Props = {
     /**
      * Specifies if the video should loop.
+     *
+     * @default true
      */
     autoLoop?: boolean
 
     /**
      * Specifies if the video should play automatically when loaded.
+     *
+     * @default true
      */
     autoPlay?: boolean
 
     /**
      * Specifies if video controls are present.
+     *
+     * @default false
      */
     hasControls?: boolean
 
     /**
      * Specifies if the video should be muted.
+     *
+     * @default true
      */
     isMuted?: boolean
 
     /**
      * Specifies if the video should be played inline.
+     *
+     * @default true
      */
     playsInline?: boolean
 

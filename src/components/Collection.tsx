@@ -213,6 +213,8 @@ export namespace Collection {
     /**
      * Indicates if item selection can be toggled, i.e. they can be deselected
      * if selected again.
+     *
+     * @default false
      */
     isSelectionTogglable?: boolean
 
@@ -224,6 +226,8 @@ export namespace Collection {
 
     /**
      * Padding between every item (in pixels).
+     *
+     * @default 0
      */
     itemPadding?: number
 
@@ -231,6 +235,8 @@ export namespace Collection {
      * Specifies the layout appearance of this component.
      *
      * @see {@link Layout}
+     *
+     * @default 'list'
      */
     layout?: Layout
 
@@ -238,6 +244,8 @@ export namespace Collection {
      * Specifies the number of columns of this collection if the orientation is
      * `vertical` or number of rows if the orientation is `horizontal`. This
      * property is only used if the layout is set to `grid`.
+     *
+     * @default 1
      */
     numSegments?: number
 
@@ -245,6 +253,8 @@ export namespace Collection {
      * Orientation of the component.
      *
      * @see {@link Orientation}
+     *
+     * @default 'vertical'
      */
     orientation?: Orientation
 
@@ -254,6 +264,8 @@ export namespace Collection {
      * selection is ignored.
      *
      * @see {@link Selection}
+     *
+     * @default []
      */
     selection?: Selection
 
@@ -261,6 +273,8 @@ export namespace Collection {
      * The item selection behavior.
      *
      * @see {@link SelectionMode}
+     *
+     * @default 'none'
      */
     selectionMode?: SelectionMode
 

@@ -31,6 +31,8 @@ export namespace Each {
 
     /**
      * The array of items to iterate over.
+     *
+     * @default []
      */
     in?: T[]
 

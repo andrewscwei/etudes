@@ -117,6 +117,8 @@ export namespace Panorama {
      * The current angle in degrees, 0.0 - 360.0, inclusive. When angle is 0 or
      * 360, the `zeroAnchor` position of the image is at the left bound of the
      * component.
+     *
+     * @default 0
      */
     angle?: number
 
@@ -124,6 +126,8 @@ export namespace Panorama {
      * The panning speed. This is expressed a multiplier of the number of pixels
      * dragged, i.e. when set to 1, the image will shift the same amount of
      * pixels that were dragged.
+     *
+     * @default 1
      */
     speed?: number
 
@@ -136,6 +140,8 @@ export namespace Panorama {
      * A decimal percentage of the image width indicating where 0° should be,
      * i.e. if `zeroAnchor` is `0`, the `angle` would be 0° when the left edge
      * of the image is at the left edge of the component.
+     *
+     * @default 0
      */
     zeroAnchor?: number
 

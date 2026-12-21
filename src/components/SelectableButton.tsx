@@ -53,16 +53,22 @@ export namespace SelectableButton {
   export type Props = {
     /**
      * Specifies if the button can be deselected.
+     *
+     * @default false
      */
     isDeselectable?: boolean
 
     /**
      * Specifies if the button is disabled.
+     *
+     * @default false
      */
     isDisabled?: boolean
 
     /**
      * Specifies if the button is selected.
+     *
+     * @default false
      */
     isSelected?: boolean
 

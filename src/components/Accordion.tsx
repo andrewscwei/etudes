@@ -281,11 +281,15 @@ export namespace Accordion {
 
   /**
    * Type describing the layout props of each section in {@link Accordion}.
+   * Props inherited from {@link Collection} keep their defaults, except
+   * `itemLength`, which defaults to `50`.
    */
   export type SectionConfig = {
     /**
      * Padding (in pixels) between the section header and the internal
      * collection.
+     *
+     * @default 0
      */
     collectionPadding?: number
 
@@ -299,6 +303,8 @@ export namespace Accordion {
      * Maximum number of visible rows (if section orientation is `vertical`) or
      * columns (if section orientation is `horizontal`). If number of rows
      * exceeds the number of visible, a scrollbar will be put in place.
+     *
+     * @default -1
      */
     maxVisible?: number
   } & Pick<Collection.Props, 'isSelectionTogglable' | 'itemLength' | 'itemPadding' | 'layout' | 'numSegments'>
@@ -320,11 +326,15 @@ export namespace Accordion {
     /**
      * Specifies if expanded sections should automatically collapse upon
      * expanding another section.
+     *
+     * @default false
      */
     shouldAutoCollapse?: boolean
 
     /**
      * Indices of sections that are expanded.
+     *
+     * @default []
      */
     expandedSectionIndices?: number[]
 
@@ -332,11 +342,15 @@ export namespace Accordion {
      * Orientation of this component.
      *
      * @see {@link Collection.Orientation}
+     *
+     * @default 'vertical'
      */
     orientation?: Collection.Orientation
 
     /**
      * Padding (in pixels) between each section.
+     *
+     * @default 0
      */
     sectionPadding?: number
 
@@ -346,6 +360,8 @@ export namespace Accordion {
      * with a selection is used; if `none`, the selection is ignored.
      *
      * @see {@link Selection}
+     *
+     * @default {}
      */
     selection?: Selection
 
@@ -354,6 +370,8 @@ export namespace Accordion {
      * mode, selecting an item in one section deselects any item in another.
      *
      * @see {@link Collection.SelectionMode}
+     *
+     * @default 'single'
      */
     selectionMode?: Collection.SelectionMode
 

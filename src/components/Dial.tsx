@@ -81,11 +81,15 @@ export namespace Dial {
     /**
      * Current angle reading of the compass, between 0.0 - 360.0 degrees,
      * inclusive.
+     *
+     * @default 0
      */
     angle?: number
 
     /**
      * Gap between each dashed line on the track.
+     *
+     * @default 0
      */
     trackGap?: number
 
@@ -96,23 +100,31 @@ export namespace Dial {
      * @example Suppose the compass were to be used to control a photosphere of
      *          an image that is 1000 x 500, and the window size is 500 x 500,
      *          that would mean the FOV is 500 / 1000 * 360 = 180 degrees.
+     *
+     * @default 30
      */
     knobLength?: number
 
     /**
      * Radius of the compass.
+     *
+     * @default 50
      */
     radius?: number
 
     /**
      * The thickness of the knob, which is equivalent to the `stroke-width` of
      * the `<path>` element.
+     *
+     * @default 10
      */
     knobThickness?: number
 
     /**
      * The thickness of the circular track, which is equivalent to the
      * `stroke-width` of the `<circle>` element.
+     *
+     * @default 2
      */
     trackThickness?: number
   } & HTMLAttributes<HTMLDivElement>

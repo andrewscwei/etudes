@@ -46,11 +46,15 @@ export namespace OptionButton {
   export type Props = {
     /**
      * The current index of the option.
+     *
+     * @default 0
      */
     index?: number
 
     /**
      * Specifies if the button is disabled.
+     *
+     * @default false
      */
     isDisabled?: boolean
 

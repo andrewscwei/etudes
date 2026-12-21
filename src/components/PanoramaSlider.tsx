@@ -140,7 +140,8 @@ export namespace PanoramaSlider {
      * Specifies which length (width or height) should be automatically
      * calculated. The counterpart must be known (if `width` is specified here,
      * the component's height must be known, i.e. it is specified in the CSS).
-     * Defaults to `width`.
+     *
+     * @default 'width'
      */
     autoDimension?: 'height' | 'width'
 

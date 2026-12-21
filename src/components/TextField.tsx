@@ -81,21 +81,29 @@ export namespace TextField {
 
     /**
      * Specifies if the text field should be focused when it is mounted.
+     *
+     * @default false
      */
     autoFocus?: boolean
 
     /**
      * The value to set to when the text field is empty.
+     *
+     * @default ''
      */
     emptyValue?: string
 
     /**
      * Specifies if the text field is disabled.
+     *
+     * @default false
      */
     isDisabled?: boolean
 
     /**
      * Specifies if the text field is required.
+     *
+     * @default false
      */
     isRequired?: boolean
 
@@ -106,6 +114,8 @@ export namespace TextField {
 
     /**
      * The type of the text field.
+     *
+     * @default 'text'
      */
     type?: Extract<HTMLInputTypeAttribute, 'email' | 'password' | 'search' | 'tel' | 'text' | 'url'>
 

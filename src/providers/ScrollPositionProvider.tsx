@@ -4,7 +4,20 @@ import { Point } from 'spase'
 import { useScrollPositionObserver } from '../hooks/useScrollPositionObserver.js'
 
 type Props = PropsWithChildren<{
+  /**
+   * Distance (in pixels) from the bottom of the scrollable area within which
+   * the scroll position is considered to be at the bottom.
+   *
+   * @default 0
+   */
   scrollBottomOffset?: number
+
+  /**
+   * Distance (in pixels) from the top of the scrollable area within which the
+   * scroll position is considered to be at the top.
+   *
+   * @default 0
+   */
   scrollTopOffset?: number
 }>
 

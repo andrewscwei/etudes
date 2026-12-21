@@ -198,19 +198,24 @@ export namespace WithTooltip {
 
     /**
      * The height of the arrow.
+     *
+     * @default 6
      */
     arrowHeight?: number
 
     /**
      * The width of the arrow.
+     *
+     * @default 12
      */
     arrowWidth?: number
 
     /**
-     * Specifies if the tooltip should be wrapped in a container element,
-     * defaults to `true`. If `false`, the tooltip will be directly attached to
-     * the child element, and the child element must be able to accept a ref and
-     * pointer event handlers.
+     * Specifies if the tooltip should be directly attached to the child element
+     * instead of a container element wrapping it. If `true`, the child element
+     * must be able to accept a ref and pointer event handlers.
+     *
+     * @default false
      */
     forwardProps?: boolean
 
@@ -221,19 +226,24 @@ export namespace WithTooltip {
     hint: string
 
     /**
-     * The gap (in pixels) between the target element and the tooltip, defaults
-     * to `0`.
+     * The gap (in pixels) between the target element and the tooltip.
+     *
+     * @default 4
      */
     gap?: number
 
     /**
      * Specifies if the tooltip should be displayed when the target element is
-     * touched, defaults to `false`.
+     * touched.
+     *
+     * @default false
      */
     isTouchEnabled?: boolean
 
     /**
      * The maximum width (in pixels) of the tooltip.
+     *
+     * @default 200
      */
     maxWidth?: number
   } & Pick<HTMLAttributes<HTMLElement>, 'children' | 'className' | 'style'>

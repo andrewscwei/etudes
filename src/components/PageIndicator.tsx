@@ -147,6 +147,8 @@ export namespace PageIndicator {
     /**
      * Gap (in pixels) between each indicator. The gap is padded into each
      * button, so the size of the button is indicator size + gap.
+     *
+     * @default 10
      */
     gap?: number
 
@@ -157,26 +159,36 @@ export namespace PageIndicator {
 
     /**
      * Scale of the indicator when it is at the edge of the visible range.
+     *
+     * @default 0.5
      */
     indicatorScaleEdge?: number
 
     /**
      * Scale of the indicator when it is near the edge of the visible range.
+     *
+     * @default 0.75
      */
     indicatorScaleNearEdge?: number
 
     /**
      * Size of each indicator.
+     *
+     * @default Size.make(8, 8)
      */
     indicatorSize?: Size.Size
 
     /**
      * Maximum number of visible indicators.
+     *
+     * @default count
      */
     maxVisible?: number
 
     /**
      * Orientation of the {@link PageIndicator}, either horizontal or vertical.
+     *
+     * @default 'horizontal'
      */
     orientation?: 'horizontal' | 'vertical'
 
@@ -187,6 +199,8 @@ export namespace PageIndicator {
      * @param index The index of the indicator.
      *
      * @returns The formatted label.
+     *
+     * @default index => `${index + 1}`
      */
     formatIndicatorLabel?: (index: number) => string
 

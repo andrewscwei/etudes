@@ -501,28 +501,37 @@ export namespace Carousel {
     /**
      * The interval in milliseconds to wait before automatically advancing to
      * the next item (auto loops).
+     *
+     * @default 0
      */
     autoAdvanceInterval?: number
 
     /**
-     * The drag speed multiplier. Higher values result in faster dragging. The
-     * default value is `1`.
+     * The drag speed multiplier. Higher values result in faster dragging.
+     *
+     * @default 1
      */
     dragSpeed?: number
 
     /**
      * Current item index.
+     *
+     * @default 0
      */
     index?: number
 
     /**
      * Orientation of the carousel.
+     *
+     * @default 'horizontal'
      */
     orientation?: Orientation
 
     /**
      * Whether to track item exposure (0-1, 0 meaning the item is fully scrolled
      * out of view, 1 meaning the item is fully scrolled into view).
+     *
+     * @default false
      */
     shouldTrackExposure?: boolean
 

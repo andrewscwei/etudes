@@ -92,16 +92,22 @@ export namespace Toggle {
 
     /**
      * Specifies if the toggle is inverted.
+     *
+     * @default false
      */
     isInverted?: boolean
 
     /**
      * Specifies if the toggle is on or off.
+     *
+     * @default false
      */
     isOn?: boolean
 
     /**
      * The orientation of the toggle.
+     *
+     * @default 'horizontal'
      */
     orientation?: 'horizontal' | 'vertical'
 

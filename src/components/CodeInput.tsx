@@ -170,26 +170,36 @@ export namespace CodeInput {
 
     /**
      * Specifies the autocomplete behavior for the code input.
+     *
+     * @default 'one-time-code'
      */
     autoComplete?: HTMLInputAutoCompleteAttribute
 
     /**
      * Specifies if the first empty field should be focused on mount.
+     *
+     * @default false
      */
     autoFocus?: boolean
 
     /**
      * Specifies the input mode for each field.
+     *
+     * @default 'numeric'
      */
     inputMode?: 'numeric' | 'text'
 
     /**
      * Specifies if each field in the code input is disabled.
+     *
+     * @default false
      */
     isDisabled?: boolean
 
     /**
      * Specifies if each field in the code input is required.
+     *
+     * @default true
      */
     isRequired?: boolean
 

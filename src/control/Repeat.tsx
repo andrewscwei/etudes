@@ -32,6 +32,8 @@ export namespace Repeat {
 
     /**
      * The number of times to repeat the children.
+     *
+     * @default 1
      */
     count?: number
 

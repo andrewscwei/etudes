@@ -129,12 +129,15 @@ export namespace SwipeRegion {
 
     /**
      * Specifies if swipe detection is enabled.
+     *
+     * @default true
      */
     isEnabled?: boolean
 
     /**
      * The minimum velocity (in px/ms) required to trigger a swipe event.
-     * Defaults to 0.4.
+     *
+     * @default 0.4
      */
     threshold?: number
 

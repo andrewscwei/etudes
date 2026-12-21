@@ -325,6 +325,8 @@ export namespace StepSlider {
 
     /**
      * Specifies if the knob is clipped to the track.
+     *
+     * @default false
      */
     isClipped?: boolean
 
@@ -332,36 +334,50 @@ export namespace StepSlider {
      * By default the position is a value from 0 - 1, 0 being the start of the
      * slider and 1 being the end. Switching on this flag inverts this behavior,
      * where 0 becomes the end of the slider and 1 being the start.
+     *
+     * @default false
      */
     isInverted?: boolean
 
     /**
      * Specifies if the track is clickable to set the position of the knob.
+     *
+     * @default true
      */
     isTrackInteractive?: boolean
 
     /**
      * Padding between the track and the knob in pixels.
+     *
+     * @default 0
      */
     trackPadding?: number
 
     /**
      * Height of the knob in pixels.
+     *
+     * @default 30
      */
     knobHeight?: number
 
     /**
      * Invisible padding around the knob in pixels, helps expand its hit box.
+     *
+     * @default 0
      */
     knobPadding?: number
 
     /**
      * Width of the knob in pixels.
+     *
+     * @default 30
      */
     knobWidth?: number
 
     /**
      * StepSliderOrientation of the slider.
+     *
+     * @default 'vertical'
      */
     orientation?: Orientation
 
@@ -370,11 +386,15 @@ export namespace StepSlider {
      * the track where the knob should snap to if dragging stops near it. Ensure
      * that there are at least two steps: one for the start of the track and one
      * for the end.
+     *
+     * @default StepSlider.generateSteps(10)
      */
     steps?: readonly number[]
 
     /**
      * The current index.
+     *
+     * @default 0
      */
     index?: number
 

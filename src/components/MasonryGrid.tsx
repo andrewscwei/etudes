@@ -200,22 +200,30 @@ export namespace MasonryGrid {
 
     /**
      * Horizontal spacing between items in the grid.
+     *
+     * @default 0
      */
     horizontalSpacing?: number
 
     /**
      * Number of lanes in the grid. A lane is a single row if the orientation is
      * horizontal, or a single column if the orientation is vertical.
+     *
+     * @default 3
      */
     lanes?: number
 
     /**
      * Orientation of the grid, either horizontal or vertical.
+     *
+     * @default 'vertical'
      */
     orientation?: Orientation
 
     /**
      * Vertical spacing between items in the grid.
+     *
+     * @default 0
      */
     verticalSpacing?: number
 
@@ -224,6 +232,8 @@ export namespace MasonryGrid {
      * is placed at the right (if the orientation is vertical) or at the bottom
      * (if the orientation is horizontal) instead. Items still stack from the
      * top (or the left) within each lane.
+     *
+     * @default false
      */
     isReversed?: boolean
   } & Omit<HTMLAttributes<HTMLDivElement>, 'role'>

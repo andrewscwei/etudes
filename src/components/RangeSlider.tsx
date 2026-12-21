@@ -328,22 +328,30 @@ export namespace RangeSlider {
 
     /**
      * Specifies if the knobs are clipped to the track.
+     *
+     * @default false
      */
     isClipped?: boolean
 
     /**
      * Height of the knobs in pixels.
+     *
+     * @default 28
      */
     knobHeight?: number
 
     /**
      * Invisible padding around the knobs in pixels, helps expand their hit
      * boxes.
+     *
+     * @default 0
      */
     knobPadding?: number
 
     /**
      * Width of the knobs in pixels.
+     *
+     * @default 40
      */
     knobWidth?: number
 
@@ -359,11 +367,15 @@ export namespace RangeSlider {
 
     /**
      * Orientation of the slider.
+     *
+     * @default 'vertical'
      */
     orientation?: Orientation
 
     /**
      * Range of values.
+     *
+     * @default [min, max]
      */
     range?: Range
 
@@ -371,6 +383,8 @@ export namespace RangeSlider {
      * Number of intervals between the minimum and maximum values to snap to
      * when either knob releases. If set to `-1`, the knobs will not snap to any
      * value.
+     *
+     * @default -1
      */
     steps?: number
 

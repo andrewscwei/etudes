@@ -223,7 +223,10 @@ export namespace Dropdown {
   }
 
   /**
-   * Type describing the props of {@link Dropdown}.
+   * Type describing the props of {@link Dropdown}. Props inherited from
+   * `Collection` keep their defaults, except `selectionMode`, which defaults to
+   * `'single'`, and `itemLength`, which defaults to the length of the toggle
+   * button.
    */
   export type Props = _Collection.Props & {
     /**
@@ -234,12 +237,16 @@ export namespace Dropdown {
     /**
      * Specifies if the internal collection collapses when an item is selected.
      * This only works if `selectionMode` is `single`.
+     *
+     * @default true
      */
     shouldCollapseOnSelect?: boolean
 
     /**
      * Padding (in pixels) between the toggle button and the internal
      * collection.
+     *
+     * @default 0
      */
     collectionPadding?: number
 
@@ -256,11 +263,15 @@ export namespace Dropdown {
 
     /**
      * Specifies if the internal collection is collapsed.
+     *
+     * @default true
      */
     isCollapsed?: boolean
 
     /**
      * Indicates if the component is inverted (i.e. "dropup" instead of dropdown).
+     *
+     * @default false
      */
     isInverted?: boolean
 
@@ -270,6 +281,8 @@ export namespace Dropdown {
      * items will be visible at a time and a scrollbar will appear to enable
      * scrolling to remaining items. Any value less than 0 indicates that all
      * items will be visible when the component expands.
+     *
+     * @default -1
      */
     maxVisibleItems?: number
 
