@@ -82,7 +82,7 @@ export type UseClickOptions = {
  * @param options See {@link UseClickOptions}.
  */
 export function useClick(
-  action?: () => void,
+  action?: (event: MouseEvent) => void,
   options?: { target?: 'window' } & UseClickOptions,
 ): void
 
@@ -97,7 +97,7 @@ export function useClick(
  * @returns A callback ref to attach to the element.
  */
 export function useClick<T extends HTMLElement = HTMLElement>(
-  action: (() => void) | undefined,
+  action: ((event: MouseEvent) => void) | undefined,
   options: { target: 'element' } & UseClickOptions,
 ): RefCallback<T>
 
@@ -122,7 +122,7 @@ export function useClick<T extends HTMLElement = HTMLElement>(
 ): RefCallback<T>
 
 export function useClick<T extends HTMLElement = HTMLElement>(
-  actionOrOptions?: (() => void) | UseClickOptions,
+  actionOrOptions?: ((event: MouseEvent) => void) | UseClickOptions,
   options?: UseClickOptions,
 ): RefCallback<T> | void {
   const action = typeof actionOrOptions === 'function' ? actionOrOptions : undefined
@@ -157,7 +157,7 @@ export function useClick<T extends HTMLElement = HTMLElement>(
         event.stopPropagation()
       }
 
-      actionRef.current?.()
+      actionRef.current?.(event as MouseEvent)
     }
 
     eventTypes.forEach(eventType => eventTarget.addEventListener(eventType, listener, { capture }))

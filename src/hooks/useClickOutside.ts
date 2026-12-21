@@ -36,7 +36,7 @@ export type UseClickOutsideOptions = {
  * @returns A callback ref to attach to the element.
  */
 export function useClickOutside<T extends HTMLElement = HTMLElement>(
-  handler: () => void,
+  handler: (event: MouseEvent) => void,
   {
     mode = 'left',
     isEnabled = true,
@@ -69,7 +69,7 @@ export function useClickOutside<T extends HTMLElement = HTMLElement>(
       }
 
       isFromOutside = false
-      handlerRef.current()
+      handlerRef.current(event)
     }
 
     window.addEventListener('pointerdown', pointerDownHandler, true)
