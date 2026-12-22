@@ -1,5 +1,6 @@
 import { type RefCallback, useCallback } from 'react'
 
+import { isInteractiveEvent } from '../utils/isInteractiveEvent.js'
 import { useLatest } from './useLatest.js'
 
 /**
@@ -14,13 +15,41 @@ export type UseClickOutsideOptions = {
   isEnabled?: boolean
 
   /**
-   * Specifies which type of click to handle, with `'both'` handling left and
-   * right clicks. The browser context menu is prevented from opening for right
-   * clicks that are handled.
+   * Specifies whether to handle clicks in the capture phase.
+   *
+   * @default true
+   */
+  capture?: boolean
+
+  /**
+   * Specifies which type of click to handle.
    *
    * @default 'left'
    */
   mode?: 'both' | 'left' | 'right'
+
+  /**
+   * Specifies whether to prevent the native click behavior, including the
+   * context menu for right clicks.
+   *
+   * @default true
+   */
+  shouldPreventDefault?: boolean
+
+  /**
+   * Specifies whether to stop propagation of the click event.
+   *
+   * @default true
+   */
+  shouldStopPropagation?: boolean
+
+  /**
+   * Specifies whether to abort when the click lands on an interactive element,
+   * e.g. a link or button, or is already default prevented.
+   *
+   * @default false
+   */
+  shouldYieldToInteractive?: boolean
 }
 
 /**
@@ -38,8 +67,12 @@ export type UseClickOutsideOptions = {
 export function useClickOutside<T extends HTMLElement = HTMLElement>(
   handler: (event: MouseEvent) => void,
   {
+    capture = true,
     mode = 'left',
     isEnabled = true,
+    shouldPreventDefault = true,
+    shouldStopPropagation = true,
+    shouldYieldToInteractive = false,
   }: UseClickOutsideOptions = {},
 ): RefCallback<T> {
   const handlerRef = useLatest(handler)
@@ -64,20 +97,27 @@ export function useClickOutside<T extends HTMLElement = HTMLElement>(
     const clickHandler = (event: MouseEvent) => {
       if (!isFromOutside || isInside(event.target)) return
 
-      if (event.type === 'contextmenu') {
+      isFromOutside = false
+
+      if (shouldYieldToInteractive && (event.defaultPrevented || isInteractiveEvent(event))) return
+
+      if (shouldPreventDefault) {
         event.preventDefault()
       }
 
-      isFromOutside = false
+      if (shouldStopPropagation) {
+        event.stopPropagation()
+      }
+
       handlerRef.current(event)
     }
 
     window.addEventListener('pointerdown', pointerDownHandler, true)
-    eventTypes.forEach(eventType => window.addEventListener(eventType, clickHandler, true))
+    eventTypes.forEach(eventType => window.addEventListener(eventType, clickHandler, { capture }))
 
     return () => {
       window.removeEventListener('pointerdown', pointerDownHandler, true)
-      eventTypes.forEach(eventType => window.removeEventListener(eventType, clickHandler, true))
+      eventTypes.forEach(eventType => window.removeEventListener(eventType, clickHandler, { capture }))
     }
-  }, [handlerRef, isEnabled, mode])
+  }, [handlerRef, capture, isEnabled, mode, shouldPreventDefault, shouldStopPropagation, shouldYieldToInteractive])
 }

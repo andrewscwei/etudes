@@ -15,58 +15,44 @@ export type UseClickOptions = {
   isEnabled?: boolean
 
   /**
-   * Specifies whether to handle the click in the capture phase, i.e. before
-   * handlers on descendants, instead of the bubble phase.
+   * Specifies whether to handle clicks in the capture phase.
    *
    * @default false
    */
   capture?: boolean
 
   /**
-   * Specifies which type of click to handle, with `'both'` handling left and
-   * right clicks.
+   * Specifies which type of click to handle.
    *
    * @default 'left'
    */
   mode?: 'both' | 'left' | 'right'
 
   /**
-   * Specifies whether to leave out clicks on or inside interactive elements,
-   * e.g. links, buttons, form controls and elements with an interactive ARIA
-   * role. The action is not invoked for these clicks and their native behavior
-   * and propagation are left untouched.
-   *
-   * Elements that only have a click listener, e.g. a `<div>` with `onClick`,
-   * are not considered interactive, but clicks that are already default
-   * prevented when they reach the hook are also left out. Note that when
-   * `target` is `'element'`, React handlers on descendants run after the hook,
-   * so calling `event.preventDefault()` in them has no effect on it.
-   *
-   * @default false
-   */
-  shouldExcludeInteractiveElements?: boolean
-
-  /**
-   * Specifies whether to prevent the native click behavior, e.g. links
-   * navigating and forms submitting, or the browser context menu opening when
-   * `mode` is `'right'` or `'both'`.
+   * Specifies whether to prevent the native click behavior, including the
+   * context menu for right clicks.
    *
    * @default true
    */
   shouldPreventDefault?: boolean
 
   /**
-   * Specifies whether to stop propagation of the click event. This has no
-   * effect on other handlers when `target` is `'window'` unless `capture` is
-   * `true`.
+   * Specifies whether to stop propagation of the click event.
    *
    * @default true
    */
   shouldStopPropagation?: boolean
 
   /**
-   * Specifies where to apply click handling, either to an element or to the
-   * window.
+   * Specifies whether to abort when the click lands on an interactive element,
+   * e.g. a link or button, or is already default prevented.
+   *
+   * @default false
+   */
+  shouldYieldToInteractive?: boolean
+
+  /**
+   * Specifies whether to handle clicks on an element or the window.
    *
    * @default 'window'
    */
@@ -132,9 +118,9 @@ export function useClick<T extends HTMLElement = HTMLElement>(
     mode = 'left',
     target = 'window',
     isEnabled = true,
-    shouldExcludeInteractiveElements = false,
     shouldPreventDefault = true,
     shouldStopPropagation = true,
+    shouldYieldToInteractive = false,
   } = (typeof actionOrOptions === 'object' ? actionOrOptions : options) ?? {}
 
   const actionRef = useLatest(action)
@@ -147,7 +133,7 @@ export function useClick<T extends HTMLElement = HTMLElement>(
     }[mode]
 
     const listener = (event: Event) => {
-      if (shouldExcludeInteractiveElements && (event.defaultPrevented || isInteractiveEvent(event))) return
+      if (shouldYieldToInteractive && (event.defaultPrevented || isInteractiveEvent(event))) return
 
       if (shouldPreventDefault) {
         event.preventDefault()
@@ -165,7 +151,7 @@ export function useClick<T extends HTMLElement = HTMLElement>(
     return () => {
       eventTypes.forEach(eventType => eventTarget.removeEventListener(eventType, listener, { capture }))
     }
-  }, [actionRef, capture, mode, shouldExcludeInteractiveElements, shouldPreventDefault, shouldStopPropagation])
+  }, [actionRef, capture, mode, shouldPreventDefault, shouldStopPropagation, shouldYieldToInteractive])
 
   const elementRef = useCallback((element: null | T) => {
     if (!element || !isEnabled || target !== 'element') return
