@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useRef } from 'react'
+import { type RefObject, useLayoutEffect, useRef } from 'react'
 
 /**
  * Hook for storing the latest value in a ref.
@@ -10,7 +10,7 @@ import { type RefObject, useEffect, useRef } from 'react'
 export function useLatest<T>(value: T): RefObject<T> {
   const ref = useRef(value)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     ref.current = value
   }, [value])
 
