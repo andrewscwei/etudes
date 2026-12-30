@@ -1,4 +1,4 @@
-import { type CSSProperties, type HTMLAttributes, type PointerEvent, type RefObject, useCallback, useEffect, useRef } from 'react'
+import { type CSSProperties, type HTMLAttributes, useCallback, useEffect, useRef, useState } from 'react'
 import { Point, Rect, Size } from 'spase'
 
 import { measureIntrinsicSize } from '../utils/measureIntrinsicSize.js'
@@ -7,22 +7,18 @@ import { styles } from '../utils/styles.js'
 import { Slot } from './Slot.js'
 
 /**
- * A component that wraps a child component and displays a tooltip with a hint
- * string when the target element is hovered. The tooltip is rendered as a
- * fixed-position element appended to the document body, and its position is
- * dynamically computed based on the target element's position and the specified
- * alignment. The tooltip automatically realigns itself if the target element is
- * too close to the edge of the window, and is dismissed when the window is
- * resized, when the page or any scrollable ancestor of the target element is
- * scrolled, or when a pointer is pressed outside of the target element.
+ * A component that displays a tooltip when its child element is hovered.
  *
- * The following requirements must be met:
- *   1. The child component must be a single React element
- *   2. The child component must support a forwarding ref to an HTML element,
- *      which will be used as the target of the tooltip
- *   3. The child component must have `onPointerEnter` and `onPointerLeave`
- *      props, which will be used to trigger the tooltip display and hide,
- *      respectively
+ *   - The child must be a single React element.
+ *   - A custom component used as the child must pass `ref` to the DOM element
+ *     that the tooltip should target.
+ *
+ * @example
+ * ```tsx
+ * <WithTooltip hint='Hello, world!'>
+ *   <button>Hover me</button>
+ * </WithTooltip>
+ * ```
  */
 export function WithTooltip({
   className = '',
@@ -31,22 +27,26 @@ export function WithTooltip({
   arrowHeight = 6,
   arrowWidth = 12,
   children,
-  forwardProps = false,
   gap = 4,
   hint,
   maxWidth = 200,
   isTouchEnabled = false,
 }: Readonly<WithTooltip.Props>) {
+  const [target, setTarget] = useState<HTMLElement | null>(null)
+  const targetRef = useRef<HTMLElement>(null)
   const dialogRef = useRef<HTMLElement>(null)
   const arrowRef = useRef<HTMLElement>(null)
-  const targetRef = useRef<HTMLElement>(null)
   const intersectionObserverRef = useRef<IntersectionObserver>(undefined)
   const abortControllerRef = useRef<AbortController>(undefined)
+
+  const attachTarget = useCallback((element: HTMLElement | null) => {
+    targetRef.current = element
+    setTarget(element)
+  }, [])
 
   const applyStyle = useCallback(() => {
     const dialog = dialogRef.current
     const arrow = arrowRef.current
-    const target = targetRef.current
     if (!dialog || !arrow || !target) return
 
     const { origin, scale } = measureFixedSpace(dialog)
@@ -73,73 +73,47 @@ export function WithTooltip({
 
     setStyles(styles(style, makeDynamicDialogStyle(resolvedAlignment, dialogSize, arrowSize, gap, anchorRect)), { target: dialog })
     setStyles(makeDynamicArrowStyle(resolvedAlignment, dialogSize, arrowSize, anchorRect), { target: arrow })
-  }, [alignment, arrowHeight, arrowWidth, gap, maxWidth, style])
+  }, [alignment, arrowHeight, arrowWidth, gap, maxWidth, style, target])
 
   const hideTooltip = useCallback(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-
     intersectionObserverRef.current?.disconnect()
     intersectionObserverRef.current = undefined
 
     abortControllerRef.current?.abort()
     abortControllerRef.current = undefined
 
-    if (dialog.isConnected) {
-      window.document.body.removeChild(dialog)
-    }
+    dialogRef.current?.remove()
   }, [])
 
   const showTooltip = useCallback(() => {
     const dialog = dialogRef.current
-    const target = targetRef.current
     if (!dialog || !target) return
 
-    const intersectionObserver = new IntersectionObserver(entries => {
-      for (const entry of entries) {
-        if (entry.target === target) {
-          applyStyle()
-          break
-        }
-      }
-    })
+    intersectionObserverRef.current?.disconnect()
+    abortControllerRef.current?.abort()
 
+    const intersectionObserver = new IntersectionObserver(() => applyStyle())
     intersectionObserver.observe(target)
     intersectionObserverRef.current = intersectionObserver
 
-    abortControllerRef.current?.abort()
+    const abortController = new AbortController()
+    const { signal } = abortController
+    abortControllerRef.current = abortController
 
-    const listenersAbortController = new AbortController()
-    abortControllerRef.current = listenersAbortController
-
-    window.addEventListener('resize', hideTooltip, { signal: listenersAbortController.signal })
-    window.addEventListener('scroll', hideTooltip, { capture: true, passive: true, signal: listenersAbortController.signal })
+    window.addEventListener('resize', hideTooltip, { signal })
+    window.addEventListener('scroll', hideTooltip, { capture: true, passive: true, signal })
     window.addEventListener('pointerdown', event => {
       if (event.target instanceof Node && target.contains(event.target)) return
 
       hideTooltip()
-    }, { capture: true, signal: listenersAbortController.signal })
+    }, { capture: true, signal })
 
     if (!dialog.isConnected) {
       window.document.body.appendChild(dialog)
     }
 
     applyStyle()
-  }, [applyStyle, hideTooltip])
-
-  const handlePointerEnter = useCallback((event: PointerEvent) => {
-    if (event.pointerType === 'touch' && !isTouchEnabled) return
-
-    showTooltip()
-  }, [isTouchEnabled, showTooltip])
-
-  const handlePointerLeave = useCallback((event: PointerEvent) => {
-    // For touch, `pointerleave` fires as soon as the finger lifts, so a tooltip
-    // opened by touch is instead dismissed by pressing outside of the target.
-    if (event.pointerType === 'touch') return
-
-    hideTooltip()
-  }, [hideTooltip])
+  }, [applyStyle, hideTooltip, target])
 
   useEffect(() => {
     const { arrow, dialog } = createDialog(className, hint)
@@ -147,42 +121,52 @@ export function WithTooltip({
     dialogRef.current = dialog
 
     return () => {
-      if (dialog.isConnected) {
-        window.document.body.removeChild(dialog)
-      }
+      hideTooltip()
 
       arrowRef.current = null
       dialogRef.current = null
-
-      intersectionObserverRef.current?.disconnect()
-      intersectionObserverRef.current = undefined
-
-      abortControllerRef.current?.abort()
-      abortControllerRef.current = undefined
     }
-  }, [className, hint])
+  }, [className, hideTooltip, hint])
 
-  if (forwardProps) {
-    return (
-      <Slot
-        ref={targetRef}
-        onPointerEnter={handlePointerEnter}
-        onPointerLeave={handlePointerLeave}
-      >
-        {children}
-      </Slot>
-    )
-  } else {
-    return (
-      <div
-        ref={targetRef as RefObject<HTMLDivElement>}
-        onPointerEnter={handlePointerEnter}
-        onPointerLeave={handlePointerLeave}
-      >
-        {children}
-      </div>
-    )
-  }
+  // Listeners are attached natively so that the child only needs to pass `ref`.
+  useEffect(() => {
+    if (!target) return
+
+    const abortController = new AbortController()
+    const { signal } = abortController
+
+    target.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'touch' && !isTouchEnabled) return
+
+      showTooltip()
+    }, { signal })
+
+    target.addEventListener('pointerleave', event => {
+      // For touch, `pointerleave` fires as soon as the finger lifts, so a
+      // tooltip opened by touch is instead dismissed by pressing outside of the
+      // target.
+      if (event.pointerType === 'touch') return
+
+      hideTooltip()
+    }, { signal })
+
+    return () => abortController.abort()
+  }, [hideTooltip, isTouchEnabled, showTooltip, target])
+
+  // Dismiss the tooltip when its target is replaced or removed.
+  useEffect(() => hideTooltip, [hideTooltip, target])
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'development' || targetRef.current instanceof Element) return
+
+    console.warn('[etudes::WithTooltip] No target element found. The child must be a single element that passes `ref` to a DOM element.')
+  }, [])
+
+  return (
+    <Slot ref={attachTarget}>
+      {children}
+    </Slot>
+  )
 }
 
 export namespace WithTooltip {
@@ -209,15 +193,6 @@ export namespace WithTooltip {
      * @default 12
      */
     arrowWidth?: number
-
-    /**
-     * Specifies if the tooltip should be directly attached to the child element
-     * instead of a container element wrapping it. If `true`, the child element
-     * must be able to accept a ref and pointer event handlers.
-     *
-     * @default false
-     */
-    forwardProps?: boolean
 
     /**
      * The hint string to display in the tooltip, rendered as raw HTML via
