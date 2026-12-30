@@ -22,6 +22,7 @@ import { Styled } from './Styled.js'
  * </Slider>
  * ```
  *
+ * @exports Slider.DataAttributes Names of the data attributes.
  * @exports Slider.Knob Component for the knob.
  * @exports Slider.KnobContainer Component for the container of the knob.
  * @exports Slider.Label Component for the label on the knob.
@@ -67,8 +68,8 @@ export function Slider({
       suppressTransitions(false)
 
       isDraggingRef.current = false
-      rootRef.current?.classList.remove('dragging')
-      knobContainerRef.current?.classList.remove('dragging')
+      rootRef.current?.toggleAttribute(Slider.DataAttributes.dragging, false)
+      knobContainerRef.current?.toggleAttribute(Slider.DataAttributes.dragging, false)
 
       onChange?.(positionRef.current, false)
       onDragEnd?.()
@@ -77,15 +78,15 @@ export function Slider({
       updatePosition(withDraggedValue(positionRef.current, x, y), true)
 
       isDraggingRef.current = true
-      rootRef.current?.classList.add('dragging')
-      knobContainerRef.current?.classList.add('dragging')
+      rootRef.current?.toggleAttribute(Slider.DataAttributes.dragging, true)
+      knobContainerRef.current?.toggleAttribute(Slider.DataAttributes.dragging, true)
     },
     onDragStart: () => {
       suppressTransitions(true)
 
       isDraggingRef.current = true
-      rootRef.current?.classList.add('dragging')
-      knobContainerRef.current?.classList.add('dragging')
+      rootRef.current?.toggleAttribute(Slider.DataAttributes.dragging, true)
+      knobContainerRef.current?.toggleAttribute(Slider.DataAttributes.dragging, true)
 
       onDragStart?.()
     },
@@ -225,9 +226,11 @@ export function Slider({
       ref={setRootRef}
       aria-orientation={orientation}
       aria-valuenow={position}
-      data-at-end={isAtEnd ? '' : undefined}
-      data-at-start={isAtStart ? '' : undefined}
-      data-orientation={orientation}
+      {...{
+        [Slider.DataAttributes.atEnd]: isAtEnd ? '' : undefined,
+        [Slider.DataAttributes.atStart]: isAtStart ? '' : undefined,
+        [Slider.DataAttributes.orientation]: orientation,
+      }}
       role='slider'
     >
       <div
@@ -238,7 +241,7 @@ export function Slider({
         <Styled
           ref={startTrackRef}
           style={styles(fixedStyles.track, orientation === 'vertical' ? { top: '0' } : { left: '0' })}
-          data-side={isInverted ? 'end' : 'start'}
+          {...{ [Slider.DataAttributes.side]: isInverted ? 'end' : 'start' }}
           element={components.track ?? <Slider.Track/>}
           onClick={handleTrackClick}
         >
@@ -247,7 +250,7 @@ export function Slider({
         <Styled
           ref={endTrackRef}
           style={styles(fixedStyles.track, orientation === 'vertical' ? { bottom: '0' } : { right: '0' })}
-          data-side={isInverted ? 'start' : 'end'}
+          {...{ [Slider.DataAttributes.side]: isInverted ? 'start' : 'end' }}
           element={components.track ?? <Slider.Track/>}
           onClick={handleTrackClick}
         >
@@ -279,6 +282,17 @@ export function Slider({
 }
 
 export namespace Slider {
+  /**
+   * Names of the data attributes set by {@link Slider}.
+   */
+  export const DataAttributes = {
+    atEnd: 'data-at-end',
+    atStart: 'data-at-start',
+    dragging: 'data-dragging',
+    orientation: 'data-orientation',
+    side: 'data-side',
+  } as const
+
   /**
    * Type describing the orientation of {@link Slider}.
    */

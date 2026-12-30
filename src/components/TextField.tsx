@@ -1,13 +1,13 @@
-import clsx from 'clsx'
 import { type ChangeEvent, type FocusEvent, type HTMLInputTypeAttribute, type InputHTMLAttributes, type Ref, useCallback, useEffect, useRef } from 'react'
 
 import { useMergedRef } from '../hooks/useMergedRef.js'
 
 /**
  * A text field that supports custom value formatting and empty value.
+ *
+ * @exports TextField.DataAttributes Names of the data attributes.
  */
 export function TextField({
-  className,
   ref,
   autoFocus = false,
   emptyValue = '',
@@ -52,8 +52,7 @@ export function TextField({
   return (
     <input
       {...props}
-      {...isDisabled ? { 'aria-disabled': true } : {}}
-      className={clsx(className, { disabled: isDisabled })}
+      {...isDisabled ? { 'aria-disabled': true, [TextField.DataAttributes.disabled]: '' } : {}}
       ref={setRootRef}
       aria-placeholder={placeholder}
       aria-required={isRequired}
@@ -70,6 +69,13 @@ export function TextField({
 }
 
 export namespace TextField {
+  /**
+   * Names of the data attributes set by {@link TextField}.
+   */
+  export const DataAttributes = {
+    disabled: 'data-disabled',
+  } as const
+
   /**
    * Type describing the props of {@link TextField}.
    */

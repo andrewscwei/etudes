@@ -1,11 +1,11 @@
-import clsx from 'clsx'
 import { type ButtonHTMLAttributes, type Ref } from 'react'
 
 /**
  * A button component that can be selected or deselected.
+ *
+ * @exports SelectableButton.DataAttributes Names of the data attributes.
  */
 export function SelectableButton({
-  className,
   ref,
   children,
   label,
@@ -34,7 +34,10 @@ export function SelectableButton({
     <button
       {...props}
       {...isDisabled ? { 'aria-disabled': true } : {}}
-      className={clsx(className, { active: isSelected, disabled: isDisabled || (isSelected && !isDeselectable) })}
+      {...{
+        [SelectableButton.DataAttributes.active]: isSelected ? '' : undefined,
+        [SelectableButton.DataAttributes.disabled]: isDisabled || (isSelected && !isDeselectable) ? '' : undefined,
+      }}
       ref={ref}
       aria-label={label}
       aria-selected={isSelected}
@@ -47,6 +50,14 @@ export function SelectableButton({
 }
 
 export namespace SelectableButton {
+  /**
+   * Names of the data attributes set by {@link SelectableButton}.
+   */
+  export const DataAttributes = {
+    active: 'data-active',
+    disabled: 'data-disabled',
+  } as const
+
   /**
    * Type describing the props of {@link SelectableButton}.
    */

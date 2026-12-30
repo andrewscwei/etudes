@@ -1,4 +1,3 @@
-import clsx from 'clsx'
 import { Children, createContext, type HTMLAttributes, type Ref, use, useEffect, useRef } from 'react'
 
 import { useLatest } from '../hooks/useLatest.js'
@@ -28,6 +27,7 @@ import { Styled } from './Styled.js'
  * </Dropdown>
  * ```
  *
+ * @exports Dropdown.DataAttributes Names of the data attributes.
  * @exports Dropdown.CollapseIcon Component for the collapse icon.
  * @exports Dropdown.Collection Component for the collection of items.
  * @exports Dropdown.Content Component holding all items.
@@ -42,7 +42,6 @@ import { Styled } from './Styled.js'
  *                             the toggle's subtree.
  */
 export function Dropdown({
-  className,
   ref,
   style,
   children,
@@ -148,12 +147,16 @@ export function Dropdown({
   const menuLength = itemLength * numVisibleItems + itemPadding * (numVisibleItems - 1)
   const selection = sanitizeSelection(externalSelection, numItems)
   const toggleChildren = components.toggle?.props.children
+  const dataAttributes = {
+    [Dropdown.DataAttributes.collapsed]: isCollapsed ? '' : undefined,
+    [Dropdown.DataAttributes.expanded]: isCollapsed ? undefined : '',
+  }
   const fixedStyles = getFixedStyles({ collectionPadding, maxVisibleItems, menuLength, numItems, orientation, isCollapsed, isInverted })
 
   return (
     <div
       {...props}
-      className={clsx(className, { collapsed: isCollapsed, expanded: !isCollapsed })}
+      {...dataAttributes}
       ref={ref}
       style={styles(style, fixedStyles.root)}
     >
@@ -161,7 +164,7 @@ export function Dropdown({
         <Dropdown.SelectionContext value={selection}>
           <Dropdown.ToggleContext value={{ isCollapsed }}>
             <Styled
-              className={clsx({ collapsed: isCollapsed, expanded: !isCollapsed })}
+              {...dataAttributes}
               style={styles(fixedStyles.toggle)}
               aria-expanded={!isCollapsed}
               aria-haspopup='listbox'
@@ -171,7 +174,7 @@ export function Dropdown({
               {toggleChildren ?? <span dangerouslySetInnerHTML={{ __html: label?.(selection) ?? '' }}/>}
               {components.expandIcon && (
                 <Styled
-                  className={clsx({ collapsed: isCollapsed, expanded: !isCollapsed })}
+                  {...dataAttributes}
                   style={styles(isCollapsed ? fixedStyles.collapseIcon : fixedStyles.expandIcon)}
                   element={isCollapsed ? (components.collapseIcon ?? components.expandIcon) : components.expandIcon}
                 />
@@ -203,6 +206,15 @@ export function Dropdown({
 }
 
 export namespace Dropdown {
+  /**
+   * Names of the data attributes set by {@link Dropdown}.
+   */
+  export const DataAttributes = {
+    active: _Collection.DataAttributes.active,
+    collapsed: 'data-collapsed',
+    expanded: 'data-expanded',
+  } as const
+
   /**
    * Type describing the orientation of {@link Dropdown}.
    */

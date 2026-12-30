@@ -1,4 +1,3 @@
-import clsx from 'clsx'
 import { type ButtonHTMLAttributes, type HTMLAttributes, type Ref, useState } from 'react'
 import { Size } from 'spase'
 
@@ -17,6 +16,7 @@ import { Styled } from './Styled.js'
  * </PageIndicator>
  * ```
  *
+ * @exports PageIndicator.DataAttributes Names of the data attributes.
  * @exports PageIndicator.Button Component for each page button.
  * @exports PageIndicator.Content Component for the list holding all buttons.
  * @exports PageIndicator.Indicator Component for the visual indicator inside
@@ -88,9 +88,13 @@ export function PageIndicator({
             render={idx => {
               const scale = indicatorScale(idx - firstVisibleIndex, firstVisibleIndex, count, numVisible, indicatorScaleEdge, indicatorScaleNearEdge)
 
+              const dataAttributes = {
+                [PageIndicator.DataAttributes.active]: idx === index ? '' : undefined,
+              }
+
               return (
                 <Styled
-                  className={clsx({ active: idx === index })}
+                  {...dataAttributes}
                   style={{
                     height: `${buttonHeight}px`,
                     left: isHorizontal ? `${idx * buttonWidth}px` : 0,
@@ -106,7 +110,7 @@ export function PageIndicator({
                   onClick={() => onChange(idx)}
                 >
                   <Styled
-                    className={clsx({ active: idx === index })}
+                    {...dataAttributes}
                     style={{
                       bottom: 0,
                       height: `${indicatorHeight * scale}px`,
@@ -130,6 +134,13 @@ export function PageIndicator({
 }
 
 export namespace PageIndicator {
+  /**
+   * Names of the data attributes set by {@link PageIndicator}.
+   */
+  export const DataAttributes = {
+    active: 'data-active',
+  } as const
+
   /**
    * Type describing the props of {@link PageIndicator}.
    */

@@ -17,7 +17,7 @@ export function SelectableButtonDemo() {
     >
       {({ isDeselectable, isDisabled }, toast) => (
         <SelectableButton
-          className='ia flex items-center justify-center border border-dark px-4 py-1 text-base [.active]:bg-dark [.active]:text-light [.disabled]:pointer-events-none'
+          className='ia flex items-center justify-center border border-dark px-4 py-1 text-base data-active:bg-dark data-active:text-light data-disabled:pointer-events-none'
           label='Button'
           isDeselectable={isDeselectable === 'true'}
           isDisabled={isDisabled === 'true'}

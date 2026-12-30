@@ -1,4 +1,3 @@
-import clsx from 'clsx'
 import isDeepEqual from 'fast-deep-equal/react.js'
 import { Children, createContext, type HTMLAttributes, type ReactNode, type Ref, use, useEffect } from 'react'
 
@@ -20,13 +19,13 @@ import { Styled } from './Styled.js'
  * </Collection>
  * ```
  *
+ * @exports Collection.DataAttributes Names of the data attributes.
  * @exports Collection.Content Component holding all items.
  * @exports Collection.Item Component wrapping each item.
  * @exports Collection.useItem Hook for reading the current item's index and
  *                             selection state from within an item's subtree.
  */
 export function Collection({
-  className,
   ref,
   style,
   children,
@@ -128,7 +127,6 @@ export function Collection({
   return (
     <div
       {...props}
-      className={clsx(className)}
       ref={ref}
       style={styles(style, fixedStyles.root)}
       aria-multiselectable={selectionMode === 'multiple'}
@@ -153,7 +151,7 @@ export function Collection({
         return (
           <Collection.ItemContext key={key} value={{ index: idx, isSelected }}>
             <Styled
-              className={clsx({ active: isSelected })}
+              {...{ [Collection.DataAttributes.active]: isSelected ? '' : undefined }}
               style={itemStyles}
               aria-selected={isSelected}
               element={components.item ?? <Collection.Item/>}
@@ -172,6 +170,13 @@ export function Collection({
 }
 
 export namespace Collection {
+  /**
+   * Names of the data attributes set by {@link Collection}.
+   */
+  export const DataAttributes = {
+    active: 'data-active',
+  } as const
+
   /**
    * Type describing the layout orientation of items in {@link Collection}.
    */

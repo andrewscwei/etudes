@@ -1,8 +1,6 @@
-import clsx from 'clsx'
 import { Children, createContext, type HTMLAttributes, type Ref, use, useCallback, useLayoutEffect, useRef } from 'react'
 import { Rect } from 'spase'
 
-import { asClassNameDict } from '../utils/asClassNameDict.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 import { Styled } from './Styled.js'
@@ -25,13 +23,13 @@ const SPAN_MODIFIER_CLASS_PREFIX = 'span-'
  * </MasonryGrid>
  * ```
  *
+ * @exports MasonryGrid.DataAttributes Names of the data attributes.
  * @exports MasonryGrid.Content Component holding all items.
  * @exports MasonryGrid.Item Component wrapping each item.
  * @exports MasonryGrid.useItem Hook for reading the current item's index from
  *                              within an item's subtree.
  */
 export function MasonryGrid({
-  className,
   ref,
   children,
   horizontalSpacing = 0,
@@ -153,13 +151,12 @@ export function MasonryGrid({
     }
   }, [children, layoutChildren])
 
-  const fixedClassNames = getFixedClassNames({ orientation })
   const fixedStyles = getFixedStyles({ orientation })
 
   return (
     <div
       {...props}
-      className={clsx(className, fixedClassNames.root)}
+      {...{ [MasonryGrid.DataAttributes.orientation]: orientation }}
       ref={ref}
       role='grid'
     >
@@ -184,6 +181,13 @@ export function MasonryGrid({
 }
 
 export namespace MasonryGrid {
+  /**
+   * Names of the data attributes set by {@link MasonryGrid}.
+   */
+  export const DataAttributes = {
+    orientation: 'data-orientation',
+  } as const
+
   /**
    * Type describing the orientation of {@link MasonryGrid}.
    */
@@ -281,12 +285,6 @@ export namespace MasonryGrid {
 }
 
 // #region Styles
-
-function getFixedClassNames({ orientation = 'horizontal' }) {
-  return asClassNameDict({
-    root: clsx(orientation),
-  })
-}
 
 function getFixedStyles({ orientation = 'horizontal' }) {
   return asStyleDict({

@@ -1,4 +1,3 @@
-import clsx from 'clsx'
 import { type HTMLAttributes, type Ref, useEffect, useState } from 'react'
 
 import { asComponentDict } from '../utils/asComponentDict.js'
@@ -19,6 +18,7 @@ import { TextField as _TextField } from './TextField.js'
  * </Counter>
  * ```
  *
+ * @exports Counter.DataAttributes Names of the data attributes.
  * @exports Counter.AddButton Component for the add button.
  * @exports Counter.SubtractButton Component for the subtract button.
  * @exports Counter.TextField Component for the text field.
@@ -77,7 +77,7 @@ export function Counter({
   return (
     <div {...props} ref={ref} style={styles(style, FIXED_STYLES.root)}>
       <Styled
-        className={clsx({ disabled: isSubtractingDisabled })}
+        {...{ [Counter.DataAttributes.disabled]: isSubtractingDisabled ? '' : undefined }}
         style={styles(FIXED_STYLES.subtract)}
         element={components.subscribeButton ?? <Counter.SubtractButton/>}
         onClick={() => handleSubtract()}
@@ -91,7 +91,7 @@ export function Counter({
         onUnfocus={handleInputComplete}
       />
       <Styled
-        className={clsx({ disabled: isAddingDisabled })}
+        {...{ [Counter.DataAttributes.disabled]: isAddingDisabled ? '' : undefined }}
         style={styles(FIXED_STYLES.add)}
         element={components.addButton ?? <Counter.AddButton/>}
         onClick={() => handleAdd()}
@@ -101,6 +101,13 @@ export function Counter({
 }
 
 export namespace Counter {
+  /**
+   * Names of the data attributes set by {@link Counter}.
+   */
+  export const DataAttributes = {
+    disabled: 'data-disabled',
+  } as const
+
   /**
    * Type describing the props of {@link Counter}.
    */

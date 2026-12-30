@@ -44,7 +44,7 @@ export function CollectionDemo() {
               <span key={item}>{item}</span>
             ))}
           </Collection.Content>
-          <Collection.Item className='ia flex items-center justify-center border border-dark text-base [.active]:bg-dark [.active]:text-light'/>
+          <Collection.Item className='ia flex items-center justify-center border border-dark text-base data-active:bg-dark data-active:text-light'/>
         </Collection>
       )}
     </Frame>

@@ -1,4 +1,3 @@
-import clsx from 'clsx'
 import { type ButtonHTMLAttributes, type Ref } from 'react'
 
 import { asStyleDict } from '../utils/asStyleDict.js'
@@ -15,10 +14,10 @@ import { Burger } from './Burger.js'
  * </BurgerButton>
  * ```
  *
+ * @exports BurgerButton.DataAttributes Names of the data attributes.
  * @exports BurgerButton.Bar Component for each bar in the burger button.
  */
 export function BurgerButton({
-  className,
   ref,
   style,
   children,
@@ -46,7 +45,7 @@ export function BurgerButton({
   return (
     <button
       {...props}
-      className={clsx(className, { active: isActive })}
+      {...{ [BurgerButton.DataAttributes.active]: isActive ? '' : undefined }}
       ref={ref}
       style={styles(style, FIXED_STYLES.root)}
       aria-expanded={isActive}
@@ -65,6 +64,13 @@ export function BurgerButton({
 }
 
 export namespace BurgerButton {
+  /**
+   * Names of the data attributes set by {@link BurgerButton}.
+   */
+  export const DataAttributes = {
+    active: Burger.DataAttributes.active,
+  } as const
+
   /**
    * Type describing the props of {@link BurgerButton}.
    */

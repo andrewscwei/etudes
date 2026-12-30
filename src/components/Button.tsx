@@ -1,21 +1,21 @@
-import clsx from 'clsx'
 import { type AnchorHTMLAttributes, type ButtonHTMLAttributes, type Ref } from 'react'
 
 /**
  * A button component that can be used as a {@link Link}, {@link NavLink},
  * {@link HTMLAnchorElement}, or {@link HTMLButtonElement} depending on the
  * structure of its props.
+ *
+ * @exports Button.DataAttributes Names of the data attributes.
  */
 export function Button(props: Button.Props) {
   switch (true) {
     case isAnchor(props): {
-      const { className, ref, action, children, label, opensInNewTab, title, isDisabled, ...uniqProps } = props
+      const { ref, action, children, label, opensInNewTab, title, isDisabled, ...uniqProps } = props
 
       return (
         <a
           {...uniqProps}
-          {...isDisabled ? { 'aria-disabled': true } : {}}
-          className={clsx(className, { disabled: isDisabled })}
+          {...isDisabled ? { 'aria-disabled': true, [Button.DataAttributes.disabled]: '' } : {}}
           ref={ref as Ref<HTMLAnchorElement>}
           aria-label={label ?? title}
           href={action}
@@ -28,13 +28,12 @@ export function Button(props: Button.Props) {
       )
     }
     case isButton(props): {
-      const { className, ref, action, children, label, title, type = 'button', isDisabled, ...uniqProps } = props
+      const { ref, action, children, label, title, type = 'button', isDisabled, ...uniqProps } = props
 
       return (
         <button
           {...uniqProps}
-          {...isDisabled ? { 'aria-disabled': true } : {}}
-          className={className}
+          {...isDisabled ? { 'aria-disabled': true, [Button.DataAttributes.disabled]: '' } : {}}
           ref={ref as Ref<HTMLButtonElement>}
           aria-label={label ?? title}
           disabled={isDisabled}
@@ -54,6 +53,13 @@ export function Button(props: Button.Props) {
 }
 
 export namespace Button {
+  /**
+   * Names of the data attributes set by {@link Button}.
+   */
+  export const DataAttributes = {
+    disabled: 'data-disabled',
+  } as const
+
   /**
    * Type describing the props of {@link Button} when rendered as a `<button>`.
    * The inherited `type` defaults to `'button'`.

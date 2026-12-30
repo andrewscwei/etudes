@@ -24,6 +24,7 @@ import { Styled } from './Styled.js'
  * </RangeSlider>
  * ```
  *
+ * @exports RangeSlider.DataAttributes Names of the data attributes.
  * @exports RangeSlider.Knob Component for each knob.
  * @exports RangeSlider.KnobContainer Component for the container of each knob.
  * @exports RangeSlider.Label Component for the label inside each knob.
@@ -76,9 +77,9 @@ export function RangeSlider({
       startValueRef.current = snapped
 
       isDraggingStartKnobRef.current = false
-      rootRef.current?.classList.remove('dragging')
-      startKnobContainerRef.current?.classList.remove('dragging')
-      endKnobContainerRef.current?.classList.remove('dragging')
+      rootRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, false)
+      startKnobContainerRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, false)
+      endKnobContainerRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, false)
 
       onChange?.([snapped, endValueRef.current], false)
       onDragEnd?.()
@@ -95,17 +96,17 @@ export function RangeSlider({
       }
 
       isDraggingStartKnobRef.current = true
-      rootRef.current?.classList.add('dragging')
-      startKnobContainerRef.current?.classList.add('dragging')
-      endKnobContainerRef.current?.classList.remove('dragging')
+      rootRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, true)
+      startKnobContainerRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, true)
+      endKnobContainerRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, false)
     },
     onDragStart: () => {
       suppressTransitions(startKnobContainerRef.current, true)
 
       isDraggingStartKnobRef.current = true
-      rootRef.current?.classList.add('dragging')
-      startKnobContainerRef.current?.classList.add('dragging')
-      endKnobContainerRef.current?.classList.remove('dragging')
+      rootRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, true)
+      startKnobContainerRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, true)
+      endKnobContainerRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, false)
 
       onDragStart?.()
     },
@@ -121,9 +122,9 @@ export function RangeSlider({
       endValueRef.current = snapped
 
       isDraggingEndKnobRef.current = false
-      rootRef.current?.classList.remove('dragging')
-      startKnobContainerRef.current?.classList.remove('dragging')
-      endKnobContainerRef.current?.classList.remove('dragging')
+      rootRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, false)
+      startKnobContainerRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, false)
+      endKnobContainerRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, false)
 
       onChange?.([startValueRef.current, snapped], false)
       onDragEnd?.()
@@ -140,17 +141,17 @@ export function RangeSlider({
       }
 
       isDraggingEndKnobRef.current = true
-      rootRef.current?.classList.add('dragging')
-      startKnobContainerRef.current?.classList.remove('dragging')
-      endKnobContainerRef.current?.classList.add('dragging')
+      rootRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, true)
+      startKnobContainerRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, false)
+      endKnobContainerRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, true)
     },
     onDragStart: () => {
       suppressTransitions(endKnobContainerRef.current, true)
 
       isDraggingEndKnobRef.current = true
-      rootRef.current?.classList.add('dragging')
-      startKnobContainerRef.current?.classList.remove('dragging')
-      endKnobContainerRef.current?.classList.add('dragging')
+      rootRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, true)
+      startKnobContainerRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, false)
+      endKnobContainerRef.current?.toggleAttribute(RangeSlider.DataAttributes.dragging, true)
 
       onDragStart?.()
     },
@@ -230,7 +231,7 @@ export function RangeSlider({
       aria-orientation={orientation}
       aria-valuemax={maxValue}
       aria-valuemin={minValue}
-      data-orientation={orientation}
+      {...{ [RangeSlider.DataAttributes.orientation]: orientation }}
       role='slider'
     >
       <div
@@ -307,6 +308,14 @@ export function RangeSlider({
 }
 
 export namespace RangeSlider {
+  /**
+   * Names of the data attributes set by {@link RangeSlider}.
+   */
+  export const DataAttributes = {
+    dragging: 'data-dragging',
+    orientation: 'data-orientation',
+  } as const
+
   /**
    * Type describing the orientation of {@link RangeSlider}.
    */

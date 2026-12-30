@@ -66,8 +66,8 @@ export function AccordionDemo() {
           />
           <Accordion.ExpandIcon
             className={clsx('flex size-5 items-center justify-center transition-transform', {
-              '-rotate-90 [.expanded]:rotate-90': orientation === 'horizontal',
-              '[.expanded]:rotate-180': orientation === 'vertical',
+              'data-expanded:rotate-180': orientation === 'vertical',
+              '-rotate-90 data-expanded:rotate-90': orientation === 'horizontal',
             })}
             dangerouslySetInnerHTML={{ __html: $$ExpandIcon }}
           />
@@ -88,7 +88,7 @@ export function AccordionDemo() {
               </Accordion.Section>
             ))}
           </Accordion.Content>
-          <Accordion.Item className='ia flex items-center justify-start border border-dark px-3 text-base [.active]:bg-dark [.active]:text-light'/>
+          <Accordion.Item className='ia flex items-center justify-start border border-dark px-3 text-base data-active:bg-dark data-active:text-light'/>
         </Accordion>
       )}
     </Frame>

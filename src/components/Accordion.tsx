@@ -1,4 +1,3 @@
-import clsx from 'clsx'
 import isDeepEqual from 'fast-deep-equal/react.js'
 import { Children, createContext, type HTMLAttributes, isValidElement, type ReactElement, type ReactNode, type Ref, use, useEffect, useLayoutEffect, useState } from 'react'
 import { Rect, Size } from 'spase'
@@ -32,6 +31,7 @@ import { Styled } from './Styled.js'
  * </Accordion>
  * ```
  *
+ * @exports Accordion.DataAttributes Names of the data attributes.
  * @exports Accordion.CollapseIcon Component for the collapse icon of each
  *                                 section.
  * @exports Accordion.Content Component holding all sections.
@@ -179,6 +179,10 @@ export function Accordion({
           const headerSize = headerSizes[sectionIndex] ?? Size.zero
           const sectionWidth = isCollapsed ? headerSize.width : maxLength + headerSize.width + collectionPadding
           const sectionHeight = isCollapsed ? headerSize.height : maxLength + headerSize.height + collectionPadding
+          const dataAttributes = {
+            [Accordion.DataAttributes.collapsed]: isCollapsed ? '' : undefined,
+            [Accordion.DataAttributes.expanded]: isCollapsed ? undefined : '',
+          }
 
           return (
             <Accordion.SectionContext
@@ -187,7 +191,7 @@ export function Accordion({
             >
               <div
                 {...domProps}
-                className={clsx(domProps.className, { collapsed: isCollapsed, expanded: !isCollapsed })}
+                {...dataAttributes}
                 style={styles(domProps.style, fixedStyles.section, orientation === 'vertical' ? {
                   marginTop: sectionIndex === 0 ? '0px' : `${sectionPadding}px`,
                   ...headerSize.height > 0 ? {
@@ -209,7 +213,7 @@ export function Accordion({
                   style={styles(fixedStyles.headerContainer)}
                 >
                   <Styled
-                    className={clsx({ collapsed: isCollapsed, expanded: !isCollapsed })}
+                    {...dataAttributes}
                     style={styles(fixedStyles.header)}
                     aria-expanded={!isCollapsed}
                     element={components.header ?? <Accordion.Header/>}
@@ -219,7 +223,7 @@ export function Accordion({
                     {headerChildren ?? <span>{label}</span>}
                     {components.expandIcon && (
                       <Styled
-                        className={clsx({ collapsed: isCollapsed, expanded: !isCollapsed })}
+                        {...dataAttributes}
                         style={styles(isCollapsed ? fixedStyles.collapseIcon : fixedStyles.expandIcon)}
                         element={isCollapsed ? (components.collapseIcon ?? components.expandIcon) : components.expandIcon}
                       />
@@ -243,7 +247,7 @@ export function Accordion({
                   role='region'
                 >
                   <Collection
-                    className={clsx({ collapsed: isCollapsed, expanded: !isCollapsed })}
+                    {...dataAttributes}
                     style={styles(orientation === 'vertical' ? { width: '100%' } : { height: '100%' })}
                     itemLength={itemLength}
                     itemPadding={itemPadding}
@@ -270,6 +274,15 @@ export function Accordion({
 }
 
 export namespace Accordion {
+  /**
+   * Names of the data attributes set by {@link Accordion}.
+   */
+  export const DataAttributes = {
+    active: Collection.DataAttributes.active,
+    collapsed: 'data-collapsed',
+    expanded: 'data-expanded',
+  } as const
+
   /**
    * Type describing the current item selection of {@link Accordion}, composed
    * of a dictionary whose key corresponds to the section index and value

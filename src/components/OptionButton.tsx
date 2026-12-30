@@ -4,6 +4,8 @@ import { Button } from './Button.js'
 
 /**
  * A button component that cycles through a list of options when clicked.
+ *
+ * @exports OptionButton.DataAttributes Names of the data attributes.
  */
 export function OptionButton({
   ref,
@@ -40,6 +42,13 @@ export function OptionButton({
 }
 
 export namespace OptionButton {
+  /**
+   * Names of the data attributes set by {@link OptionButton}.
+   */
+  export const DataAttributes = {
+    disabled: Button.DataAttributes.disabled,
+  } as const
+
   /**
    * Type describing the props of {@link OptionButton}.
    */

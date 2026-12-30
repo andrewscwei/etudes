@@ -29,6 +29,7 @@ import { Styled } from './Styled.js'
  * </StepSlider>
  * ```
  *
+ * @exports StepSlider.DataAttributes Names of the data attributes.
  * @exports StepSlider.Knob Component for the knob.
  * @exports StepSlider.KnobContainer Component for the container of the knob.
  * @exports StepSlider.Label Component for the label on the knob.
@@ -78,8 +79,8 @@ export function StepSlider({
       suppressTransitions(false)
 
       isDraggingRef.current = false
-      rootRef.current?.classList.remove('dragging')
-      knobContainerRef.current?.classList.remove('dragging')
+      rootRef.current?.toggleAttribute(StepSlider.DataAttributes.dragging, false)
+      knobContainerRef.current?.toggleAttribute(StepSlider.DataAttributes.dragging, false)
 
       const nearestIndex = getNearestIndexByPosition(positionRef.current, steps)
       const nearestPosition = getPositionAt(nearestIndex, steps)
@@ -110,15 +111,15 @@ export function StepSlider({
       }
 
       isDraggingRef.current = true
-      rootRef.current?.classList.add('dragging')
-      knobContainerRef.current?.classList.add('dragging')
+      rootRef.current?.toggleAttribute(StepSlider.DataAttributes.dragging, true)
+      knobContainerRef.current?.toggleAttribute(StepSlider.DataAttributes.dragging, true)
     },
     onDragStart: () => {
       suppressTransitions(true)
 
       isDraggingRef.current = true
-      rootRef.current?.classList.add('dragging')
-      knobContainerRef.current?.classList.add('dragging')
+      rootRef.current?.toggleAttribute(StepSlider.DataAttributes.dragging, true)
+      knobContainerRef.current?.toggleAttribute(StepSlider.DataAttributes.dragging, true)
 
       onDragStart?.()
     },
@@ -255,9 +256,11 @@ export function StepSlider({
       ref={setRootRef}
       aria-orientation={orientation}
       aria-valuenow={index}
-      data-at-end={isAtEnd ? '' : undefined}
-      data-at-start={isAtStart ? '' : undefined}
-      data-orientation={orientation}
+      {...{
+        [StepSlider.DataAttributes.atEnd]: isAtEnd ? '' : undefined,
+        [StepSlider.DataAttributes.atStart]: isAtStart ? '' : undefined,
+        [StepSlider.DataAttributes.orientation]: orientation,
+      }}
       role='slider'
     >
       <div
@@ -268,7 +271,7 @@ export function StepSlider({
         <Styled
           ref={startTrackRef}
           style={styles(fixedStyles.track, orientation === 'vertical' ? { top: '0' } : { left: '0' })}
-          data-side={isInverted ? 'end' : 'start'}
+          {...{ [StepSlider.DataAttributes.side]: isInverted ? 'end' : 'start' }}
           element={components.track ?? <StepSlider.Track/>}
           onClick={handleTrackClick}
         >
@@ -277,7 +280,7 @@ export function StepSlider({
         <Styled
           ref={endTrackRef}
           style={styles(fixedStyles.track, orientation === 'vertical' ? { bottom: '0' } : { right: '0' })}
-          data-side={isInverted ? 'start' : 'end'}
+          {...{ [StepSlider.DataAttributes.side]: isInverted ? 'start' : 'end' }}
           element={components.track ?? <StepSlider.Track/>}
           onClick={handleTrackClick}
         >
@@ -309,6 +312,17 @@ export function StepSlider({
 }
 
 export namespace StepSlider {
+  /**
+   * Names of the data attributes set by {@link StepSlider}.
+   */
+  export const DataAttributes = {
+    atEnd: 'data-at-end',
+    atStart: 'data-at-start',
+    dragging: 'data-dragging',
+    orientation: 'data-orientation',
+    side: 'data-side',
+  } as const
+
   /**
    * Type describing the orientation of {@link StepSlider}.
    */

@@ -1,8 +1,6 @@
-import clsx from 'clsx'
 import { type HTMLAttributes, type Ref } from 'react'
 
 import { Repeat } from '../control/Repeat.js'
-import { asClassNameDict } from '../utils/asClassNameDict.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 import { styles } from '../utils/styles.js'
@@ -17,10 +15,10 @@ import { Styled } from './Styled.js'
  * </Burger>
  * ```
  *
+ * @exports Burger.DataAttributes Names of the data attributes.
  * @exports Burger.Bar Component for each bar in the burger.
  */
 export function Burger({
-  className,
   ref,
   children,
   numberOfBars = 3,
@@ -33,21 +31,16 @@ export function Burger({
     bar: Burger.Bar,
   })
 
-  const fixedClassNames = asClassNameDict({
-    bar: clsx({
-      active: isActive,
-    }),
-    root: clsx({
-      active: isActive,
-    }),
-  })
+  const dataAttributes = {
+    [Burger.DataAttributes.active]: isActive ? '' : undefined,
+  }
 
   const fixedStyles = getFixedStyles({ isActive, isSplit, isTailHidden })
 
   return (
     <div
       {...props}
-      className={clsx(className, fixedClassNames.root)}
+      {...dataAttributes}
       ref={ref}
     >
       <Repeat count={isSplit ? 2 : 1}>
@@ -56,7 +49,7 @@ export function Burger({
             <Repeat count={numberOfBars}>
               {i => (
                 <Styled
-                  className={clsx(fixedClassNames.bar)}
+                  {...dataAttributes}
                   style={(() => {
                     switch (numberOfBars) {
                       case 2:
@@ -79,6 +72,13 @@ export function Burger({
 }
 
 export namespace Burger {
+  /**
+   * Names of the data attributes set by {@link Burger}.
+   */
+  export const DataAttributes = {
+    active: 'data-active',
+  } as const
+
   /**
    * Type describing the props of {@link Burger}.
    */

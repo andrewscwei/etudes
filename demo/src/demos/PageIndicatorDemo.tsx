@@ -33,7 +33,7 @@ export function PageIndicatorDemo() {
             className='group'
           />
           <PageIndicator.Indicator
-            className='border border-dark group-hover:bg-black transition-[width,height,background-color] [.active]:bg-black'
+            className='border border-dark group-hover:bg-black transition-[width,height,background-color] data-active:bg-black'
           />
         </PageIndicator>
       )}

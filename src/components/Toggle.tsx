@@ -1,9 +1,7 @@
-import clsx from 'clsx'
 import { type HTMLAttributes, type Ref } from 'react'
 import { Size } from 'spase'
 
 import { useSize } from '../hooks/useSize.js'
-import { asClassNameDict } from '../utils/asClassNameDict.js'
 import { asComponentDict } from '../utils/asComponentDict.js'
 import { asStyleDict } from '../utils/asStyleDict.js'
 import { styles } from '../utils/styles.js'
@@ -19,11 +17,11 @@ import { Styled } from './Styled.js'
  * </Toggle>
  * ```
  *
+ * @exports Toggle.DataAttributes Names of the data attributes.
  * @exports Toggle.Knob Component for the knob.
  * @exports Toggle.Track Component for the track.
  */
 export function Toggle({
-  className,
   ref,
   style,
   children,
@@ -40,13 +38,15 @@ export function Toggle({
 
   const { ref: setSizeRef, size: knobSize } = useSize<HTMLSpanElement>()
 
-  const fixedClassNames = getFixedClassNames({ isOn })
+  const dataAttributes = {
+    [Toggle.DataAttributes.active]: isOn ? '' : undefined,
+  }
   const fixedStyles = getFixedStyles({ knobSize, orientation, isInverted, isOn })
 
   return (
     <label
       {...props}
-      className={clsx(className, fixedClassNames.root)}
+      {...dataAttributes}
       ref={ref}
       style={styles(style, fixedStyles.root)}
     >
@@ -57,7 +57,7 @@ export function Toggle({
         onChange={event => onChange?.(event.target.checked)}
       />
       <Styled
-        className={fixedClassNames.track}
+        {...dataAttributes}
         style={fixedStyles.track}
         element={components.track ?? <Toggle.Track/>}
       >
@@ -69,7 +69,7 @@ export function Toggle({
           }}
         >
           <Styled
-            className={fixedClassNames.knob}
+            {...dataAttributes}
             ref={setSizeRef}
             style={fixedStyles.knob}
             element={components.knob ?? <Toggle.Knob/>}
@@ -81,6 +81,13 @@ export function Toggle({
 }
 
 export namespace Toggle {
+  /**
+   * Names of the data attributes set by {@link Toggle}.
+   */
+  export const DataAttributes = {
+    active: 'data-active',
+  } as const
+
   /**
    * Type describing the props of {@link Toggle}.
    */
@@ -135,14 +142,6 @@ export namespace Toggle {
 }
 
 // #region Styles
-
-function getFixedClassNames({ isOn = false }) {
-  return asClassNameDict({
-    knob: clsx({ active: isOn }),
-    root: clsx({ active: isOn }),
-    track: clsx({ active: isOn }),
-  })
-}
 
 function getFixedStyles({ knobSize = Size.zero, orientation = 'horizontal', isInverted = false, isOn = false }) {
   return asStyleDict({

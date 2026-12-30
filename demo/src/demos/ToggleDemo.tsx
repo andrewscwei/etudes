@@ -32,7 +32,7 @@ export function ToggleDemo() {
         >
           <Toggle.Track className='size-full cursor-pointer rounded-full bg-dark p-1'/>
           <Toggle.Knob
-            className={clsx('aspect-square rounded-full bg-white/60 transition-all group-hover:opacity-80 [.active]:bg-white', {
+            className={clsx('aspect-square rounded-full bg-white/60 transition-all group-hover:opacity-80 data-active:bg-white', {
               'h-full': orientation === 'horizontal',
               'w-full': orientation === 'vertical',
             })}

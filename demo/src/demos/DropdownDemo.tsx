@@ -65,10 +65,10 @@ export function DropdownDemo() {
           <Dropdown.Toggle className='ia flex items-center justify-between border border-dark px-3'/>
           <Dropdown.ExpandIcon
             className={clsx('flex size-5 items-center justify-center transition-transform', {
-              '-rotate-90 [.expanded]:rotate-90': orientation === 'horizontal' && isInverted === 'false',
-              '[.expanded]:rotate-180': orientation === 'vertical' && isInverted === 'false',
-              'rotate-180 [.expanded]:rotate-0': orientation === 'vertical' && isInverted === 'true',
-              'rotate-90 [.expanded]:-rotate-90': orientation === 'horizontal' && isInverted === 'true',
+              'data-expanded:rotate-180': orientation === 'vertical' && isInverted === 'false',
+              '-rotate-90 data-expanded:rotate-90': orientation === 'horizontal' && isInverted === 'false',
+              'rotate-180 data-expanded:rotate-0': orientation === 'vertical' && isInverted === 'true',
+              'rotate-90 data-expanded:-rotate-90': orientation === 'horizontal' && isInverted === 'true',
             })}
             dangerouslySetInnerHTML={{ __html: $$ExpandIcon }}
           />
@@ -83,7 +83,7 @@ export function DropdownDemo() {
               <span key={item}>{item}</span>
             ))}
           </Dropdown.Content>
-          <Dropdown.Item className='ia flex items-center justify-start border border-dark px-3 [.active]:bg-dark [.active]:text-light'/>
+          <Dropdown.Item className='ia flex items-center justify-start border border-dark px-3 data-active:bg-dark data-active:text-light'/>
         </Dropdown>
       )}
     </Frame>

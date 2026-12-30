@@ -1,4 +1,3 @@
-import clsx from 'clsx'
 import { type HTMLAttributes, type Ref, useCallback, useMemo, useState } from 'react'
 import { Rect, type Size } from 'spase'
 
@@ -11,8 +10,8 @@ import { Styled } from './Styled.js'
 
 /**
  * A slider for a {@link Panorama}, showing the full panorama image with a
- * reticle marking the current field of view. All parts receive the `.dragging`
- * class while the slider is dragged.
+ * reticle marking the current field of view. All parts receive `data-dragging`
+ * while the slider is dragged.
  *
  * ```tsx
  * <PanoramaSlider>
@@ -22,6 +21,7 @@ import { Styled } from './Styled.js'
  * </PanoramaSlider>
  * ```
  *
+ * @exports PanoramaSlider.DataAttributes Names of the data attributes.
  * @exports PanoramaSlider.Indicator Component for the active indicator.
  * @exports PanoramaSlider.Reticle Component for the reticle that indicates the
  *                                 FOV of the backing {@link Panorama}.
@@ -29,7 +29,6 @@ import { Styled } from './Styled.js'
  *                               reticle.
  */
 export function PanoramaSlider({
-  className,
   ref,
   style,
   angle = 0,
@@ -81,12 +80,15 @@ export function PanoramaSlider({
     onDragEnd?.()
   }, [onDragEnd])
 
+  const dataAttributes = {
+    [PanoramaSlider.DataAttributes.dragging]: isDragging ? '' : undefined,
+  }
   const fixedStyles = getFixedStyles({ aspectRatio, autoDimension, panoramaRect, reticleWidth })
 
   return (
     <div
       {...props}
-      className={clsx(className, { dragging: isDragging })}
+      {...dataAttributes}
       ref={ref}
       style={styles(style, fixedStyles.root)}
     >
@@ -108,17 +110,24 @@ export function PanoramaSlider({
       />
       <div style={fixedStyles.body}>
         <div style={fixedStyles.controls}>
-          <Styled className={clsx({ dragging: isDragging })} style={fixedStyles.track} element={components.track ?? <PanoramaSlider.Track/>}/>
-          <Styled className={clsx({ dragging: isDragging })} style={fixedStyles.reticle} element={components.reticle ?? <PanoramaSlider.Reticle/>}/>
-          <Styled className={clsx({ dragging: isDragging })} style={fixedStyles.track} element={components.track ?? <PanoramaSlider.Track/>}/>
+          <Styled {...dataAttributes} style={fixedStyles.track} element={components.track ?? <PanoramaSlider.Track/>}/>
+          <Styled {...dataAttributes} style={fixedStyles.reticle} element={components.reticle ?? <PanoramaSlider.Reticle/>}/>
+          <Styled {...dataAttributes} style={fixedStyles.track} element={components.track ?? <PanoramaSlider.Track/>}/>
         </div>
       </div>
-      <Styled className={clsx({ dragging: isDragging })} style={fixedStyles.indicator} element={components.indicator ?? <PanoramaSlider.Indicator/>}/>
+      <Styled {...dataAttributes} style={fixedStyles.indicator} element={components.indicator ?? <PanoramaSlider.Indicator/>}/>
     </div>
   )
 }
 
 export namespace PanoramaSlider {
+  /**
+   * Names of the data attributes set by {@link PanoramaSlider}.
+   */
+  export const DataAttributes = {
+    dragging: 'data-dragging',
+  } as const
+
   /**
    * Type describing the props of {@link PanoramaSlider}.
    */
